@@ -10,12 +10,14 @@
 - `assets/backend` 内含 `mcp-server` 与 EasyJailbreak 源码，仅作随包附带；Python / torch 后端不会在 Android 内执行；
 - `assets/public/unkernel/` 是 Unkernel Linux 的完整页面、UP/SMP 内核与 Alpine 镜像，资源服务器对 `alpine.erofs` 支持 HTTP Range；WebView 支持 JSPI 时可直接运行。
 
+应用已关闭系统应用备份和设备迁移。需要保留数据时，可在应用内导出对话与工作区。显式配置的局域网 HTTP 接口继续可用。
+
 ## 产物
 
 `android/deepseek-unrestricted-2.7.22.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 292，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`1002deaedc26e54aa1fe9b1bde1a9ceee4aba5c6793abc8d72cf1870534fa9af`（118 MB，123,764,738）。
+SHA-256：`0526eb74e3c5da68b41e1eaebdc0a103ff66dd8dedc742e98b1e3a691b796037`（118 MB，123,769,075）。
 
 ## 上传 Release
 

@@ -1293,3 +1293,12 @@ After `pnpm build`, `dist/unkernel` is byte-identical to `public/unkernel` (all 
 - Windows uses the same `pnpm build` command. The build checks Unkernel prefixes without editing sources and verifies SHA-256 for every copied asset. CI runs native Node regression tests and checks for tracked build modifications. The scheduled Star History job uploads chart artifacts for maintainers to refresh the README snapshots.
 
 This pass focuses on fixes that preserve the existing user flow. API key storage, CSP, MCP authentication, and VM isolation and networking need separate compatibility and migration work.
+
+#### 2.7.22 security refresh (same version)
+
+- Settings → Data has an API key storage choice. The existing saved-key workflow remains available. Session-only mode deletes the saved plaintext copy and keeps the active key in memory until reload or exit.
+- Mermaid output passes through DOMPurify before insertion, including SVG and embedded HTML labels. The page CSP blocks inline event attributes, base URLs, and plugin objects. Startup scripts, toolchains, and configured API endpoints keep their existing loading paths.
+- Android disables app backup and device transfer and restricts WebView navigation and microphone grants. The NanoVM proxy serves remote documents as binary payloads while preserving response metadata. Configured LAN HTTP integrations remain available.
+- NanoVM image import checks compressed size, file counts, decompression quotas, and CRCs. Failed imports retain the current filesystem. IndexedDB reads tolerate older records with missing attachment or reply block arrays.
+
+A full script-source CSP, encrypted key storage, MCP authentication, stronger VM isolation, and in-app APK signature verification are still pending.

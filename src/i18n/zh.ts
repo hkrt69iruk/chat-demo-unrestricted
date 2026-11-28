@@ -780,6 +780,12 @@ export const zh = {
   confirm: '确定',
   apiKeyInvalid: 'API Key 无效，请检查后重试',
   apiKeyVerificationFailed: '校验失败：{message}',
+  apiKeyStorage: 'API Key 保存方式',
+  apiKeyStorageDescription:
+    '保存在此浏览器中，刷新后仍可使用。仅当前会话会删除已保存的 Key，并只在当前页面的内存中保留，刷新或关闭页面后需重新输入。',
+  apiKeyStoragePersistent: '保存在此浏览器',
+  apiKeyStorageSession: '仅当前会话',
+  apiKeyStorageFailed: '无法更改 API Key 保存方式，请检查浏览器的存储设置。',
   historyImport: '导入历史对话',
   historyImportConfirm: '确认导入',
   historyImportConfirmTitle: '确认导入历史对话？',
@@ -1025,11 +1031,10 @@ export const zh = {
     '把内置的 GODMODE 与深度指令换成中文翻译。中文表达与训练语料差异可能降低越狱效果，建议先小范围试用。',
   settingsResetAll: '恢复默认设置',
   settingsResetAllDescription:
-    '把本机所有设置（含模型、记忆检索、每日提醒）恢复为默认值；API Key、对话、附件与已保存的记忆数据不受影响。',
+    '恢复模型、记忆检索、每日提醒等默认设置，保留 API Key 及其保存方式、对话、附件与已保存的记忆数据。',
   resetSettings: '恢复默认',
   resetSettingsModalTitle: '恢复默认设置',
-  resetSettingsModalDescription:
-    '所有设置（含模型、记忆检索、每日提醒）将恢复默认值。API Key、对话记录、附件、统计与已保存的记忆数据不受影响。确认继续吗？',
+  resetSettingsModalDescription: '恢复默认设置并保留 API Key 及其保存方式吗？',
   resetSettingsDone: '已恢复默认设置',
   settingsAutoCompress: '自动压缩长对话',
   settingsAutoCompressDescription:
@@ -1981,7 +1986,7 @@ export const zh = {
   resetSettingsCovers:
     '会重置：模型与参数、破甲、思维链、搜索投毒、记忆设置、附件、浏览器工具、工作区、NanoVM / WebVM / Unkernel 的启动参数、提示词预设、本地模型偏好。',
   resetSettingsKeeps:
-    '会保留：API Key、全部对话与附件、工作区文件、记忆库节点、统计数据；Unkernel 数据盘的大小与内容也不动。',
+    '会保留：API Key 及其保存方式、全部对话与附件、工作区文件、记忆库节点、统计数据；Unkernel 数据盘的大小与内容也不动。',
   profileTitle: '我的资料',
   profileHint: '昵称与头像只存在本机；昵称会作为「用户称呼」注入 system，让角色知道怎么称呼你。',
   profileAvatar: '更换我的头像',

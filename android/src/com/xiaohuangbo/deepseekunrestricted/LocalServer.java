@@ -382,8 +382,12 @@ final class LocalServer implements Closeable {
                 type = "application/octet-stream";
             }
             StringBuilder headerBuilder = new StringBuilder();
+            // The frontend reads the bytes and X-NanoVM-Type. Never serve remote
+            // payloads as executable documents on the application's origin.
             headerBuilder.append("HTTP/1.1 200 OK\r\n")
-                .append("Content-Type: ").append(type).append("\r\n")
+                .append("Content-Type: application/octet-stream\r\n")
+                .append("Content-Security-Policy: sandbox; default-src 'none'\r\n")
+                .append("X-Content-Type-Options: nosniff\r\n")
                 .append("Content-Length: ").append(payload.length).append("\r\n")
                 .append("Cache-Control: no-store\r\n")
                 .append("X-NanoVM-Status: ").append(status).append("\r\n")

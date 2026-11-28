@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { normalizeStoredSession } from './normalizeStoredSession.js'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
@@ -79,7 +80,7 @@ export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)
 
 export const loadSession = async (id: string): Promise<Session | undefined> =>
-  (await getDB()).get('sessions', id)
+  normalizeStoredSession(await (await getDB()).get('sessions', id))
 
 export const saveSession = async (session: Session, files: StoredFile[] = []): Promise<void> => {
   const summary = storedSummary(session)
@@ -108,7 +109,7 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
     (async () => {
       try {
         const sessions = tx.objectStore('sessions')
-        const session = await sessions.get(id)
+        const session = normalizeStoredSession(await sessions.get(id))
         if (session) {
           session.title = title
           await sessions.put(session)
@@ -138,7 +139,7 @@ export const setSessionPinned = async (ids: readonly string[], pinned: boolean):
         const sessions = tx.objectStore('sessions')
         const summaries = tx.objectStore('sessionSummaries')
         for (const id of ids) {
-          const session: Session | undefined = await sessions.get(id)
+          const session = normalizeStoredSession(await sessions.get(id))
           if (!session) {
             continue
           }

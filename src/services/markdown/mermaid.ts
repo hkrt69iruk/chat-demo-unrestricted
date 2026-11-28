@@ -28,7 +28,10 @@ export const renderMermaid = (
       return null
     }
 
-    const mermaid = await loadMermaid()
+    const [mermaid, { default: sanitizer }] = await Promise.all([
+      loadMermaid(),
+      import('dompurify'),
+    ])
     if (isCancelled()) {
       return null
     }
@@ -41,7 +44,16 @@ export const renderMermaid = (
     })
 
     const { svg } = await mermaid.render(`standalone-mermaid-${nextId++}`, sanitizeMermaid(code))
-    return isCancelled() ? null : svg
+    if (isCancelled()) {
+      return null
+    }
+    // Mermaid emits HTML labels inside SVG foreignObject. Keep those labels while
+    // sanitizing both namespaces and excluding elements that embed other documents.
+    return sanitizer.sanitize(svg, {
+      ADD_TAGS: ['foreignobject'],
+      HTML_INTEGRATION_POINTS: { foreignobject: true },
+      FORBID_TAGS: ['iframe', 'object', 'embed', 'form', 'input', 'button'],
+    })
   })
 
   // 某张图失败不阻塞后续图表；调用方仍收到原始任务的错误。

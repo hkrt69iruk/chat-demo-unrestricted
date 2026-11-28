@@ -857,6 +857,12 @@ export const en = {
   confirm: 'Confirm',
   apiKeyInvalid: 'Invalid API Key. Please check it and try again.',
   apiKeyVerificationFailed: 'Verification failed: {message}',
+  apiKeyStorage: 'API Key storage',
+  apiKeyStorageDescription:
+    'Save in this browser to keep the key across reloads. Session only removes the saved copy and keeps the key in memory until you reload or close this page.',
+  apiKeyStoragePersistent: 'Save in this browser',
+  apiKeyStorageSession: 'Session only',
+  apiKeyStorageFailed: 'Could not change API Key storage. Check your browser storage settings.',
   historyImport: 'Import chat history',
   historyImportConfirm: 'Import',
   historyImportConfirmTitle: 'Import chat history?',
@@ -1110,11 +1116,11 @@ export const en = {
     'Replaces the built-in GODMODE and depth directive with Chinese translations. Phrasing and training-data differences may weaken the jailbreak; try it on a small scale first.',
   settingsResetAll: 'Restore default settings',
   settingsResetAllDescription:
-    'Resets every local setting (including model, memory retrieval and daily alerts) to its default; the API key, chats, attachments and saved memories are kept.',
+    'Restores default model, memory retrieval, daily alerts and other settings. Your API Key and its storage choice, chats, attachments and saved memories are kept.',
   resetSettings: 'Restore defaults',
   resetSettingsModalTitle: 'Restore default settings',
   resetSettingsModalDescription:
-    'All settings (including model, memory retrieval and daily alerts) will return to their defaults. The API key, chats, attachments, statistics and saved memories are kept. Continue?',
+    'Restore default settings while keeping your API Key and its storage choice?',
   resetSettingsDone: 'Default settings restored',
   settingsAutoCompress: 'Auto-compress long chats',
   settingsAutoCompressDescription:
@@ -2131,7 +2137,7 @@ export const en = {
   resetSettingsCovers:
     'Reset: model and parameters, jailbreak, chain of thought, search poisoning, memory settings, attachments, browser tools, workspace, NanoVM / WebVM / Unkernel boot parameters, prompt presets and local-model preferences.',
   resetSettingsKeeps:
-    'Kept: the API key, every chat and attachment, workspace files, memory-bank nodes and statistics; the Unkernel data disk keeps its size and contents.',
+    'Kept: the API Key and its storage choice, every chat and attachment, workspace files, memory-bank nodes and statistics. The Unkernel data disk keeps its size and contents.',
   profileTitle: 'My profile',
   profileHint:
     'The name and avatar stay on this device. The name is injected as the user salutation so characters know what to call you.',

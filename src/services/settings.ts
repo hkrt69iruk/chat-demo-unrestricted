@@ -28,9 +28,12 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、模型参数、提示词开关、侧边栏收起状态 */
+export type ApiKeyStorage = 'persistent' | 'session'
+
+/** 本机设置存 localStorage；API Key 可选仅保留在当前页面的内存中。 */
 type Settings = {
   apiKey: string | null
+  apiKeyStorage: ApiKeyStorage
   /** 当前模型：内置 flash / v4-pro，或云端列表里的任意 id */
   model: ChatModel
   /** 是否逐字渲染回复；关闭后等完整回复生成完再显示 */
@@ -157,6 +160,7 @@ type Settings = {
 
 const KEYS = {
   apiKey: 'chat-demo:api-key',
+  apiKeyStorage: 'chat-demo:api-key-storage',
   model: 'chat-demo:model',
   streamOutput: 'chat-demo:stream-output',
   locale: 'chat-demo:locale',
@@ -240,9 +244,18 @@ const write = (key: string, value: string | null) => {
     } else {
       localStorage.setItem(key, value)
     }
+    return true
   } catch {
-    // 存储不可用时只在内存中生效
+    // 其他设置在存储不可用时仍可只在内存中生效。
+    return false
   }
+}
+
+const initialApiKeyStorage: ApiKeyStorage =
+  read(KEYS.apiKeyStorage) === 'session' ? 'session' : 'persistent'
+if (initialApiKeyStorage === 'session') {
+  // 清除旧页面可能遗留的凭据，且不将它载入内存。
+  write(KEYS.apiKey, null)
 }
 
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
@@ -450,7 +463,8 @@ const initialStmModules = (): string[] => {
 }
 
 export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
+  apiKey: initialApiKeyStorage === 'persistent' ? read(KEYS.apiKey) : null,
+  apiKeyStorage: initialApiKeyStorage,
   model: initialModel(),
   streamOutput: read(KEYS.streamOutput) !== 'false',
   locale: initialLocale(),
@@ -560,8 +574,27 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
 }
 
 export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
-  useSettings.setState({ apiKey })
+  // 另一页面可能在验证期间切换为仅当前会话保存。
+  const apiKeyStorage =
+    read(KEYS.apiKeyStorage) === 'session' ? 'session' : useSettings.getState().apiKeyStorage
+  if (apiKeyStorage === 'persistent') {
+    write(KEYS.apiKey, apiKey)
+  }
+  useSettings.setState({ apiKey, apiKeyStorage })
+}
+
+export const setApiKeyStorage = (apiKeyStorage: ApiKeyStorage): boolean => {
+  const previousPreference = read(KEYS.apiKeyStorage)
+  const { apiKey } = useSettings.getState()
+  if (!write(KEYS.apiKeyStorage, apiKeyStorage)) {
+    return false
+  }
+  if (!write(KEYS.apiKey, apiKeyStorage === 'persistent' ? apiKey : null)) {
+    write(KEYS.apiKeyStorage, previousPreference)
+    return false
+  }
+  useSettings.setState({ apiKeyStorage })
+  return true
 }
 
 export const setThinking = (thinking: boolean) => {
@@ -943,18 +976,15 @@ export const setCompressThreshold = (value: number) => {
 }
 
 /**
- * 恢复默认设置：清空本机所有设置键并回到默认值。
- * API Key 是凭据不是偏好，保留；对话、附件、统计等数据不在设置键里，同样不受影响。
+ * 恢复默认设置：保留 API Key 及其保存方式，对话、附件、统计等数据同样不受影响。
  */
 export const resetSettings = () => {
-  const apiKey = useSettings.getState().apiKey
   for (const key of Object.values(KEYS)) {
-    if (key !== KEYS.apiKey) {
+    if (key !== KEYS.apiKey && key !== KEYS.apiKeyStorage) {
       write(key, null)
     }
   }
   useSettings.setState({
-    apiKey,
     model: 'deepseek-flash',
     streamOutput: true,
     locale: isChineseBrowser() ? 'zh-CN' : 'en-US',

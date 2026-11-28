@@ -1,4 +1,5 @@
-import { unzipSync, zipSync, strToU8, strFromU8 } from 'fflate'
+import { zipSync, strToU8, strFromU8 } from 'fflate'
+import { checkImageZipSize, readImageZip } from './boundedZip.js'
 import { ERRNO_TEXT, VmError } from './types.js'
 
 /**
@@ -15,6 +16,11 @@ const LS_KEY = 'chat-demo:nanovm-fs'
 const OPFS_DIR = 'chat-demo-nanovm'
 const FORMAT_VERSION = 2
 const DEFAULT_MAX_FILES = 20_000
+const MIB = 1024 * 1024
+const MAX_IMAGE_DIRS = 65_534
+const MAX_IMAGE_PATH_LENGTH = 4096
+const MAX_IMAGE_PATH_DEPTH = 128
+const MAX_IMAGE_DIR_PATH_CHARS = 8 * MIB
 
 type FileNode = {
   kind: 'file'
@@ -253,29 +259,24 @@ class NanoFs {
     }
   }
 
-  private mountDefaults = () => {
+  private mountDefaults = (nodes = this.nodes) => {
     const now = Date.now()
     // 根目录显式挂上，stat('/') / readdir('/') 才能工作
-    this.nodes.set('/', { kind: 'dir', mtime: now, mode: 0o755 })
+    nodes.set('/', { kind: 'dir', mtime: now, mode: 0o755 })
     for (const path of DEFAULT_DIRS) {
-      this.nodes.set(path, { kind: 'dir', mtime: now, mode: 0o755 })
+      nodes.set(path, { kind: 'dir', mtime: now, mode: 0o755 })
     }
-    this.writeDefault('/etc/motd', MOTD, 0o644, now)
-    this.writeDefault('/etc/hostname', 'nanovm\n', 0o644, now)
-    this.writeDefault(
-      '/etc/os-release',
-      'NAME="NanoVM Slim"\nID=nanovm\nVERSION_ID="2.7.9"\n',
-      0o644,
-      now
-    )
-    this.writeDefault('/home/user/.profile', PROFILE, 0o644, now)
-    this.writeDefault('/home/user/README.md', readmeText, 0o644, now)
-    this.mkdir('/tmp', true)
-  }
-
-  private writeDefault = (path: string, text: string, mode: number, mtime: number) => {
-    if (!this.nodes.has(path)) {
-      this.nodes.set(path, { kind: 'file', bytes: strToU8(text), mtime, mode })
+    const files = [
+      ['/etc/motd', MOTD],
+      ['/etc/hostname', 'nanovm\n'],
+      ['/etc/os-release', 'NAME="NanoVM Slim"\nID=nanovm\nVERSION_ID="2.7.9"\n'],
+      ['/home/user/.profile', PROFILE],
+      ['/home/user/README.md', readmeText],
+    ] as const
+    for (const [path, text] of files) {
+      if (!nodes.has(path)) {
+        nodes.set(path, { kind: 'file', bytes: strToU8(text), mtime: now, mode: 0o644 })
+      }
     }
   }
 
@@ -394,11 +395,13 @@ class NanoFs {
     return out.sort()
   }
 
-  usage = (): FsUsage => {
+  usage = (): FsUsage => this.measureUsage(this.nodes)
+
+  private measureUsage = (nodes: Map<string, Node>): FsUsage => {
     let bytes = 0
     let files = 0
     let dirs = 0
-    for (const node of this.nodes.values()) {
+    for (const node of nodes.values()) {
       if (node.kind === 'file') {
         bytes += node.bytes.byteLength
         files += 1
@@ -779,50 +782,103 @@ class NanoFs {
     })
   }
 
-  /** 导入虚拟机镜像，replace 会先清空现有文件 */
-  importImage = async (bytes: Uint8Array, mode: 'merge' | 'replace'): Promise<number> => {
-    const entries = unzipSync(bytes)
-    let manifest: { version?: number } = {}
-    const manifestBytes = entries['manifest.json']
-    if (manifestBytes) {
-      try {
-        manifest = JSON.parse(strFromU8(manifestBytes)) as { version?: number }
-      } catch {
-        throw new VmError('EINVAL', 'invalid VM image: manifest.json is not JSON')
+  /** 先校验并暂存镜像，导入失败时保留当前文件系统。 */
+  importImage = async (image: Uint8Array | Blob, mode: 'merge' | 'replace'): Promise<number> => {
+    checkImageZipSize(
+      image instanceof Uint8Array ? image.byteLength : image.size,
+      this.limits.diskMB * MIB
+    )
+    const bytes = image instanceof Uint8Array ? image : new Uint8Array(await image.arrayBuffer())
+    const diskBytes = this.limits.diskMB * MIB
+    const fileBytes = this.limits.fileMB * MIB
+    const maxFiles = this.limits.maxFiles
+    const entries = readImageZip(bytes, { diskBytes, fileBytes, maxFiles })
+    const readMetadata = (path: string): unknown => {
+      const data = entries.get(path)
+      entries.delete(path)
+      if (data) {
+        try {
+          return JSON.parse(strFromU8(data))
+        } catch {
+          throw new VmError('EINVAL', `invalid VM image: ${path} is not JSON`)
+        }
       }
+      return undefined
     }
-    const dirsBytes = entries['dirs.json']
-    const dirs: string[] = dirsBytes ? (JSON.parse(strFromU8(dirsBytes)) as string[]) : []
+    readMetadata('manifest.json')
+    const dirMetadata = readMetadata('dirs.json')
+    const dirs = dirMetadata === undefined ? [] : dirMetadata
+    if (!Array.isArray(dirs)) {
+      throw new VmError('EINVAL', 'invalid VM image: dirs.json is not an array')
+    }
+    if (dirs.length > MAX_IMAGE_DIRS) {
+      throw new VmError('EMFILE', 'VM image exceeds the directory count limit')
+    }
+
+    const nodes = mode === 'replace' ? new Map<string, Node>() : new Map(this.nodes)
     if (mode === 'replace') {
-      this.nodes.clear()
-      this.mountDefaults()
+      this.mountDefaults(nodes)
+    }
+    const usage = this.measureUsage(nodes)
+    const mtime = Date.now()
+    let addedDirs = 0
+    let addedDirPathChars = 0
+    const imagePath = (path: string): string => {
+      if (
+        path.length > MAX_IMAGE_PATH_LENGTH ||
+        path.split('/').length > MAX_IMAGE_PATH_DEPTH + 1
+      ) {
+        throw new VmError('ENOSPC', 'VM image exceeds the path length or depth limit')
+      }
+      return normalizePath(path)
+    }
+    const ensureDirectory = (path: string): boolean => {
+      const existing = nodes.get(path)
+      if (existing || path === '/') {
+        return !existing || existing.kind === 'dir'
+      }
+      if (!ensureDirectory(path.slice(0, path.lastIndexOf('/')) || '/')) {
+        return false
+      }
+      addedDirs += 1
+      addedDirPathChars += path.length
+      if (addedDirs > MAX_IMAGE_DIRS || addedDirPathChars > MAX_IMAGE_DIR_PATH_CHARS) {
+        throw new VmError('EMFILE', 'VM image exceeds the directory limit')
+      }
+      nodes.set(path, { kind: 'dir', mtime, mode: 0o755 })
+      return true
     }
     for (const dir of dirs) {
-      if (typeof dir !== 'string') {
-        continue
-      }
-      try {
-        this.mkdir(normalizePath(dir), true)
-      } catch {
-        // 冲突时跳过
+      if (typeof dir === 'string') {
+        ensureDirectory(imagePath(dir))
       }
     }
     let imported = 0
-    for (const [path, data] of Object.entries(entries)) {
-      if (!path.startsWith('root/') || path.endsWith('/') || path.includes('__MACOSX')) {
+    for (const [path, data] of entries) {
+      const target = imagePath(path.slice('root'.length))
+      const parent = dirName(target)
+      const previous = nodes.get(target)
+      if (target === '/' || previous?.kind === 'dir' || !ensureDirectory(parent)) {
         continue
       }
-      const target = normalizePath(path.slice('root'.length))
-      try {
-        this.mkdir(dirName(target), true)
-        this.write(target, data)
-        imported += 1
-      } catch {
-        // 超出容量或路径冲突时跳过，导入数量如实返回
+      usage.bytes += data.byteLength - (previous?.bytes.byteLength ?? 0)
+      usage.files += previous ? 0 : 1
+      if (usage.bytes > diskBytes) {
+        throw new VmError('ENOSPC', 'VM image would exceed the available virtual disk space')
       }
+      if (usage.files > maxFiles) {
+        throw new VmError('EMFILE', 'VM image would exceed the available virtual file count')
+      }
+      nodes.set(target, { kind: 'file', bytes: data, mtime, mode: previous?.mode ?? 0o644 })
+      const parentNode = nodes.get(parent)
+      if (parentNode) {
+        nodes.set(parent, { ...parentNode, mtime })
+      }
+      imported += 1
     }
+    this.nodes = nodes
+    this.emit()
     await this.persist()
-    void manifest
     return imported
   }
 

@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
 预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.22.apk`（118 MB，versionCode 292，
-SHA-256 `1002deaedc26e54aa1fe9b1bde1a9ceee4aba5c6793abc8d72cf1870534fa9af`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+SHA-256 `0526eb74e3c5da68b41e1eaebdc0a103ff66dd8dedc742e98b1e3a691b796037`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -107,7 +107,7 @@ SHA-256 `1002deaedc26e54aa1fe9b1bde1a9ceee4aba5c6793abc8d72cf1870534fa9af`），
 
 ## 最近版本
 
-- **2.7.22**：修复工具回合用量重复、补计会话压缩用量，增加卡片与页面渲染恢复和键盘菜单，校验 Unkernel 工作区配额，并修复 Windows 静态构建。详见 [3.57 审计修复与兼容性优化](docs/zh/03-changes.md#357-审计修复与兼容性优化2722)。
+- **2.7.22**：修复工具回合用量重复、补计会话压缩用量，增加卡片与页面渲染恢复和键盘菜单，校验 Unkernel 工作区配额，并修复 Windows 静态构建。详见 [3.57 审计修复与兼容性优化](docs/zh/03-changes.md#357-审计修复与兼容性优化2722)。 同版本安全更新增加 API Key 仅会话存储、Mermaid 图表清理、Android 备份与 WebView 加固，以及 NanoVM 有界解压。
 
 - **2.7.21**：修复 Unkernel Linux 的 Vulkan 渲染器加载失败（`can't access lexical declaration 'r' before initialization`）。根因在构建链：`public/unkernel/` 是上游 Vite 构建并已压缩的产物，复制进 `dist/` 时没标 `info.minimized`，生产构建的 SWC 又压了一遍，把 `vk-host` 分块里的调用串折叠成 `for(let[e,t,r]of(a(9,…),a(10,…),…))` —— 循环头遮蔽外层 `r` 并在求值循环头时撞上 TDZ，`prepareVk()` 的动态 import 抛错，guest 的 Vulkan 实例因此拿不到渲染器（unkernel.dev 没有这一步，所以正常）。复制规则补上 `info: { minimized: true }`，`dist/unkernel` 与 `public/unkernel` 54 个文件逐字节一致；新增 `scripts/check-unkernel-assets.mjs` 接在 `pnpm build` 末尾做逐字节校验，被改写直接失败。
 

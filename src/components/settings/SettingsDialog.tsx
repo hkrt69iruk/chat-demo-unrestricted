@@ -47,6 +47,7 @@ import {
 import {
   isChineseBrowser,
   CUSTOM_COT_MAX_CHARS,
+  setApiKeyStorage,
   setAttachmentExts,
   setAutoJailbreak,
   setAttachmentLargeText,
@@ -314,6 +315,7 @@ const SettingsContent = () => {
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
+              <ApiKeyStorageSetting />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell
@@ -369,7 +371,34 @@ const SettingsContent = () => {
   )
 }
 
-/** 恢复默认设置确认：只重置设置，API Key 与对话数据保留。 */
+const ApiKeyStorageSetting = () => {
+  const t = useTranslate()
+  const apiKeyStorage = useSettings((state) => state.apiKeyStorage)
+  return (
+    <SettingCell
+      label={t('apiKeyStorage')}
+      description={t('apiKeyStorageDescription')}
+      status={null}
+      action={
+        <Select
+          ariaLabel={t('apiKeyStorage')}
+          value={apiKeyStorage}
+          options={[
+            { value: 'persistent', label: t('apiKeyStoragePersistent') },
+            { value: 'session', label: t('apiKeyStorageSession') },
+          ]}
+          onChange={(value) => {
+            if (value !== apiKeyStorage && !setApiKeyStorage(value)) {
+              showToast({ key: 'apiKeyStorageFailed', type: 'error' })
+            }
+          }}
+        />
+      }
+    />
+  )
+}
+
+/** 恢复默认设置确认：API Key、保存方式与对话数据保留。 */
 const ResetSettingsConfirm = ({
   onCancel,
   onConfirm,

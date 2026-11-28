@@ -495,8 +495,7 @@ export const NanoVMConsole = () => {
   const importImage = async (file: File) => {
     setImporting(true)
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      const count = await vmFs.importImage(bytes, mergeMode)
+      const count = await vmFs.importImage(file, mergeMode)
       showToast({ key: 'nanovmImportDone', params: { count } })
     } catch (error) {
       showToast({

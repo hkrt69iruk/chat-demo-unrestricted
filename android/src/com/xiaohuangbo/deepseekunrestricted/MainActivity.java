@@ -22,17 +22,22 @@ import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final int PORT = 18765;
+    private static final String APP_AUTHORITY = "127.0.0.1:" + PORT;
+    private static final String APP_ORIGIN = "http://" + APP_AUTHORITY;
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int MIC_REQUEST = 1002;
     private static final int CAPTURE_REQUEST = 1003;
@@ -42,6 +47,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private Uri captureOutputUri;
     private PermissionRequest pendingPermission;
+    private boolean awaitingMicPermission;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -71,9 +77,17 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        // Camera captures and the document picker return content:// URIs.
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
+        // Chromium can treat loopback as a trustworthy origin. Keep mixed content
+        // support for explicit LAN HTTP endpoints used by existing integrations.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
+        }
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
@@ -99,18 +113,40 @@ public final class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return openExternal(request.getUrl());
+                Uri uri = request.getUrl();
+                if (isAppOrigin(uri)) {
+                    return false;
+                }
+                if (!request.isForMainFrame()) {
+                    // Unkernel loads from the app origin. Widget documents use srcdoc.
+                    String url = uri.toString();
+                    return !"about:blank".equals(url) && !"about:srcdoc".equals(url);
+                }
+                if (request.hasGesture()) {
+                    openExternal(uri);
+                }
+                return true;
             }
 
             @Override
-            @SuppressWarnings("deprecation")
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return openExternal(Uri.parse(url));
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                // Navigation overrides skip POST. Keep external network documents out of the
+                // main frame even for POST, without intercepting LAN integration requests.
+                Uri uri = request.getUrl();
+                if (request.isForMainFrame() && isWebUrl(uri) && !isAppOrigin(uri)) {
+                    return new WebResourceResponse(
+                        "text/plain", "UTF-8", 403, "Forbidden", Collections.emptyMap(),
+                        new ByteArrayInputStream(new byte[0])
+                    );
+                }
+                return null;
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                injectDownloadHook(view);
+                if (isAppOrigin(Uri.parse(url))) {
+                    injectDownloadHook(view);
+                }
             }
         });
 
@@ -192,20 +228,14 @@ public final class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 boolean wantsAudio = false;
-                boolean wantsVideo = false;
                 for (String resource : request.getResources()) {
                     if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
                         wantsAudio = true;
-                    } else if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
-                        wantsVideo = true;
+                        break;
                     }
                 }
-                if (!wantsAudio) {
-                    if (wantsVideo) {
-                        request.deny();
-                    } else {
-                        request.grant(request.getResources());
-                    }
+                if (!isAppOrigin(request.getOrigin()) || !wantsAudio || awaitingMicPermission) {
+                    request.deny();
                     return;
                 }
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
@@ -214,10 +244,18 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 pendingPermission = request;
+                awaitingMicPermission = true;
                 requestPermissions(
                     new String[] { Manifest.permission.RECORD_AUDIO },
                     MIC_REQUEST
                 );
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingPermission == request) {
+                    pendingPermission = null;
+                }
             }
         });
 
@@ -225,40 +263,31 @@ public final class MainActivity extends Activity {
         try {
             server = new LocalServer(this, PORT);
             server.start();
-            webView.loadUrl("http://127.0.0.1:" + PORT + "/index.html");
+            webView.loadUrl(APP_ORIGIN + "/index.html");
         } catch (Exception error) {
             showStartupError(error);
         }
     }
 
-    private boolean openExternal(Uri uri) {
-        if (uri == null) {
-            return false;
-        }
+    private static boolean isAppOrigin(Uri uri) {
+        return uri != null && "http".equalsIgnoreCase(uri.getScheme())
+            && APP_AUTHORITY.equals(uri.getEncodedAuthority());
+    }
+
+    private static boolean isWebUrl(Uri uri) {
         String scheme = uri.getScheme();
-        if (scheme == null) {
-            return false;
-        }
-        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
-            String host = uri.getHost();
-            if ("127.0.0.1".equals(host) || "localhost".equals(host)) {
-                return false;
-            }
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+    }
+
+    private void openExternal(Uri uri) {
+        String scheme = uri.getScheme();
+        if (isWebUrl(uri) || "mailto".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme)) {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (ActivityNotFoundException ignored) {
-                // No browser installed; keep the page as-is.
+                // Keep the app page visible if no external handler is installed.
             }
-            return true;
         }
-        if ("mailto".equalsIgnoreCase(scheme) || "tel".equalsIgnoreCase(scheme)) {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, uri));
-            } catch (ActivityNotFoundException ignored) {
-            }
-            return true;
-        }
-        return false;
     }
 
     /** Bridges the terminal's "switch keyboard" button to the system IME picker. */
@@ -470,6 +499,7 @@ public final class MainActivity extends Activity {
         if (requestCode == MIC_REQUEST) {
             PermissionRequest request = pendingPermission;
             pendingPermission = null;
+            awaitingMicPermission = false;
             if (request == null) {
                 return;
             }
