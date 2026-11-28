@@ -3,27 +3,27 @@ name: Star History
 on:
   schedule:
     - cron: '0 */6 * * *'
+  watch:
+    types: [started]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: star-history
   cancel-in-progress: true
 
 jobs:
-  generate:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+        uses: actions/checkout@v7
 
       - name: Generate Star History
-        uses: narayann7/star-history-action@12543ab7352b91fb7c5eb0c4fbb39772baa0c168 # v1
+        uses: narayann7/star-history-action@v1
         with:
           repos: ${{ github.repository }}
           type: Date
@@ -33,10 +33,49 @@ jobs:
           update-readme: false
           commit: false
 
-      - name: Upload charts for manual updates
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: star-history
-          path: assets/star-history/*.svg
-          if-no-files-found: error
-          retention-days: 7
+      - name: Update bilingual README
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          block = """<picture>
+            <source media="(prefers-color-scheme: dark)" srcset="assets/star-history/star-history-dark.svg" />
+            <source media="(prefers-color-scheme: light)" srcset="assets/star-history/star-history-light.svg" />
+            <img alt="Star History Chart" src="assets/star-history/star-history-light.svg" />
+          </picture>"""
+
+          for filename in ("README.md", "README.zh-CN.md"):
+              path = Path(filename)
+              content = path.read_text(encoding="utf-8")
+
+              start = "<!-- star-history:start -->"
+              end = "<!-- star-history:end -->"
+
+              if start not in content or end not in content:
+                  raise RuntimeError(f"Missing markers in {filename}")
+
+              before, remainder = content.split(start, 1)
+              _, after = remainder.split(end, 1)
+
+              updated = before + start + "\n" + block + "\n" + end + after
+              path.write_text(updated, encoding="utf-8")
+
+              print(f"Updated {filename}")
+          PY
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add assets/star-history README.md README.zh-CN.md
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git commit -m "docs: update bilingual star history"
+          git push

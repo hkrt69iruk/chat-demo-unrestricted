@@ -1290,7 +1290,7 @@ After `pnpm build`, `dist/unkernel` is byte-identical to `public/unkernel` (all 
 - Tool rounds account for each request once. Context compression counts toward usage and is cancelled when its session or summary is removed or the page closes.
 - Unkernel checks workspace quotas before allocating file buffers and returns `ENOSPC` for over-quota allocations. The mount path and normal read/write behavior remain available.
 - API key verification and update checks time out. APK links are restricted to this repository's GitHub Releases. The app does not yet verify the downloaded APK's signature or hash.
-- Windows uses the same `pnpm build` command. The build checks Unkernel prefixes without editing sources and verifies SHA-256 for every copied asset. CI runs native Node regression tests and checks for tracked build modifications. The scheduled Star History job uploads chart artifacts for maintainers to refresh the README snapshots.
+- Windows uses the same `pnpm build` command. The build checks Unkernel prefixes without editing sources and verifies SHA-256 for every copied asset. CI runs native Node regression tests and checks for tracked build modifications.
 
 This pass focuses on fixes that preserve the existing user flow. API key storage, CSP, MCP authentication, and VM isolation and networking need separate compatibility and migration work.
 
