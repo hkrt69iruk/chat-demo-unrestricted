@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { MessageUsage } from '../api/types.js'
+import type { MessageStreamEvent, MessageUsage } from '../api/types.js'
+import { noteDailyUsage } from './dailyUsage.js'
 import { usageCost } from './sessionStats.js'
 
 /**
@@ -8,7 +9,7 @@ import { usageCost } from './sessionStats.js'
  *
  * 与 dailyUsage 的分工：dailyUsage 只管今天（跨天归零、用来触发额度提醒），
  * 账本保留最近 400 天，跨天不清空，因此图表、长期对比与构成分析只读账本。
- * 数据全部来自服务端 message_delta 上报的 usage，不做字符估算。
+ * 数据来自请求流上报的 usage，不做字符估算。
  *
  * 结构版本：v1 只有日 / 模型维度；v2 增加每小时请求数与会话维度。
  * 读取时对缺字段一律补默认值，所以 v1 的历史数据可以直接升级，不需要迁移脚本。
@@ -215,19 +216,30 @@ const pruneSessions = (days: Record<string, DayUsage>): Record<string, DayUsage>
 
 export const useLedger = create<LedgerState>(() => ({ days: read() }))
 
-/** 记录一次请求；同一分钟内的重复调用会合并进同一天 */
+// 请求标识只在当前页面存活，无需扩展持久化账本，也不会无限积累。
+const recordedRequests = new WeakSet<object>()
+
+type UsageDetails = { sessionId?: string; pages?: number }
+
+/** 记录一次请求；提供同一个请求标识时只入账一次。 */
 export const noteLedgerUsage = (
   model: string,
   usage: MessageUsage,
   at = new Date(),
-  extra: { sessionId?: string; pages?: number } = {}
-) => {
+  extra: UsageDetails & { requestId?: object } = {}
+): boolean => {
   const input = usage.input_tokens ?? 0
   const cacheRead = usage.cache_read_input_tokens ?? 0
   const cacheWrite = usage.cache_creation_input_tokens ?? 0
   const output = usage.output_tokens ?? 0
   if (input + cacheRead + cacheWrite + output <= 0) {
-    return
+    return false
+  }
+  if (extra.requestId) {
+    if (recordedRequests.has(extra.requestId)) {
+      return false
+    }
+    recordedRequests.add(extra.requestId)
   }
   const date = todayKey(at)
   const cost = usageCost(model, usage, at)
@@ -294,6 +306,27 @@ export const noteLedgerUsage = (
   const days = pruneSessions(prune({ ...useLedger.getState().days, [date]: next }))
   write(days)
   useLedger.setState({ days })
+  return true
+}
+
+/** 每次发送单独跟踪用量；累计快照以最后一份为准，未收到时不估算。 */
+export const createRequestUsageRecorder = (model: string, details: UsageDetails) => {
+  const requestId = {}
+  let usage: MessageUsage | undefined
+  return {
+    observe(event: MessageStreamEvent) {
+      if (event.type === 'message_start') {
+        usage = event.message.usage ?? usage
+      } else if (event.type === 'message_delta') {
+        usage = event.usage ?? usage
+      }
+    },
+    record(at = new Date()) {
+      if (usage && noteLedgerUsage(model, usage, at, { ...details, requestId })) {
+        noteDailyUsage(model, usage, at)
+      }
+    },
+  }
 }
 
 /** 空的一天：日期补齐用，方便图表按天连续绘制 */

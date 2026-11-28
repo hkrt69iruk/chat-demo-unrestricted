@@ -58,7 +58,8 @@
     object-fit: cover;
   }
 
-  &:hover .remove {
+  &:hover .remove,
+  &:focus-within .remove {
     opacity: 1;
   }
 }

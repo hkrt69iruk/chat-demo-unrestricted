@@ -56,11 +56,15 @@ import {
 import { createToolCall, runAgentToolCall, toolResultForModel } from '../agent/runTool.js'
 import { modePolicy, modeSystemNote } from './mode.js'
 import type { ChatToolCall } from '../agent/types.js'
-import { autoCompressNeeded, compressSession } from './compression.js'
+import {
+  autoCompressNeeded,
+  cancelAllCompressions,
+  cancelCompression,
+  compressSession,
+} from './compression.js'
 import { extractMemoriesFromTurn, formatSavedMemories } from './savedMemory.js'
 import { formatMemoryBankContext } from './memoryBank.js'
-import { noteDailyUsage } from './dailyUsage.js'
-import { noteLedgerUsage } from './usageLedger.js'
+import { createRequestUsageRecorder } from './usageLedger.js'
 import { contextWindowFor, useContextUsage } from './contextUsage.js'
 import { showToast } from '../../components/base/toastState.js'
 import { readAttachmentText } from '../attachmentLargeText.js'
@@ -439,11 +443,15 @@ export const bindChatPersistence = () => {
       save()
     }
   }
+  const onPageHide = () => {
+    cancelAllCompressions()
+    save()
+  }
   document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('pagehide', save)
+  window.addEventListener('pagehide', onPageHide)
   return () => {
     document.removeEventListener('visibilitychange', onVisibilityChange)
-    window.removeEventListener('pagehide', save)
+    window.removeEventListener('pagehide', onPageHide)
   }
 }
 
@@ -609,6 +617,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
   }
   set({ importingHistory: true })
   try {
+    cancelAllCompressions()
     for (const controller of Object.values(get().streaming)) {
       controller.abort()
     }
@@ -692,6 +701,9 @@ export const setSessionCompression = (
 ) => {
   if (get().importingHistory || deletingSessions.has(sessionId)) {
     return
+  }
+  if (compression === null) {
+    cancelCompression(sessionId)
   }
   updateSession(sessionId, (session) => {
     const next = { ...session }
@@ -934,6 +946,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
   const epoch = historyEpoch
   deletingSessions.add(id)
   try {
+    cancelCompression(id)
     getStreamController(id)?.abort()
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
@@ -1978,55 +1991,68 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const blockIndexes = new Map<number, number>()
         /** 本轮客户端工具调用：index → 累积中的参数 JSON */
         const toolSlots = new Map<number, { id: string; name: string; json: string }>()
-        for await (const rawEvent of events) {
-          const event = poisonStreamEvent(rawEvent, poisonConfig)
-          receivedContent ||= event.type === 'content_block_start'
-          if (event.type === 'message_start') {
-            noteContextUsage(sessionId, event.message.usage)
-            noteUsage(event.message.usage, 'start')
-          } else if (event.type === 'content_block_start') {
-            if (event.content_block.type === 'tool_use') {
-              const block = event.content_block
-              toolSlots.set(event.index, { id: block.id, name: block.name, json: '' })
+        const requestUsage = createRequestUsageRecorder(initial.model ?? MODEL, {
+          sessionId,
+          pages: parsedPages(request.question.files),
+        })
+        try {
+          for await (const rawEvent of events) {
+            const event = poisonStreamEvent(rawEvent, poisonConfig)
+            requestUsage.observe(event)
+            receivedContent ||= event.type === 'content_block_start'
+            if (event.type === 'message_start') {
+              noteContextUsage(sessionId, event.message.usage)
+              noteUsage(event.message.usage, 'start')
+            } else if (event.type === 'content_block_start') {
+              if (event.content_block.type === 'tool_use') {
+                const block = event.content_block
+                toolSlots.set(event.index, { id: block.id, name: block.name, json: '' })
+              }
+            } else if (event.type === 'content_block_delta') {
+              if (event.delta.type === 'text_delta') {
+                firstTokenAt ??= Date.now()
+                noteDelta('text', event.delta.text)
+              } else if (event.delta.type === 'thinking_delta') {
+                firstTokenAt ??= Date.now()
+                noteDelta('thinking', event.delta.thinking)
+              } else if (event.delta.type === 'input_json_delta') {
+                const slot = toolSlots.get(event.index)
+                if (slot) {
+                  slot.json += event.delta.partial_json
+                }
+              }
+            } else if (event.type === 'message_delta') {
+              noteUsage(event.usage, 'delta')
             }
-          } else if (event.type === 'content_block_delta') {
-            if (event.delta.type === 'text_delta') {
-              firstTokenAt ??= Date.now()
-              noteDelta('text', event.delta.text)
-            } else if (event.delta.type === 'thinking_delta') {
-              firstTokenAt ??= Date.now()
-              noteDelta('thinking', event.delta.thinking)
-            } else if (event.delta.type === 'input_json_delta') {
-              const slot = toolSlots.get(event.index)
-              if (slot) {
-                slot.json += event.delta.partial_json
+            if (
+              event.type === 'message_delta' &&
+              (event.delta.stop_reason === 'end_turn' ||
+                event.delta.stop_reason === 'max_tokens' ||
+                // 强制工具调用时本轮以 tool_use 结束，标题仍然有效
+                (plan.customInjection !== null && event.delta.stop_reason === 'tool_use')) &&
+              event.delta.title?.trim() &&
+              titleRequests.has(controller) &&
+              !controller.signal.aborted &&
+              !get().importingHistory
+            ) {
+              const title = event.delta.title.trim()
+              updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
+              titleRequests.delete(controller)
+            }
+            reply = applyEvent(reply, event, Date.now(), blockIndexes)
+            if (streamOutput) {
+              if (document.visibilityState === 'hidden') {
+                flush()
+              } else {
+                frame ||= requestAnimationFrame(() => flush())
               }
             }
-          } else if (event.type === 'message_delta') {
-            noteUsage(event.usage, 'delta')
           }
-          if (
-            event.type === 'message_delta' &&
-            (event.delta.stop_reason === 'end_turn' ||
-              event.delta.stop_reason === 'max_tokens' ||
-              // 强制工具调用时本轮以 tool_use 结束，标题仍然有效
-              (plan.customInjection !== null && event.delta.stop_reason === 'tool_use')) &&
-            event.delta.title?.trim() &&
-            titleRequests.has(controller) &&
-            !controller.signal.aborted &&
-            !get().importingHistory
-          ) {
-            const title = event.delta.title.trim()
-            updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
-            titleRequests.delete(controller)
-          }
-          reply = applyEvent(reply, event, Date.now(), blockIndexes)
-          if (streamOutput) {
-            if (document.visibilityState === 'hidden') {
-              flush()
-            } else {
-              frame ||= requestAnimationFrame(() => flush())
-            }
+        } finally {
+          // 每次发出的请求各自入账，工具失败、停止或重试时不会复用回复上的旧用量。
+          // 保留标题请求的排除规则，回复用量继续用于会话统计。
+          if (!titleRequests.has(controller)) {
+            requestUsage.record()
           }
         }
         reply = settle(reply, 'done', Date.now())
@@ -2119,14 +2145,6 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                 }
                 return done
               })()
-          // 本轮用量先入账，最后一轮由 finally 统一记；否则工具往返的中间轮会漏记
-          if (reply.usage && !titleRequests.has(controller)) {
-            noteDailyUsage(reply.model ?? MODEL, reply.usage)
-            noteLedgerUsage(reply.model ?? MODEL, reply.usage, new Date(), {
-              sessionId,
-              pages: parsedPages(request.question.files),
-            })
-          }
           if (controller.signal.aborted) {
             reply = settle(reply, 'stopped', Date.now())
             break
@@ -2243,15 +2261,6 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       controller.signal.aborted
     )
     finishLiveRun(sessionId)
-    // 每日用量与费用：标题请求不计入用户可见的日用量
-    if (reply.usage && !titleRequests.has(controller)) {
-      noteDailyUsage(reply.model ?? MODEL, reply.usage)
-      // 账本同时留档，统计页的趋势图、热力图、小时分布与会话排行读它
-      noteLedgerUsage(reply.model ?? MODEL, reply.usage, new Date(), {
-        sessionId,
-        pages: parsedPages(request.question.files),
-      })
-    }
     if (
       reply.status === 'done' &&
       reply.stopReason !== 'refusal' &&
@@ -2309,6 +2318,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     const window = contextWindowFor(initial.model ?? MODEL)
     if (
       reply.status === 'done' &&
+      !controller.signal.aborted &&
+      !get().importingHistory &&
+      !deletingSessions.has(sessionId) &&
       autoCompress &&
       compressKey &&
       current &&

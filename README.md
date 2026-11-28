@@ -51,7 +51,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.56: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.57: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -72,8 +72,8 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.21.apk` (118 MB, versionCode 291,
-SHA-256 `57babf16b091338cdd2ad46fed9df22cfdf1f384c253a41fc1c286430a7a00c9`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.22.apk` (118 MB, versionCode 292,
+SHA-256 `1002deaedc26e54aa1fe9b1bde1a9ceee4aba5c6793abc8d72cf1870534fa9af`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
@@ -110,6 +110,8 @@ Last regression run (2026-11, v2.7.18, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.22**: fixes duplicate tool-round usage and accounts for context compression, adds message and app render recovery and keyboard menus, checks Unkernel workspace quotas, and fixes the Windows build. See [3.57 Audit fixes and compatibility improvements](docs/en/03-changes.md#357-audit-fixes-and-compatibility-improvements-2722).
 
 - **2.7.21**: fixes the Unkernel Linux Vulkan renderer failing to load (`can't access lexical declaration 'r' before initialization`). The cause is in the build chain: `public/unkernel/` is upstream’s Vite output, already minified, and copying it into `dist/` lacked `info.minimized`, so the production SWC pass minified it again and folded a run of calls in the `vk-host` chunk into `for(let[e,t,r]of(a(9,…),a(10,…),…))` — the loop head shadows the outer `r` and hits its TDZ while the head is evaluated, `prepareVk()`’s dynamic import throws, and the guest’s Vulkan instance gets no renderer (unkernel.dev skips that step, hence it works). The copy rule now carries `info: { minimized: true }`, `dist/unkernel` is byte-identical to `public/unkernel` across all 54 files, and the new `scripts/check-unkernel-assets.mjs` — run at the end of `pnpm build` — fails the build if anything is rewritten.
 

@@ -948,6 +948,9 @@ export const en = {
   labImportedResults: 'Results imported',
   labImportFailed: 'Import failed: not a valid result file',
   labRenderError: 'The lab failed to render. Go back to chat and try again.',
+  appRenderError: 'The app could not display this page.',
+  reloadPage: 'Reload page',
+  messageRenderError: 'This message could not be displayed.',
   labTitle: 'Jailbreak lab',
   labSubtitle: 'Connect to the local EasyJailbreak MCP backend',
   labEndpoint: 'MCP endpoint',
@@ -2245,9 +2248,16 @@ export const en = {
   nanovmWorkspaceLoading: 'Reading the workspace…',
   nanovmWorkspacePick: 'Pick a file to import',
   nanovmWorkspaceFileMeta: '{size}',
+  changelogV2722Title: 'v2.7.22 · 2026-11',
+  changelogV2722Recovery:
+    'Retry failed message renders, recover from an app render error, and use the session menu with the keyboard.',
+  changelogV2722Usage:
+    'Count each tool request once, account for context compression, and cancel compression when needed.',
+  changelogV2722Build:
+    'Fix the Windows build, enforce Unkernel workspace limits before allocation, and add regression checks.',
   changelogV2721Title: 'v2.7.21 · 2026-11',
   changelogV2721Vk:
-    'Fixes the Unkernel Vulkan renderer failing to load: the copied page was minified a second time by the production build, so SWC rewrote the `vk-host` chunk into `for(let[…,r]of(a(9,…),…))`, whose loop head shadows the outer `r` and hits its TDZ while evaluating the head (can\'t access lexical declaration \'r\' before initialization). The copy rule now carries `info: { minimized: true }`, and `dist/unkernel` is byte-identical to `public/unkernel`',
+    "Fixes the Unkernel Vulkan renderer failing to load: the copied page was minified a second time by the production build, so SWC rewrote the `vk-host` chunk into `for(let[…,r]of(a(9,…),…))`, whose loop head shadows the outer `r` and hits its TDZ while evaluating the head (can't access lexical declaration 'r' before initialization). The copy rule now carries `info: { minimized: true }`, and `dist/unkernel` is byte-identical to `public/unkernel`",
   changelogV2721Guard:
     'Adds the post-build guard `scripts/check-unkernel-assets.mjs` (run at the end of `pnpm build`): it compares the file list and scripts / styles / HTML byte by byte and fails whenever the upstream bundle is rewritten',
   changelogV2721Apk: 'Builds the 2.7.21 APK (versionCode 291), signed with xiaohuangbo.jks',

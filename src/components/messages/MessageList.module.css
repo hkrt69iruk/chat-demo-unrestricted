@@ -35,3 +35,13 @@
   margin: 0 auto;
   padding-bottom: 24px;
 }
+
+.recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+  font-size: 14px;
+  color: var(--dsw-alias-label-secondary);
+}

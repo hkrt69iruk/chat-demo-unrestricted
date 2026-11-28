@@ -5,8 +5,11 @@
  * 界面显示原因。安卓端下载页同时给出 APK 直链（有产物时）与 Release 页面。
  */
 
+import { withRequestTimeout } from '../utils/withRequestTimeout.js'
+
 const REPO = 'xiaohuangbo/chat-demo-unrestricted'
-const RELEASES_URL = `https://github.com/${REPO}/releases/latest`
+const RELEASES_ROOT = `https://github.com/${REPO}/releases/`
+const RELEASES_URL = `${RELEASES_ROOT}latest`
 const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 
 export type UpdateInfo = {
@@ -56,27 +59,56 @@ type ReleasePayload = {
   assets?: { name?: string; browser_download_url?: string }[]
 }
 
+const releaseLink = (value: unknown, subpath: 'tag/' | 'download/'): string => {
+  if (typeof value !== 'string') {
+    return ''
+  }
+  try {
+    const url = new URL(value)
+    const root = new URL(`${RELEASES_ROOT}${subpath}`)
+    if (
+      url.origin === root.origin &&
+      !url.username &&
+      !url.password &&
+      url.pathname.startsWith(root.pathname)
+    ) {
+      return url.href
+    }
+  } catch {
+    // Ignore invalid links from the release response.
+  }
+  return ''
+}
+
 export const checkForUpdate = async (signal?: AbortSignal): Promise<UpdateInfo> => {
   const current = currentVersion()
-  const response = await fetch(API_URL, {
-    headers: { Accept: 'application/vnd.github+json' },
-    signal,
-    cache: 'no-store',
+  const payload = await withRequestTimeout(signal, 15_000, async (requestSignal) => {
+    const response = await fetch(API_URL, {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: requestSignal,
+      cache: 'no-store',
+    })
+    if (!response.ok) {
+      throw new Error(`GitHub API ${response.status}`)
+    }
+    return (await response.json()) as ReleasePayload
   })
-  if (!response.ok) {
-    throw new Error(`GitHub API ${response.status}`)
-  }
-  const payload = (await response.json()) as ReleasePayload
   const latest = (payload.tag_name ?? '').replace(/^v/i, '') || current
-  const apk = (payload.assets ?? []).find((asset) =>
-    (asset.name ?? '').toLowerCase().endsWith('.apk')
-  )
+  let apkUrl = ''
+  for (const asset of payload.assets ?? []) {
+    if (asset.name?.toLowerCase().endsWith('.apk')) {
+      apkUrl = releaseLink(asset.browser_download_url, 'download/')
+      if (apkUrl) {
+        break
+      }
+    }
+  }
   return {
     current,
     latest,
     hasUpdate: compareVersion(latest, current) > 0,
-    pageUrl: payload.html_url || RELEASES_URL,
-    apkUrl: apk?.browser_download_url ?? '',
+    pageUrl: releaseLink(payload.html_url, 'tag/') || RELEASES_URL,
+    apkUrl,
     publishedAt: payload.published_at,
     notes: payload.body ?? '',
   }

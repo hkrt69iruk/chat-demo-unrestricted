@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- CLI reports progress and errors to the terminal. */
 /**
  * 把 unkernel 的静态页面适配到应用的 `/unkernel/` 前缀。
  *
@@ -12,10 +13,20 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-const root = path.resolve(process.argv[2] ?? 'public/unkernel')
+const [directory] = process.argv.slice(2).filter((arg) => arg !== '--check')
+const checkOnly = process.argv.includes('--check')
+const root = path.resolve(directory ?? 'public/unkernel')
 const PREFIX = '/unkernel'
 const read = (file) => readFile(path.join(root, file), 'utf8')
-const write = (file, text) => writeFile(path.join(root, file), text)
+const update = async (file, before, after) => {
+  if (before === after) {
+    return
+  }
+  if (checkOnly) {
+    throw new Error(`${file} 尚未适配 /unkernel/ 前缀，请先运行 pnpm patch:unkernel`)
+  }
+  await writeFile(path.join(root, file), after)
+}
 
 const requireOnce = (text, marker, what) => {
   if (!text.includes(marker)) {
@@ -35,11 +46,18 @@ const patchHtml = async (files) => {
     let text
     try {
       text = await read(file)
-    } catch {
-      continue
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        continue
+      }
+      throw error
     }
-    text = text.replace(/\b(href|src)="(\/[^"]*)"/g, (_match, attr, value) => `${attr}="${withPrefix(value)}"`)
-    await write(file, text)
+    const before = text
+    text = text.replace(
+      /\b(href|src)="(\/[^"]*)"/g,
+      (_match, attr, value) => `${attr}="${withPrefix(value)}"`
+    )
+    await update(file, before, text)
     patched.push(file)
   }
   return patched
@@ -51,9 +69,9 @@ const patchStyles = async () => {
   const patched = []
   for (const name of assets.filter((item) => item.endsWith('.css'))) {
     const file = path.join('assets', name)
-    let text = await read(file)
-    text = text.replace(/url\((\/[^)]*)\)/g, (_match, value) => `url(${withPrefix(value)})`)
-    await write(file, text)
+    const before = await read(file)
+    const text = before.replace(/url\((\/[^)]*)\)/g, (_match, value) => `url(${withPrefix(value)})`)
+    await update(file, before, text)
     patched.push(file)
   }
   return patched
@@ -94,9 +112,7 @@ const patchScripts = async () => {
     text = text.replace(/`\/vm-ws\.js`/g, `\`${PREFIX}/vm-ws.js\``)
     text = text.replace(/`\/assets\//g, `\`${PREFIX}/assets/`)
     text = text.replace(/`\/licenses\.md`/g, `\`${PREFIX}/licenses.md\``)
-    if (text !== before) {
-      await write(file, text)
-    }
+    await update(file, before, text)
   }
   // 重复运行（pnpm build 每次都会调用）时，上一次已经加过前缀，此时不再要求原始形态
   if (distros === 0 && prefixedDistros === 0) {
@@ -110,28 +126,39 @@ const patchScripts = async () => {
 
 /** 预览 Service Worker 自己的路径与正则 */
 const patchServiceWorker = async () => {
-  let text = await read('vm-sw.js')
+  const before = await read('vm-sw.js')
+  let text = before
   text = text.replaceAll('/^\\/vm\\//', `/^\\${PREFIX}\\/vm\\//`)
   text = text.replaceAll('`/vm/', `\`${PREFIX}/vm/`)
   text = text.replaceAll('"/vm/', `"${PREFIX}/vm/`)
   text = text.replaceAll('"/vm-ws.js"', `"${PREFIX}/vm-ws.js"`)
   requireOnce(text, `${PREFIX}/vm/`, '预览前缀')
   requireOnce(text, `${PREFIX}/vm-ws.js`, 'WebSocket shim 前缀')
-  await write('vm-sw.js', text)
+  await update('vm-sw.js', before, text)
   return 'vm-sw.js'
 }
 
 const patchManifest = async () => {
-  const manifest = JSON.parse(await read('manifest.webmanifest'))
+  const before = await read('manifest.webmanifest')
+  const manifest = JSON.parse(before)
+  const original = JSON.stringify(manifest)
   manifest.id = `${PREFIX}/`
   manifest.start_url = `${PREFIX}/`
   manifest.scope = `${PREFIX}/`
   for (const icon of manifest.icons ?? []) {
-    if (typeof icon.src === 'string' && icon.src.startsWith('/') && !icon.src.startsWith(`${PREFIX}/`)) {
+    if (
+      typeof icon.src === 'string' &&
+      icon.src.startsWith('/') &&
+      !icon.src.startsWith(`${PREFIX}/`)
+    ) {
       icon.src = `${PREFIX}${icon.src}`
     }
   }
-  await write('manifest.webmanifest', `${JSON.stringify(manifest, null, '\t')}\n`)
+  if (JSON.stringify(manifest) !== original) {
+    const newline = before.includes('\r\n') ? '\r\n' : '\n'
+    const after = `${JSON.stringify(manifest, null, '\t')}\n`.replaceAll('\n', newline)
+    await update('manifest.webmanifest', before, after)
+  }
   return 'manifest.webmanifest'
 }
 
@@ -141,5 +168,5 @@ const scripts = await patchScripts()
 const serviceWorker = await patchServiceWorker()
 const manifest = await patchManifest()
 console.log(
-  `已适配 /unkernel/ 前缀：${[...html, ...styles, `${scripts} 个 JS 分块`, serviceWorker, manifest].join(', ')}`
+  `${checkOnly ? '已校验' : '已适配'} /unkernel/ 前缀：${[...html, ...styles, `${scripts} 个 JS 分块`, serviceWorker, manifest].join(', ')}`
 )

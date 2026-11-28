@@ -17,10 +17,13 @@ export const isTranslationKey = (key: unknown): key is TranslationKey =>
 const createTranslate =
   (messages: Record<TranslationKey, string>) =>
   (key: TranslationKey, params?: TranslationParams): string =>
-    messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => {
-      const value = params?.[name]
-      return typeof value === 'string' || typeof value === 'number' ? String(value) : placeholder
-    })
+    (Object.hasOwn(messages, key) ? messages[key] : key).replace(
+      /\{(\w+)\}/g,
+      (placeholder, name: string) => {
+        const value = params?.[name]
+        return typeof value === 'string' || typeof value === 'number' ? String(value) : placeholder
+      }
+    )
 
 const translators = {
   'zh-CN': createTranslate(zh),

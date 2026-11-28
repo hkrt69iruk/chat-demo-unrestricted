@@ -1,6 +1,12 @@
+import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App.js'
 import { setupTheme } from './app/theme.js'
+import { Button } from './components/base/Button.js'
+import { ErrorBoundary } from './components/base/ErrorBoundary.js'
+import { en } from './i18n/en.js'
+import { zh } from './i18n/zh.js'
+import { useSettings } from './services/settings.js'
 import { ensureKatex } from './services/markdown/katex.js'
 import { hydrateWorkspace, refreshWorkspaceQuota } from './services/workspace/store.js'
 import { hydrateNanovmFs } from './services/nanovm/fs.js'
@@ -21,4 +27,27 @@ void hydrateNanovmFs()
 // APK 里探测一次内置代理；浏览器里直接返回
 void initNetProxy()
 
-createRoot(document.getElementById('root') as HTMLElement).render(<App />)
+const AppRecovery = () => {
+  const locale = useSettings.getState().locale === 'zh-CN' ? 'zh-CN' : 'en-US'
+  const messages = locale === 'zh-CN' ? zh : en
+  useEffect(() => {
+    window.__boot?.ready()
+    // A startup error can latch the boot overlay before React commits this fallback.
+    document.querySelector('[data-boot][data-failed]')?.remove()
+  }, [])
+
+  return (
+    <main lang={locale} style={{ padding: '32px 16px', textAlign: 'center' }}>
+      <p role="alert">{messages.appRenderError}</p>
+      <Button variant="outlined" size="m" onClick={() => window.location.reload()}>
+        {messages.reloadPage}
+      </Button>
+    </main>
+  )
+}
+
+createRoot(document.getElementById('root') as HTMLElement).render(
+  <ErrorBoundary fallback={() => <AppRecovery />}>
+    <App />
+  </ErrorBoundary>
+)

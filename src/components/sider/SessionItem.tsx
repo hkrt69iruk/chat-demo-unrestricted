@@ -76,6 +76,16 @@ export const SessionItem = memo(function SessionItem({
   const togglePinned = () => {
     setSessionPinned(session.id, !session.pinned)
     showToast(session.pinned ? t('sessionUnpinnedToast') : t('sessionPinnedToast'))
+    // The row can remount in a different group after pinning.
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        document
+          .querySelector<HTMLButtonElement>(
+            `[data-session-id="${CSS.escape(session.id)}"] button[aria-haspopup="menu"]`
+          )
+          ?.focus()
+      }
+    })
   }
 
   return (
@@ -123,7 +133,9 @@ export const SessionItem = memo(function SessionItem({
               },
               {
                 key: 'pin',
-                label: session.pinned ? t('sessionItemMenuUnpinOption') : t('sessionItemMenuPinOption'),
+                label: session.pinned
+                  ? t('sessionItemMenuUnpinOption')
+                  : t('sessionItemMenuPinOption'),
                 icon: <IconPinOutline16 />,
                 onSelect: togglePinned,
               },
@@ -155,8 +167,12 @@ export const SessionItem = memo(function SessionItem({
               },
             ]}
           >
-            {({ toggle }) => (
-              <IconButton icon={<IconEllipsisOutline16 />} aria-label={t('more')} onClick={toggle} />
+            {(triggerProps) => (
+              <IconButton
+                icon={<IconEllipsisOutline16 />}
+                aria-label={t('more')}
+                {...triggerProps}
+              />
             )}
           </Menu>
         </div>

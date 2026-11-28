@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- CLI reports progress and errors to the terminal. */
 /**
  * 构建后校验：`dist/unkernel/` 必须与 `public/unkernel/` 逐字节一致。
  *
@@ -12,13 +13,15 @@
  *
  * 用法：pnpm build（脚本末尾自动调用），或 node scripts/check-unkernel-assets.mjs
  */
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const source = path.join(root, 'public/unkernel')
-const built = path.join(root, 'dist/unkernel')
+const source = process.argv[2] ?? path.join(root, 'public/unkernel')
+const built = process.argv[3] ?? path.join(root, 'dist/unkernel')
 
 /** 递归列出目录下的文件（相对路径，排序后比较） */
 const listFiles = async (dir, prefix = '') => {
@@ -37,20 +40,13 @@ const listFiles = async (dir, prefix = '') => {
 
 const fail = (message) => {
   console.error(`✗ unkernel 页面校验失败：${message}`)
-  console.error('  提示：rspack.config.ts 里复制 public/unkernel 的规则必须带 info: { minimized: true }，')
-  console.error('  否则生产构建的压缩器会二次压缩上游已压缩的分块，改坏运行语义（Vulkan 渲染器加载失败）。')
+  console.error(
+    '  提示：rspack.config.ts 里复制 public/unkernel 的规则必须带 info: { minimized: true }，'
+  )
+  console.error(
+    '  否则生产构建的压缩器会二次压缩上游已压缩的分块，改坏运行语义（Vulkan 渲染器加载失败）。'
+  )
   process.exit(1)
-}
-
-let sourceExists = true
-try {
-  await stat(source)
-} catch {
-  sourceExists = false
-}
-if (!sourceExists) {
-  console.log('○ 没有 public/unkernel，跳过页面校验')
-  process.exit(0)
 }
 
 const [sourceFiles, builtFiles] = await Promise.all([listFiles(source), listFiles(built)])
@@ -64,19 +60,22 @@ if (extra.length) {
   fail(`dist/unkernel 多出 ${extra.length} 个文件（例如 ${extra[0]}）`)
 }
 
-/** 只逐字节比对脚本、样式与 HTML：镜像（.erofs）体积大且由 CopyRspackPlugin 原样搬运 */
-const compareExt = new Set(['.js', '.mjs', '.css', '.html', '.json', '.webmanifest', '.md', '.svg'])
+/** 流式校验所有资源，包括大型镜像，避免一次性加载整个文件。 */
+const digest = async (file) => {
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(file)) {
+    hash.update(chunk)
+  }
+  return hash.digest('hex')
+}
 
 const changed = []
 for (const file of sourceFiles) {
-  if (!compareExt.has(path.extname(file))) {
-    continue
-  }
   const [a, b] = await Promise.all([
-    readFile(path.join(source, file)),
-    readFile(path.join(built, file)),
+    digest(path.join(source, file)),
+    digest(path.join(built, file)),
   ])
-  if (!a.equals(b)) {
+  if (a !== b) {
     changed.push(file)
   }
 }
@@ -89,5 +88,5 @@ if (changed.length) {
 }
 
 console.log(
-  `✓ unkernel 页面校验通过：${sourceFiles.length} 个文件与 public/unkernel 逐字节一致（比对 ${sourceFiles.filter((f) => compareExt.has(path.extname(f))).length} 个脚本 / 样式 / HTML）`
+  `✓ unkernel 页面校验通过：${sourceFiles.length} 个文件的 SHA-256 与 public/unkernel 一致`
 )

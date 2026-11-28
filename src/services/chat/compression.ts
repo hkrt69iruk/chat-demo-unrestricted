@@ -1,11 +1,12 @@
+import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { streamMessage } from '../api/client.js'
-import type { Locale } from '../settings.js'
+import { useSettings, type Locale } from '../settings.js'
 import { getVisibleMessages } from './branches.js'
 import { getReplyAnswerText } from './reply.js'
 import type { Session, SessionCompression } from './types.js'
 import { estimateTokens } from './sessionStats.js'
 import { reserveGeometry } from './contextPressure.js'
-import { useSettings } from '../settings.js'
+import { createRequestUsageRecorder } from './usageLedger.js'
 
 /**
  * 长对话压缩：把较早的轮次交给模型总结成摘要，摘要进入后续请求的上下文，
@@ -23,9 +24,17 @@ const AUTO_MIN_NEW_ROUNDS = 2
 /** 摘要请求的输入上限，避免一次塞入过长文本 */
 const MAX_TRANSCRIPT_CHARS = 48_000
 
-const running = new Set<string>()
+const running = new Map<string, AbortController>()
 
 export const isCompressing = (sessionId: string) => running.has(sessionId)
+
+export const cancelCompression = (sessionId: string) => running.get(sessionId)?.abort()
+
+export const cancelAllCompressions = () => {
+  for (const controller of running.values()) {
+    controller.abort()
+  }
+}
 
 export type CompressOutcome =
   | { ok: true; compression: SessionCompression }
@@ -104,6 +113,7 @@ const summarize = async (
   apiKey: string,
   transcript: string,
   locale: Locale,
+  sessionId: string,
   signal: AbortSignal
 ): Promise<string> => {
   const system =
@@ -119,15 +129,22 @@ const summarize = async (
     max_tokens: 1200,
     tools: [],
   }
+  const requestUsage = createRequestUsageRecorder(body.model, { sessionId })
   let text = ''
-  for await (const event of streamMessage(apiKey, body, signal)) {
-    if (event.type === 'content_block_start' && event.content_block.type === 'text') {
-      text += event.content_block.text
-    } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-      text += event.delta.text
+  try {
+    for await (const event of streamMessage(apiKey, body, signal)) {
+      requestUsage.observe(event)
+      if (event.type === 'content_block_start' && event.content_block.type === 'text') {
+        text += event.content_block.text
+      } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        text += event.delta.text
+      }
     }
+    throwIfAborted(signal)
+    return text.trim()
+  } finally {
+    requestUsage.record()
   }
-  return text.trim()
 }
 
 /**
@@ -137,7 +154,8 @@ const summarize = async (
 export const compressSession = async (
   session: Session,
   apiKey: string,
-  locale: Locale
+  locale: Locale,
+  signal?: AbortSignal
 ): Promise<CompressOutcome> => {
   if (!apiKey) {
     return { ok: false, reason: 'noKey' }
@@ -162,9 +180,12 @@ export const compressSession = async (
   if (transcript === '') {
     return { ok: false, reason: 'tooShort' }
   }
-  running.add(session.id)
   const controller = new AbortController()
+  const onAbort = () => controller.abort(signal && getAbortReason(signal))
+  running.set(session.id, controller)
   try {
+    throwIfAborted(signal)
+    signal?.addEventListener('abort', onAbort, { once: true })
     const previous = session.compression
     const header =
       previous && locale === 'zh-CN'
@@ -172,7 +193,14 @@ export const compressSession = async (
         : previous
           ? `Previous summary:\n${previous.summary}\n\nNew transcript:\n`
           : ''
-    const summary = await summarize(apiKey, `${header}${transcript}`, locale, controller.signal)
+    const summary = await summarize(
+      apiKey,
+      `${header}${transcript}`,
+      locale,
+      session.id,
+      controller.signal
+    )
+    throwIfAborted(controller.signal)
     if (summary === '') {
       return { ok: false, reason: 'error' }
     }
@@ -190,6 +218,7 @@ export const compressSession = async (
   } catch {
     return { ok: false, reason: 'error' }
   } finally {
+    signal?.removeEventListener('abort', onAbort)
     running.delete(session.id)
   }
 }

@@ -1,0 +1,13 @@
+# Shell entry points must retain a usable shebang on every platform.
+*.sh text eol=lf
+# Keep the CRLF bytes already checked in for Windows launchers.
+*.bat -text
+
+*.apk binary
+*.idsig binary
+*.erofs binary
+*.wasm binary
+*.zip binary
+*.woff2 binary
+*.png binary
+public/unkernel/dsh-go* binary

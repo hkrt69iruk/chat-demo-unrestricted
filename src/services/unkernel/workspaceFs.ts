@@ -4,6 +4,8 @@ import {
   readWorkspaceFile,
   saveWorkspaceFile,
   workspaceFileBytes,
+  workspaceLimits,
+  type SaveResult,
   type WorkspaceFile,
 } from '../workspace/store.js'
 
@@ -55,6 +57,12 @@ const clean = (path: string): string => {
 const toWorkspacePath = (path: string): string => clean(path).replace(/^\/+/, '')
 
 const fileBytes = (file: WorkspaceFile): Uint8Array => workspaceFileBytes(file)
+
+const requireSaved = (result: SaveResult): void => {
+  if (!result.ok) {
+    throw new FsError(result.reason === 'path' ? 'EINVAL' : 'ENOSPC')
+  }
+}
 
 class WorkspaceFs {
   private dirs = new Set<string>(['/'])
@@ -172,11 +180,7 @@ class WorkspaceFs {
     if (this.file(normalized)) {
       throw new FsError('EEXIST')
     }
-    const result = saveWorkspaceFile(toWorkspacePath(normalized), { bytes: new Uint8Array(0) })
-    if (!result.ok) {
-      throw new FsError(result.reason === 'quota' ? 'ENOSPC' : 'EIO')
-    }
-    this.addParents(normalized)
+    this.saveFile(normalized, new Uint8Array(0))
     const handle = new WorkspaceOpenFile(normalized, new Uint8Array(0), this)
     this.openFiles.add(handle)
     return handle
@@ -201,8 +205,10 @@ class WorkspaceFs {
         throw new FsError('ENOENT')
       }
       const prefix = `${normalized}/`
-      if ([...this.dirs].some((item) => item !== normalized && item.startsWith(prefix)) ||
-          listWorkspaceFiles().some((file) => `/${file.path}`.startsWith(prefix))) {
+      if (
+        [...this.dirs].some((item) => item !== normalized && item.startsWith(prefix)) ||
+        listWorkspaceFiles().some((file) => `/${file.path}`.startsWith(prefix))
+      ) {
         throw new FsError('ENOTEMPTY')
       }
       this.dirs.delete(normalized)
@@ -228,10 +234,7 @@ class WorkspaceFs {
     if (this.file(target) || this.dirs.has(target)) {
       throw new FsError('EEXIST')
     }
-    const result = saveWorkspaceFile(toWorkspacePath(target), { bytes: fileBytes(file) })
-    if (!result.ok) {
-      throw new FsError(result.reason === 'quota' ? 'ENOSPC' : 'EIO')
-    }
+    this.saveFile(target, fileBytes(file))
     deleteWorkspaceFile(file.path)
     this.rebuildDirs()
   }
@@ -244,12 +247,12 @@ class WorkspaceFs {
     if (!file) {
       throw new FsError('ENOENT')
     }
+    const size = attr.size
+    this.checkSize(path, size)
     const bytes = fileBytes(file)
-    const size = Math.max(0, Math.trunc(attr.size))
     const next = new Uint8Array(size)
     next.set(bytes.subarray(0, Math.min(size, bytes.length)))
-    saveWorkspaceFile(file.path, { bytes: next })
-    this.rebuildDirs()
+    this.saveFile(path, next)
   }
 
   statfs() {
@@ -267,11 +270,29 @@ class WorkspaceFs {
   }
 
   saveFile(path: string, bytes: Uint8Array) {
-    const result = saveWorkspaceFile(toWorkspacePath(path), { bytes })
-    if (!result.ok) {
-      throw new FsError(result.reason === 'quota' ? 'ENOSPC' : 'EIO')
-    }
+    requireSaved(saveWorkspaceFile(toWorkspacePath(path), { bytes }))
     this.addParents(path)
+  }
+
+  checkSize(path: string, size: number) {
+    if (!Number.isSafeInteger(size) || size < 0) {
+      throw new FsError('EINVAL')
+    }
+    const limits = workspaceLimits()
+    if (size > limits.file) {
+      throw new FsError('ENOSPC')
+    }
+    const existingSize = this.file(path)?.size ?? 0
+    if (size > existingSize) {
+      const used = listWorkspaceFiles().reduce((sum, file) => sum + file.size, 0)
+      if (used - existingSize + size > limits.total) {
+        throw new FsError('ENOSPC')
+      }
+    }
+  }
+
+  release(handle: WorkspaceOpenFile) {
+    this.openFiles.delete(handle)
   }
 
   close() {
@@ -288,12 +309,12 @@ class WorkspaceFs {
 class WorkspaceOpenFile {
   private data: Uint8Array
   private dirty = false
+  private readonly path: string
+  private readonly fs: WorkspaceFs
 
-  constructor(
-    private path: string,
-    data: Uint8Array,
-    private fs: WorkspaceFs
-  ) {
+  constructor(path: string, data: Uint8Array, fs: WorkspaceFs) {
+    this.path = path
+    this.fs = fs
     this.data = data.slice()
   }
 
@@ -302,8 +323,15 @@ class WorkspaceOpenFile {
   }
 
   write(offset: number, data: Uint8Array) {
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      throw new FsError('EINVAL')
+    }
+    if (data.length === 0) {
+      return 0
+    }
     const end = offset + data.length
     if (end > this.data.length) {
+      this.fs.checkSize(this.path, end)
       const next = new Uint8Array(end)
       next.set(this.data)
       this.data = next
@@ -331,7 +359,8 @@ class WorkspaceOpenFile {
     if (attr.size === undefined) {
       return
     }
-    const size = Math.max(0, Math.trunc(attr.size))
+    const size = attr.size
+    this.fs.checkSize(this.path, size)
     const next = new Uint8Array(size)
     next.set(this.data.subarray(0, Math.min(size, this.data.length)))
     this.data = next
@@ -343,7 +372,11 @@ class WorkspaceOpenFile {
   }
 
   close() {
-    this.flush()
+    try {
+      this.flush()
+    } finally {
+      this.fs.release(this)
+    }
   }
 
   private flush() {

@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#ffffff" />
     <title>网页里的deepseek unrestricted Chat Harness</title>
   </head>
@@ -247,6 +248,7 @@
         var chinese =
           locale === 'zh-CN' ||
           (locale !== 'en-US' && (navigator.language || '').toLowerCase().indexOf('zh') === 0)
+        root.lang = chinese ? 'zh-CN' : 'en-US'
         if (hint) {
           hint.textContent = chinese ? '正在加载界面…' : 'Loading the interface…'
         }

@@ -44,10 +44,12 @@ VERSION_CODE="${VERSION_CODE:-}"
 OUT="${OUT:-}"
 
 # Defaults from the app, not from the flags above.
-DEFAULT_VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || true)"
-[ -n "$DEFAULT_VERSION" ] || DEFAULT_VERSION="2.7.9"
-DEFAULT_VERSION_CODE="$(printf '%s' "$DEFAULT_VERSION" | awk -F. '{ printf "%d", ($1 * 100) + ($2 * 10) + $3 }' 2>/dev/null || true)"
-[ -n "$DEFAULT_VERSION_CODE" ] || DEFAULT_VERSION_CODE="279"
+DEFAULT_VERSION="$(node -p 'require(process.argv[1]).version' "$ROOT/package.json")"
+if [[ ! "$DEFAULT_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Invalid app version in package.json: $DEFAULT_VERSION" >&2
+  exit 1
+fi
+DEFAULT_VERSION_CODE="$(printf '%s' "$DEFAULT_VERSION" | awk -F. '{ printf "%d", ($1 * 100) + ($2 * 10) + $3 }')"
 
 usage() {
   cat <<EOF
