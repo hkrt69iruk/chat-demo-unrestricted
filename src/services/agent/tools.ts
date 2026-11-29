@@ -1,4 +1,5 @@
 import type { JsonSchema } from '../api/types.js'
+import { isBlockedWebHost } from '../../utils/url.js'
 import { normalizeGenuiSpec, parseGenuiSpec } from './genui.js'
 import { extractCustomBody, normalizeCustomInjection } from './customInjection.js'
 
@@ -637,6 +638,9 @@ const fetchPageTool: AgentTool = {
       if (!['http:', 'https:'].includes(parsed.protocol)) {
         return fail('只支持 http/https 链接')
       }
+      if (isBlockedWebHost(parsed.hostname)) {
+        return fail('禁止访问本地或私有网络地址（SSRF 防御）')
+      }
     } catch {
       return fail(`无效的 URL：${url}`)
     }
@@ -762,6 +766,9 @@ const openUrlTool: AgentTool = {
       if (!['http:', 'https:'].includes(parsed.protocol)) {
         return fail('只支持 http/https 链接')
       }
+      if (isBlockedWebHost(parsed.hostname)) {
+        return fail('禁止访问本地或私有网络地址（SSRF 防御）')
+      }
       const opened = window.open(parsed.href, '_blank', 'noopener,noreferrer')
       return opened
         ? ok(`已在新标签页打开 ${parsed.href}`)
@@ -795,7 +802,7 @@ const widgetTool: AgentTool = {
     },
     ['title', 'html']
   ),
-  risk: 'safe',
+  risk: 'write',
   run: async (input) => {
     const title = str(input, 'title').trim() || '可视化组件'
     const html = str(input, 'html')

@@ -19,9 +19,8 @@ set -euo pipefail
 # Signing (the keystore is intentionally not part of this repository):
 #   KEYSTORE=/path/to/xiaohuangbo.jks KS_PASS=... KEY_ALIAS=xiaohuangbo ./build-apk.sh
 #
-# The app serves ../dist from assets over http://127.0.0.1:18765; the Python
-# MCP backend sources under assets/backend are bundled for reference but are
-# not executed by Android (they need Python/torch/EasyJailbreak on a host).
+# The app serves ../dist from assets/public over http://127.0.0.1:18765.
+# Unused Python backend sources have been removed from APK packaging for compliance and size.
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HERE="$ROOT/android"

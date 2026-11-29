@@ -1,3 +1,4 @@
+import { isBlockedWebHost } from '../../utils/url.js'
 import { nanoVMConfig, type NetMode } from './config.js'
 
 /**
@@ -249,6 +250,18 @@ export const fetchNet = async (input: string, options: NetRequest = {}): Promise
   }
   const config = nanoVMConfig()
   const mode: NetMode = config.netMode
+
+  try {
+    const parsed = new URL(url)
+    if (mode !== 'custom' && isBlockedWebHost(parsed.hostname)) {
+      throw new NetError('badurl', `禁止访问本地或私有网络地址（SSRF 防御）：${url}`)
+    }
+  } catch (err) {
+    if (err instanceof NetError) {
+      throw err
+    }
+    throw new NetError('badurl', `无效的地址：${input}`)
+  }
 
   if (mode === 'custom' && config.proxyUrl) {
     try {

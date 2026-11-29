@@ -1337,3 +1337,18 @@ A full script-source CSP, encrypted key storage, MCP authentication, stronger VM
 | `pnpm type` / `pnpm lint` / `pnpm build` | pass |
 
 **Not done.** The export archive stays in DeepSeek's history format and carries no derived summary (copy it from the panel instead); summary quality still depends on the model, so a manual edit may occasionally be needed.
+
+### 3.59 Open-source hygiene and security hardening (2.7.24)
+
+Audit follow-up. Product behaviour (jailbreak prompts, tools, VMs) is unchanged.
+
+| Area | Change |
+| --- | --- |
+| CSP | Boot page sets `default-src 'self'`, `object-src 'none'`, `script-src-attr 'none'`. `connect-src` still allows `https:` so fetch, NanoVM CDNs, WebLLM and custom APIs work. |
+| SSRF | Shared `isBlockedWebHost` covers loopback, RFC1918, link-local, CGNAT and metadata. IPv6 unique-local matching only runs on addresses that contain `:`, so `facebook.com` is not blocked. Android proxy tokens use `SecureRandom`. Public redirects are followed for at most 5 hops, each re-checked. |
+| API key | New installs default to session-only storage; a key already in localStorage stays persistent. |
+| Widgets | Risk is `write`; iframe sandbox drops `allow-popups`. No extra confirmation dialog. |
+| License / meta | Fork copyright on `LICENSE`; `NOTICE`, `SECURITY.md`, `CONTRIBUTING.md`. |
+| APK | EasyJailbreak and the duplicated `mcp-server` tree are no longer packaged. Leftover `.idsig` files are untracked. MCP versions match 2.7.24. |
+
+**Not done.** Relicensing the whole app as AGPL, encrypted key storage, MCP authentication, and in-app APK signature verification remain out of scope.

@@ -18,8 +18,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URL;
 import java.net.URLDecoder;
+import java.security.SecureRandom;
 import java.util.Arrays;
-import java.util.Random;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -45,8 +45,9 @@ final class LocalServer implements Closeable {
     });
     private volatile boolean running;
     private ServerSocket serverSocket;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     /** 注入到 index.html 的随机 token：本地代理只接受带它的请求，避免被别的页面当成开放代理 */
-    private final String proxyToken = Long.toHexString(new Random().nextLong());
+    private final String proxyToken = Long.toHexString(SECURE_RANDOM.nextLong()) + Long.toHexString(SECURE_RANDOM.nextLong());
 
     String proxyToken() {
         return proxyToken;
@@ -319,6 +320,60 @@ final class LocalServer implements Closeable {
     }
 
     /**
+     * 打开上游连接：最多跟随 5 次重定向，每一跳都校验协议与主机，避免跳到私网。
+     */
+    private HttpURLConnection connectUpstream(
+        URL start,
+        String method,
+        String bodyText,
+        String requestContentType
+    ) throws IOException {
+        URL current = start;
+        HttpURLConnection connection = null;
+        for (int hop = 0; hop < 5; hop++) {
+            String proto = current.getProtocol() == null ? "" : current.getProtocol().toLowerCase(Locale.ROOT);
+            if (!"http".equals(proto) && !"https".equals(proto)) {
+                throw new IOException("unsupported protocol");
+            }
+            if (isBlockedHost(current.getHost())) {
+                throw new IOException("forbidden host target (SSRF blocked)");
+            }
+            if (connection != null) {
+                connection.disconnect();
+            }
+            connection = (HttpURLConnection) current.openConnection();
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (NanoVM Slim)");
+            connection.setRequestProperty("Accept", "*/*");
+            connection.setRequestMethod(method);
+            if (hop == 0 && bodyText != null && !"GET".equals(method) && !"HEAD".equals(method)) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", requestContentType);
+                OutputStream requestStream = connection.getOutputStream();
+                requestStream.write(bodyText.getBytes(StandardCharsets.UTF_8));
+                requestStream.flush();
+                requestStream.close();
+            }
+            int status = connection.getResponseCode();
+            if (status >= 300 && status < 400) {
+                String location = connection.getHeaderField("Location");
+                if (location == null || location.isEmpty()) {
+                    return connection;
+                }
+                current = new URL(current, location);
+                continue;
+            }
+            return connection;
+        }
+        if (connection != null) {
+            connection.disconnect();
+        }
+        throw new IOException("too many redirects");
+    }
+
+    /**
      * 本地反向代理：页面同源访问它，它用 HttpURLConnection 真发请求。
      * 这样 APK 里的 NanoVM 就能访问任意站点，不受 WebView 的 CORS 限制。
      */
@@ -343,6 +398,24 @@ final class LocalServer implements Closeable {
             sendText(output, 400, "Bad Request", "missing url");
             return;
         }
+
+        URL url;
+        try {
+            url = new URL(targetUrl);
+            String proto = url.getProtocol().toLowerCase(Locale.ROOT);
+            if (!"http".equals(proto) && !"https".equals(proto)) {
+                sendText(output, 400, "Bad Request", "unsupported protocol");
+                return;
+            }
+            if (isBlockedHost(url.getHost())) {
+                sendText(output, 403, "Forbidden", "forbidden host target (SSRF blocked)");
+                return;
+            }
+        } catch (Exception error) {
+            sendText(output, 400, "Bad Request", "invalid url");
+            return;
+        }
+
         String upstreamMethod = queryParam(rawQuery, "method");
         if (upstreamMethod == null || upstreamMethod.isEmpty()) {
             upstreamMethod = "GET";
@@ -358,22 +431,7 @@ final class LocalServer implements Closeable {
 
         HttpURLConnection connection = null;
         try {
-            URL url = new URL(targetUrl);
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0 (NanoVM Slim)");
-            connection.setRequestProperty("Accept", "*/*");
-            connection.setRequestMethod(upstreamMethod);
-            if (bodyText != null && !"GET".equals(upstreamMethod) && !"HEAD".equals(upstreamMethod)) {
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", requestContentType);
-                OutputStream requestStream = connection.getOutputStream();
-                requestStream.write(bodyText.getBytes(StandardCharsets.UTF_8));
-                requestStream.flush();
-                requestStream.close();
-            }
+            connection = connectUpstream(url, upstreamMethod, bodyText, requestContentType);
             int status = connection.getResponseCode();
             InputStream input = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
             byte[] payload = readLimited(input, 8 * 1024 * 1024);
@@ -428,6 +486,44 @@ final class LocalServer implements Closeable {
                 connection.disconnect();
             }
         }
+    }
+
+    private static boolean isBlockedHost(String host) {
+        if (host == null || host.isEmpty()) {
+            return true;
+        }
+        String lower = host.toLowerCase(Locale.ROOT);
+        if (lower.equals("localhost") || lower.endsWith(".localhost") || lower.endsWith(".local") || lower.endsWith(".internal")) {
+            return true;
+        }
+        try {
+            InetAddress[] addresses = InetAddress.getAllByName(host);
+            for (InetAddress addr : addresses) {
+                if (addr.isLoopbackAddress() || addr.isAnyLocalAddress() || addr.isLinkLocalAddress() || addr.isSiteLocalAddress()) {
+                    return true;
+                }
+                byte[] raw = addr.getAddress();
+                if (raw.length == 4) {
+                    int b0 = raw[0] & 0xFF;
+                    int b1 = raw[1] & 0xFF;
+                    // 100.64.0.0/10 CGNAT
+                    if (b0 == 100 && (b1 >= 64 && b1 <= 127)) {
+                        return true;
+                    }
+                    // 169.254.0.0/16 Link-local / metadata
+                    if (b0 == 169 && b1 == 254) {
+                        return true;
+                    }
+                    // 0.0.0.0/8
+                    if (b0 == 0) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            return true;
+        }
+        return false;
     }
 
     private static String queryParam(String rawQuery, String name) {

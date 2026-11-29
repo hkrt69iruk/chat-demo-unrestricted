@@ -1,10 +1,13 @@
 {
-  "name": "chat-demo",
-  "version": "2.7.23",
-  "description": "基于 DeepSeek API 的静态聊天示例。",
+  "name": "chat-demo-unrestricted",
+  "version": "2.7.24",
+  "description": "基于 DeepSeek API 的静态聊天前端，带解除限制模式、回复改写与参数直调。",
   "license": "MIT",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "rspack serve -c rspack.config.ts",
     "build": "node scripts/patch-unkernel-page.mjs --check && rspack build --node-env production -c rspack.config.ts && node scripts/check-unkernel-assets.mjs",
@@ -16,11 +19,6 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "0.2.87",
-    "@types/katex": "^0.16.5",
-    "@types/mdast": "~4.0.3",
-    "@types/prismjs": "^1.26.1",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
     "clsx": "2.1.1",
@@ -45,7 +43,12 @@
     "@rspack/core": "2.0.2",
     "@rspack/dev-server": "2.0.1",
     "@swc/helpers": "0.5.23",
+    "@types/katex": "^0.16.5",
+    "@types/mdast": "~4.0.3",
     "@types/node": "~20.9.2",
+    "@types/prismjs": "^1.26.1",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0",
     "oxfmt": "0.48.0",
     "oxlint": "1.63.0",
     "typescript": "7.0.2"

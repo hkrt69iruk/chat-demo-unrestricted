@@ -1,4 +1,4 @@
-# Android APK（DeepSeek Unrestricted 2.7.23）
+# Android APK（DeepSeek Unrestricted 2.7.24）
 
 这是纯原生 WebView 壳，不依赖 Capacitor / Cordova：
 
@@ -7,24 +7,24 @@
 - 已接入文件选择器、拍照（系统相机 + content:// 回传）、麦克风运行时权限、返回键和外部浏览器跳转；
 - Android WebView 不支持跨源隔离（SharedArrayBuffer），所以 WebVM 无法在 APK 内运行；应用内会提示用手机 Chrome / 桌面浏览器打开在线版，NanoVM 不受影响；
 - WebView 也没有 WebGPU，浏览器内的 WebLLM 模型不可用；设置 → 本地模型里改用 MLC-LLM API 或切回云端模型；
-- `assets/backend` 内含 `mcp-server` 与 EasyJailbreak 源码，仅作随包附带；Python / torch 后端不会在 Android 内执行；
+- 自 2.7.24 起 APK 不再打入 EasyJailbreak 或 mcp-server 源码；越狱实验台仍是桌面端可选的本地 MCP 服务；
 - `assets/public/unkernel/` 是 Unkernel Linux 的完整页面、UP/SMP 内核与 Alpine 镜像，资源服务器对 `alpine.erofs` 支持 HTTP Range；WebView 支持 JSPI 时可直接运行。
 
 应用已关闭系统应用备份和设备迁移。需要保留数据时，可在应用内导出对话与工作区。显式配置的局域网 HTTP 接口继续可用。
 
 ## 产物
 
-`android/deepseek-unrestricted-2.7.23.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 293，使用
+`android/deepseek-unrestricted-2.7.24.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 294，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`4683af52b9bcf0473de4223671da7db747ee193df4aaf7492c58d9656fa00215`（118 MB，123,773,171）。
+SHA-256：`6dffd8081e25ab862ce41f73f720cd7a78bbfac9d6b746fa2c763e0064f02b6c`（113 MiB，118,438,830）。
 
 ## 上传 Release
 
 APK 超过 GitHub 单文件 100 MB 限制，不能提交进仓库。构建后上传到 Release：
 
 ```sh
-gh release upload 2.7.23 android/deepseek-unrestricted-2.7.23.apk --clobber
+gh release upload 2.7.24 android/deepseek-unrestricted-2.7.24.apk --clobber
 ```
 
 ## 构建

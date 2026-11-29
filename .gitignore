@@ -5,6 +5,7 @@ build/
 .cache/
 *.log
 .DS_Store
+.directory
 .env
 .env.*
 !.env.example
@@ -14,3 +15,14 @@ tmp/
 # 构建产物：APK 通过 GitHub Releases 分发（单文件超过 GitHub 100 MB 限制）
 *.apk
 *.apk.idsig
+android/*.idsig
+
+# Android 构建与运行生成目录
+android/assets/public/
+android/build/
+
+# MCP 本地运行与缓存
+mcp-server/.venv/
+mcp-server/.cache/
+mcp-server/logger.log
+mcp-server/*.jsonl

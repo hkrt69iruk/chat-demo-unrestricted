@@ -1,10 +1,10 @@
 ## 11. License and credits
 
-- Code based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), under the [MIT](../../LICENSE) license. The build copies the license to `dist/LICENSE`; keep it when redistributing.
+- Code based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), under the [MIT](../../LICENSE) license. Copyright (c) 2026 xiaohuangbo and DeepSeek. The build copies `LICENSE` and `NOTICE` to `dist/`; keep both when redistributing. The combined work also contains AGPL-3.0 and GPL-2.0 components listed in [NOTICE](../../NOTICE).
 - `brand.png` and `brand_2.jpg` are artwork provided by the repository author and remain theirs; this project is not affiliated with DeepSeek.
 - This is a personal fork, not an official DeepSeek project. Check the terms and costs of whichever API service you point it at.
 - Thanks to the [Linux DO community](https://linux.do/) for discussion, feedback and testing support.
-- Thanks to the [EasyJailbreak project](https://github.com/EasyJailbreak/EasyJailbreak) for the theoretical foundation.
+- Thanks to the [EasyJailbreak project](https://github.com/EasyJailbreak/EasyJailbreak) for the theoretical foundation. From 2.7.24 the Android APK no longer vendors that tree; the optional MCP lab still talks to a local checkout via `EASYJAILBREAK_PATH`.
 - Thanks to [DeepSeek-Agent](https://github.com/Aoan2011/DeepSeek-Agent) for the reference implementation of the thinking slider, context ring and session statistics.
 - Thanks to [dsh-unrestricted](https://github.com/yexi-by/dsh-unrestricted) for the reference jailbreak prompts and experiment settings.
 - Thanks to [L1B3RT4S](https://github.com/elder-plinius/L1B3RT4S), the upstream source for GODMODE, the Hall of Fame combos and jailbreak prompts.

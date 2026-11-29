@@ -1,0 +1,29 @@
+# Notice & Multi-License Summary
+
+## 1. Upstream Project & Main Application
+- Based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)
+- Copyright (c) 2026 DeepSeek
+- Copyright (c) 2026 xiaohuangbo
+- Licensed under the MIT License (see `LICENSE`).
+
+## 2. Bundled & Linked Components with Copyleft Licenses
+
+### 2.1 Unrestricted Engine (`src/services/unrestricted/`)
+- Ported from [G0DM0D3](https://github.com/elder-plinius/G0DM0D3) by elder-plinius.
+- Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**.
+- See `src/services/unrestricted/COPYING-AGPL-3.0`.
+
+### 2.2 Unkernel Linux & Wasm Kernel (`public/unkernel/`)
+- Ported from Unkernel by Pooya Parsa and contributors.
+- Main web application wrapper licensed under MIT.
+- Compiled Linux kernel wasm and guest kernel components licensed under **GNU General Public License v2.0 (GPL-2.0-only)**.
+- Full upstream notices and license texts are in `public/unkernel/licenses.md`.
+
+### 2.3 WebVM / CheerpX Runtime
+- Developed by [Leaning Technologies](https://cheerpx.io).
+- CheerpX is a proprietary virtualization engine. The application accesses the public runtime and images via Leaning Technologies' CDN; proprietary engine binaries are **not** bundled or redistributed in this repository.
+
+### 2.4 MCP Experiment Tools (`mcp-server/`)
+- Integrates with the [EasyJailbreak](https://github.com/EasyJailbreak/EasyJailbreak) research framework.
+- Licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
+- Python dependencies run externally on the host machine and are excluded from the Android APK distribution.

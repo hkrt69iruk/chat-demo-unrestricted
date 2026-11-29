@@ -1,10 +1,10 @@
 ## 11. 许可与致谢
 
-- 代码基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，遵循 [MIT](../../LICENSE) 许可；构建会把许可证复制到 `dist/LICENSE`，分发时请一并保留。
+- 代码基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，遵循 [MIT](../../LICENSE) 许可。Copyright (c) 2026 xiaohuangbo 与 DeepSeek。构建会把 `LICENSE` 与 `NOTICE` 复制到 `dist/`，分发时请一并保留。组合作品还包含 [NOTICE](../../NOTICE) 列出的 AGPL-3.0 / GPL-2.0 组件。
 - 头图 `brand.png` 与 `brand_2.jpg` 为仓库作者提供的素材，版权归其作者；项目与 DeepSeek 官方无关联。
 - 本仓库是个人修改版，不是 DeepSeek 官方项目；使用前请自行确认所用 API 服务的规则与费用。
 - 感谢 [Linux DO 社区](https://linux.do/)：为本项目提供交流、反馈与测试支持。
-- 感谢[EasyJailbreak项目](https://github.com/EasyJailbreak/EasyJailbreak)的理论支持
+- 感谢 [EasyJailbreak 项目](https://github.com/EasyJailbreak/EasyJailbreak) 的理论支持。自 2.7.24 起 Android APK 不再内嵌该源码树；可选的 MCP 实验台仍通过 `EASYJAILBREAK_PATH` 使用本机检出。
 - 感谢 [DeepSeek-Agent](https://github.com/Aoan2011/DeepSeek-Agent)：思考强度轨道、上下文占用圆环与会话统计的参考实现。
 - 感谢 [dsh-unrestricted](https://github.com/yexi-by/dsh-unrestricted)：越狱提示词与实验设置的参考。
 - 感谢 [L1B3RT4S](https://github.com/elder-plinius/L1B3RT4S)：GODMODE、Hall of Fame 组合与越狱提示词的上游来源。

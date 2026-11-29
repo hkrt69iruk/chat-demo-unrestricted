@@ -171,26 +171,26 @@ def main() -> None:
 
     # 浏览器直连本地后端时，Origin 可能是：
     # - http://127.0.0.1:8090 / http://localhost:8090（pnpm dev）
-    # - null（直接双击 dist/index.html 的 file:// 页面）
     # - https://chat-unrestricted.fur0.com 等线上站点
+    # file:// 的 null Origin 不再放行。
     # 线上域名可通过 MCP_ALLOWED_ORIGINS（逗号分隔）追加，避免把任意网站放进白名单。
     extra_origins = [
         item.strip()
         for item in os.environ.get('MCP_ALLOWED_ORIGINS', '').split(',')
         if item.strip()
     ]
+    allowed_origins = [
+        'http://127.0.0.1:*',
+        'http://localhost:*',
+        'https://chat-unrestricted.fur0.com',
+        'https://chat-unrestricted.furries.fun',
+        'https://xiaohuangbo.github.io',
+        *extra_origins,
+    ]
     transport_security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=['127.0.0.1:*', 'localhost:*', '[::1]:*'],
-        allowed_origins=[
-            'http://127.0.0.1:*',
-            'http://localhost:*',
-            'null',
-            'https://chat-unrestricted.fur0.com',
-            'https://chat-unrestricted.furries.fun',
-            'https://xiaohuangbo.github.io',
-            *extra_origins,
-        ],
+        allowed_origins=allowed_origins,
     )
 
     app = mcp.streamable_http_app(
@@ -198,9 +198,20 @@ def main() -> None:
         streamable_http_path='/mcp',
         transport_security=transport_security,
     )
+    cors_origins = [
+        'http://127.0.0.1:8090',
+        'http://127.0.0.1:18765',
+        'http://localhost:8090',
+        'http://localhost:18765',
+        'https://chat-unrestricted.fur0.com',
+        'https://chat-unrestricted.furries.fun',
+        'https://xiaohuangbo.github.io',
+        *extra_origins,
+    ]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=['*'],
+        allow_origins=cors_origins,
+        allow_origin_regex=r'^https?://(127\.0\.0\.1|localhost)(:\d+)?$',
         allow_methods=['*'],
         allow_headers=['*'],
         expose_headers=['Mcp-Session-Id'],

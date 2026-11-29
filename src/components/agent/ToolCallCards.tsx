@@ -50,7 +50,7 @@ const ArtifactCard = ({ artifact }: { artifact: ToolArtifact }) => {
         <iframe
           className={styles.widgetFrame}
           title={artifact.name}
-          sandbox="allow-scripts allow-forms allow-popups"
+          sandbox="allow-scripts allow-forms"
           srcDoc={artifact.text}
           loading="lazy"
         />

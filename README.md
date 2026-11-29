@@ -9,7 +9,8 @@
   English | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
-> This is an **unofficial fork** of the official demo [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), MIT licensed.
+> ⚠️ **Open Source & License Notice**: This project is an **unofficial fork** of [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) and is not affiliated with DeepSeek. The repository combines multiple licenses and proprietary runtime references: the core application is under the MIT License; `src/services/unrestricted/` is under the GNU AGPL v3; the Wasm kernel `public/unkernel/` is under GNU GPL v2; CheerpX / WebVM is a proprietary virtualization runtime by Leaning Technologies accessed via public CDN. See [NOTICE](NOTICE) and [11. License](docs/en/11-license.md) for full licensing details.
+>
 > Every change lives in the browser: how the request body is assembled, how replies are stored, and how they are rendered.
 > There is no proxy and no relay service. Your API key and conversations stay in your own browser.
 >
@@ -51,7 +52,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.58: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.59: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -72,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.23.apk` (118 MB, versionCode 293,
-SHA-256 `4683af52b9bcf0473de4223671da7db747ee193df4aaf7492c58d9656fa00215`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.24.apk` (113 MiB, versionCode 294,
+SHA-256 `6dffd8081e25ab862ce41f73f720cd7a78bbfac9d6b746fa2c763e0064f02b6c`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.23, both `compat` and `compat-prod` matrices):
+Last regression run (2026-11, v2.7.24, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -111,6 +112,8 @@ Last regression run (2026-11, v2.7.23, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.24**: open-source hygiene and security hardening from the audit. (1) The boot page CSP now sets `default-src 'self'` and blocks plugin objects plus inline event handlers, while `connect-src` still allows `https:` so webpage fetch, NanoVM toolchains, WebLLM and custom APIs keep working. Fetch, NanoVM and the Android proxy refuse loopback / RFC1918 / link-local / metadata hosts; public HTTP redirects are still followed, with each hop re-checked. New installs default the API key to session memory; existing saved keys stay persistent. Visualization widgets are marked `write` and the iframe drops `allow-popups`. (2) `LICENSE` names the fork author; `NOTICE`, `SECURITY.md` and `CONTRIBUTING.md` were added; leftover `.idsig` files and `.directory` are untracked. (3) The APK no longer ships EasyJailbreak or a second copy of the MCP server. MCP client/server versions match the app at 2.7.24. See [3.59 Open-source hygiene and security hardening](docs/en/03-changes.md#359-open-source-hygiene-and-security-hardening-2724).
 
 - **2.7.23**: fixes three long-chat compression issues reported in an issue. (1) The “Compressed N earlier rounds” banner above the messages now expands to the full summary and offers copy, in-place editing, re-compression and clearing; an edit is written back to IndexedDB and the next request uses it immediately. (2) Summaries no longer degenerate into story continuations: compression now sends the transcript first and the instructions after it, wrapped in `<transcript>`, samples the beginning and the end (a 675-round chat no longer contributes only its first dozen rounds), and retries once with a stricter instruction when the model answers with dialogue — if it still continues, nothing is saved and the UI says so instead of storing a continuation as the summary. (3) The ring tooltip and the stats dialog show the compaction threshold actually in effect (64K when you pick 64K) instead of always 80% of the window. The custom system prompt is unrelated to compression; no extra configuration is needed. See [3.58 Viewing and editing the compression summary](docs/en/03-changes.md#358-viewing-and-editing-the-compression-summary-plus-fixes-for-degraded-summaries-and-the-threshold-display-2723).
 
@@ -155,4 +158,4 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 
 ## License
 
-MIT — see [11. License and credits](docs/en/11-license.md).
+MIT for the application core, with AGPL-3.0 / GPL-2.0 components disclosed in [NOTICE](NOTICE) — see [11. License and credits](docs/en/11-license.md).

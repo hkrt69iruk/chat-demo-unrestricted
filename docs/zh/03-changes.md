@@ -1337,3 +1337,18 @@ if (toolUse) { ... } else {
 | `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
 
 **仍未做的。** 导出包仍是 DeepSeek 历史格式，不含压缩摘要这类派生数据（可在面板里复制）；摘要质量取决于模型，极端情况下仍可能要手动改。
+
+### 3.59 开源合规与安全加固（2.7.24）
+
+审查报告的跟进。聊天、越狱提示词、虚拟机等产品行为不变。
+
+| 范围 | 改动 |
+| --- | --- |
+| CSP | 入口页设置 `default-src 'self'`、`object-src 'none'`、`script-src-attr 'none'`。`connect-src` 仍允许 `https:`，抓网页、NanoVM CDN、WebLLM 与自定义接口不受影响。 |
+| SSRF | 共用 `isBlockedWebHost` 拦截回环、RFC1918、链路本地、CGNAT 与云元数据。IPv6 唯一本地地址只在含冒号时判断，不会误伤 `facebook.com`。Android 代理 token 改用 `SecureRandom`。公开站点重定向最多跟随 5 跳，每跳再校验主机。 |
+| API Key | 新用户默认仅当前会话；已经保存在 localStorage 的 Key 仍走 persistent。 |
+| 组件 | 风险标为 `write`；iframe 去掉 `allow-popups`。不额外弹确认。 |
+| 许可证 / 元数据 | `LICENSE` 补 fork 版权；新增 `NOTICE`、`SECURITY.md`、`CONTRIBUTING.md`。 |
+| APK | 不再打入 EasyJailbreak 与重复的 mcp-server 源码；不再跟踪 `.idsig`。MCP 版本与应用对齐 2.7.24。 |
+
+**仍未做的。** 整仓改 AGPL、密钥加密存储、MCP 鉴权、应用内 APK 签名校验仍不在本次范围。

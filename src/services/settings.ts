@@ -251,8 +251,17 @@ const write = (key: string, value: string | null) => {
   }
 }
 
-const initialApiKeyStorage: ApiKeyStorage =
-  read(KEYS.apiKeyStorage) === 'session' ? 'session' : 'persistent'
+const initialApiKeyStorage: ApiKeyStorage = (() => {
+  const pref = read(KEYS.apiKeyStorage)
+  if (pref === 'session') {
+    return 'session'
+  }
+  if (pref === 'persistent') {
+    return 'persistent'
+  }
+  // 新用户/无旧密钥默认使用仅内存会话存储（session-only）；已有本地凭据保持 persistent 兼容
+  return read(KEYS.apiKey) ? 'persistent' : 'session'
+})()
 if (initialApiKeyStorage === 'session') {
   // 清除旧页面可能遗留的凭据，且不将它载入内存。
   write(KEYS.apiKey, null)

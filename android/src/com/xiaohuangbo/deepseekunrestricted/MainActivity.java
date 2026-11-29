@@ -82,9 +82,9 @@ public final class MainActivity extends Activity {
         // Camera captures and the document picker return content:// URIs.
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        // Chromium can treat loopback as a trustworthy origin. Keep mixed content
-        // support for explicit LAN HTTP endpoints used by existing integrations.
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // Chromium can treat loopback as a trustworthy origin. Use compatibility mode
+        // for mixed content to balance security with LAN resource access.
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             settings.setSafeBrowsingEnabled(true);
         }

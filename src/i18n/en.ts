@@ -2265,6 +2265,13 @@ export const en = {
   nanovmWorkspaceLoading: 'Reading the workspace…',
   nanovmWorkspacePick: 'Pick a file to import',
   nanovmWorkspaceFileMeta: '{size}',
+  changelogV2724Title: 'v2.7.24 · 2026-11',
+  changelogV2724Security:
+    'The boot page now ships a CSP that blocks plugin objects and inline event handlers. Fetch, NanoVM and the Android proxy refuse loopback and private hosts while still following public redirects. New installs keep the API key in session memory by default.',
+  changelogV2724License:
+    'LICENSE now names the fork author. NOTICE, SECURITY and CONTRIBUTING were added.',
+  changelogV2724Apk:
+    'The APK no longer bundles EasyJailbreak or a second copy of the MCP server. The MCP client and server versions match the app at 2.7.24.',
   changelogV2723Title: 'v2.7.23 · 2026-11',
   changelogV2723Summary:
     'The compression banner expands to the full summary, with copy, in-place editing and re-compression; an edited summary is used by the next request.',

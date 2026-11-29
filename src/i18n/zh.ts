@@ -2105,6 +2105,13 @@ export const zh = {
   nanovmWorkspaceLoading: '正在读取工作区…',
   nanovmWorkspacePick: '选择要导入的文件',
   nanovmWorkspaceFileMeta: '{size}',
+  changelogV2724Title: 'v2.7.24 · 2026-11',
+  changelogV2724Security:
+    '入口页补上 CSP（禁止插件对象与内联事件）；抓网页 / NanoVM / Android 代理拦截回环与私网，公开站点重定向仍可跟随；新用户 API Key 默认只放在当前会话。',
+  changelogV2724License:
+    'LICENSE 补上 fork 版权，新增 NOTICE / SECURITY / CONTRIBUTING。',
+  changelogV2724Apk:
+    'APK 不再打入 EasyJailbreak 与 mcp-server 源码副本，安装包更小；MCP 客户端与服务端版本与应用对齐为 2.7.24。',
   changelogV2723Title: 'v2.7.23 · 2026-11',
   changelogV2723Summary:
     '压缩摘要提示条可展开查看全文，支持复制、就地编辑与重新压缩；编辑后的摘要用于下一轮请求。',
