@@ -5,7 +5,9 @@ import {
   SUMMARY_TRANSCRIPT_LIMIT,
   buildSummaryRequest,
   buildSummaryTranscript,
+  detectTranscriptLanguage,
   looksLikeDialogue,
+  summaryOutputTokens,
 } from '../src/services/chat/summaryPrompt.ts'
 import { compressThresholdFor, reserveGeometry } from '../src/services/chat/contextPressure.ts'
 
@@ -55,6 +57,21 @@ test('puts the instruction after the transcript so the model does not continue i
   assert.ok(close > 0)
   assert.ok(instruction > close, 'instruction must follow the closing tag')
   assert.match(user, /^<transcript>\n用户: 你好/)
+  assert.match(user, /对话记录的主要语言/)
+})
+
+test('summary prompt follows transcript language and style presets', () => {
+  assert.equal(detectTranscriptLanguage('Привет, как дела? Это длинный русский текст для проверки.'), 'Russian')
+  assert.equal(detectTranscriptLanguage('帮我改一下登录逻辑，先看 auth.ts'), 'Chinese')
+  assert.equal(summaryOutputTokens(40_000), 6_000)
+  assert.equal(summaryOutputTokens(20_000), 4_000)
+  const narrative = buildSummaryRequest('User: hello', 'en-US', {
+    style: 'narrative',
+    languageHint: 'Russian',
+  })
+  assert.match(narrative.user, /flowing narrative chronicle/)
+  assert.match(narrative.user, /primarily Russian/)
+  assert.equal(narrative.user.includes('Goals and constraints'), false)
 })
 
 test('carries the previous summary and the strict retry note separately', () => {

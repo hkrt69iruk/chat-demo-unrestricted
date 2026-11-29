@@ -19,6 +19,7 @@
 | 通用       | 我的昵称           | `我`                      | `chat-demo:profile-name`                    | 不受影响             |
 | 通用       | 我的头像           | 空                        | `chat-demo:profile-avatar`                  | 不受影响             |
 | 模型       | 压缩触发阈值       | `0`（跟随上下文压力）     | `chat-demo:compress-threshold`              | 不受影响             |
+| 模型       | 压缩摘要口吻       | `technical`               | `chat-demo:compress-summary-style`          | 不受影响             |
 | 账户与用量 | 余额查询           | ——                        | 不存储（实时请求）                          | 不受影响             |
 | 本地模型   | 缓存后端           | `cache`                   | `chat-demo:local-cache-backend`             | 不受影响             |
 | 本地模型   | 上下文窗口         | 跟随模型推荐值            | `chat-demo:local-context-window`            | 不受影响             |

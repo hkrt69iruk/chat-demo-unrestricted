@@ -19,6 +19,7 @@
 | General    | My name             | `我`                     | `chat-demo:profile-name`           | Unaffected |
 | General    | My avatar           | Empty                    | `chat-demo:profile-avatar`         | Unaffected |
 | Model      | Compression threshold | `0` (context pressure) | `chat-demo:compress-threshold`     | Unaffected |
+| Model      | Compression summary style | `technical`         | `chat-demo:compress-summary-style` | Unaffected |
 | Account    | Balance query       | —                        | not stored (live request)          | Unaffected |
 | Local models | Cache backend      | `cache`                  | `chat-demo:local-cache-backend`    | Unaffected |
 | Local models | Context window     | Model recommendation     | `chat-demo:local-context-window`   | Unaffected |

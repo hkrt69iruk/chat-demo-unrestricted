@@ -522,17 +522,27 @@ export const toRequestMessages = (
     }
   }
   let rounds = getContextRounds(history)
+  let compressionPrefix = ''
   if (compression && !omitReminders) {
     const cutoff = history.findIndex((message) => message.id === compression.upToMessageId)
     if (cutoff >= 0) {
       const kept = new Set(history.slice(cutoff + 1).map((message) => message.id))
       rounds = rounds.filter(([user]) => kept.has(user.id))
-      // 摘要放在最前面，后面只跟压缩点之后的轮次
-      messages.push({
-        role: 'latest_reminder',
-        content: `${translate('compressSummaryHeader', { rounds: compression.rounds })}\n${compression.summary}`,
-      })
+      compressionPrefix =
+        `<conversation_summary>\n` +
+        `${translate('compressSummaryHeader', { rounds: compression.rounds })}\n` +
+        `${compression.summary}\n` +
+        `</conversation_summary>\n\n`
     }
+  }
+  const takeCompressionPrefix = (): string => {
+    const prefix = compressionPrefix
+    compressionPrefix = ''
+    return prefix
+  }
+  const withCompressionPrefix = (user: UserMessage): UserMessage => {
+    const prefix = takeCompressionPrefix()
+    return prefix ? { ...user, content: `${prefix}${user.content}` } : user
   }
   const lastRound = rounds.length - 1
   /**
@@ -588,7 +598,7 @@ export const toRequestMessages = (
     appendReminder(reply.latestReminder)
     messages.push(
       toUserParam(
-        user,
+        withCompressionPrefix(user),
         pendingToolUseId !== null && customPlan
           ? toCustomToolResult(user, pendingToolUseId, customPlan.config)
           : undefined
@@ -607,7 +617,7 @@ export const toRequestMessages = (
   appendReminder(latestReminder)
   messages.push(
     toUserParam(
-      question,
+      withCompressionPrefix(question),
       pendingToolUseId !== null && customPlan
         ? toCustomToolResult(question, pendingToolUseId, customPlan.config)
         : undefined

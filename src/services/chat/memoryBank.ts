@@ -724,7 +724,13 @@ export const searchMemoryBank = (query: string, config: MemorySearchConfig): Mem
   }
 }
 
-/** 把检索结果拼成可注入 system 的文本 */
+/** 检索结果包进当前 user 消息，避免改 system 打爆 DeepSeek 前缀缓存 */
+export const wrapMemoryBlock = (memory: string): string => {
+  const text = memory.trim()
+  return text === '' ? '' : `<memory>\n${text}\n</memory>`
+}
+
+/** 把检索结果拼成可注入当前提问的文本 */
 export const formatMemoryBankContext = (query: string, config: MemorySearchConfig): string => {
   if (query.trim() === '') {
     return ''

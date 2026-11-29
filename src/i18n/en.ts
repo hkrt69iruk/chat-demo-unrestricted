@@ -2171,6 +2171,12 @@ export const en = {
   settingsCompressThresholdDescription:
     'With auto-compress on, earlier rounds are summarized once the context reaches this token count; “Follow context pressure” keeps the 80% window rule. A low threshold adds summarization API cost.',
   settingsCompressThresholdAuto: 'Follow context pressure',
+  settingsCompressSummaryStyle: 'Summary style',
+  settingsCompressSummaryStyleDescription:
+    'How the compressor writes the summary. It always follows the conversation language. Long chats get a longer, more detailed summary.',
+  settingsCompressSummaryStyleTechnical: 'Technical / structured',
+  settingsCompressSummaryStyleNarrative: 'Narrative / literary',
+  settingsCompressSummaryStyleBalanced: 'Balanced',
   balanceTitle: 'DeepSeek account balance',
   balanceDescription: 'Query the balance of the account that owns the current API key.',
   balanceNeedsKey: 'Add an API key under Data first.',

@@ -62,6 +62,8 @@ type Settings = {
   autoCompress: boolean
   /** 自动压缩触发阈值（tokens）；0 表示跟随上下文压力自动判断 */
   compressThreshold: number
+  /** 压缩摘要口吻：技术报告 / 叙事编年 / 平衡概览 */
+  compressSummaryStyle: 'technical' | 'narrative' | 'balanced'
   /** 保存的长期记忆是否注入 system */
   savedMemoryEnabled: boolean
   /** 每轮结束后自动提炼长期记忆（额外一次模型调用） */
@@ -178,6 +180,7 @@ const KEYS = {
   thinkingAsBody: 'chat-demo:thinking-as-body',
   autoCompress: 'chat-demo:auto-compress',
   compressThreshold: 'chat-demo:compress-threshold',
+  compressSummaryStyle: 'chat-demo:compress-summary-style',
   savedMemoryEnabled: 'chat-demo:saved-memory-enabled',
   autoExtractMemory: 'chat-demo:auto-extract-memory',
   memoryUpdateNotice: 'chat-demo:memory-update-notice',
@@ -491,6 +494,11 @@ export const useSettings = create<Settings>(() => ({
   thinkingAsBody: read(KEYS.thinkingAsBody) === 'true',
   autoCompress: read(KEYS.autoCompress) === 'true',
   compressThreshold: Math.round(initialNumber(KEYS.compressThreshold, 0, 0, 800_000)),
+  compressSummaryStyle: initialEnum(
+    KEYS.compressSummaryStyle,
+    ['technical', 'narrative', 'balanced'] as const,
+    'technical'
+  ),
   savedMemoryEnabled: read(KEYS.savedMemoryEnabled) !== 'false',
   autoExtractMemory: read(KEYS.autoExtractMemory) === 'true',
   memoryUpdateNotice: read(KEYS.memoryUpdateNotice) !== 'false',
@@ -984,6 +992,11 @@ export const setCompressThreshold = (value: number) => {
   useSettings.setState({ compressThreshold: threshold })
 }
 
+export const setCompressSummaryStyle = (compressSummaryStyle: Settings['compressSummaryStyle']) => {
+  write(KEYS.compressSummaryStyle, compressSummaryStyle)
+  useSettings.setState({ compressSummaryStyle })
+}
+
 /**
  * 恢复默认设置：保留 API Key 及其保存方式，对话、附件、统计等数据同样不受影响。
  */
@@ -1011,6 +1024,7 @@ export const resetSettings = () => {
     thinkingAsBody: false,
     autoCompress: false,
     compressThreshold: 0,
+    compressSummaryStyle: 'technical',
     savedMemoryEnabled: true,
     autoExtractMemory: false,
     memoryUpdateNotice: true,

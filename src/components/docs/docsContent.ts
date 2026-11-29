@@ -374,7 +374,7 @@ const zh: DocsDoc = {
         { type: 'h3', text: '自动压缩' },
         {
           type: 'p',
-          text: '开启后，当上下文占用达到窗口的 80%（并留出输出预留与 64k 余量），或达到设置里自选的压缩阈值时，把较早的历史替换成结构化摘要，摘要以 latest_reminder 或折进 system 的方式下发。消息上方的提示条可以展开摘要，支持复制与就地编辑，改动会用在下一轮请求里。压缩会丢细节，重要事实建议写进长期记忆或记忆库。默认关闭。',
+          text: '开启后，当上下文占用达到窗口的 80%（并留出输出预留与 64k 余量），或达到设置里自选的压缩阈值时，把较早的历史替换成结构化摘要。摘要包在 <conversation_summary> 里前缀到压缩点之后的第一条 user 消息（Flash），或在不支持 latest_reminder 的模型上折进 system。消息上方的提示条可以展开摘要，支持复制与就地编辑，改动会用在下一轮请求里。设置 → 模型可切换摘要口吻；摘要跟随对话语言。压缩会丢细节，重要事实建议写进长期记忆或记忆库。默认关闭。',
         },
         { type: 'h3', text: '费用估算' },
         {
@@ -793,7 +793,7 @@ const zh: DocsDoc = {
             'Unkernel 需要 JSPI；旧版浏览器会显示启动错误。新版页面约 127 MB，80+ 应用首次运行要联网下载并安装软件包；DSH go 随包分发，无需下载。',
             'apt 与 guest 的纯 HTTP 走公共 Wisp 代理（页面固定 `routes=0`）：不上游镜像的 403、但明细与其带宽受限；依赖 unkernel 镜像的应用可能停在安装器。',
             '提示词注入工具开启强制 `tool_choice` 时，本轮不能联网搜索、也不生成服务端标题：接口把 `tool_choice` 与思考 / `safety_check` / 服务端工具 / 标题视为互斥。',
-            '`latest_reminder` 必须恰好五段、字段内不能有逗号或换行，并且后面紧跟一条 `user`；应用已自动清洗字段与合并摘要，自定义位置里的逗号也会被折成空格。',
+            '`latest_reminder` 必须恰好五段、字段内不能有逗号或换行，并且后面紧跟一条 `user`；应用已自动清洗字段，压缩摘要改挂到 user 消息，自定义位置里的逗号也会被折成空格。',
             '越狱类开关依赖服务端当前策略，可能随时失效；失败时先看报错原文。',
             '大附件每轮都会重新计入输入 token，长会话的费用会明显上升。',
           ],
@@ -1307,7 +1307,7 @@ const en: DocsDoc = {
         { type: 'h3', text: 'Auto compression' },
         {
           type: 'p',
-          text: 'When enabled, once context usage reaches 80% of the window (leaving output reserve and 64k headroom), or the threshold you pick in Settings, older history is replaced by a structured summary sent as latest_reminder or folded into system. The banner above the messages expands it so you can read, copy or edit it, and the next request uses your edit. Compression loses detail, so put important facts into long-term memory or the graph. Off by default.',
+          text: 'When enabled, once context usage reaches 80% of the window (leaving output reserve and 64k headroom), or the threshold you pick in Settings, older history is replaced by a structured summary prepended to the first remaining user message inside <conversation_summary> (or folded into system on models without latest_reminder). The banner above the messages expands it so you can read, copy or edit it, and the next request uses your edit. Settings → Model picks the summary style; the compressor follows the conversation language. Compression loses detail, so put important facts into long-term memory or the graph. Off by default.',
         },
         { type: 'h3', text: 'Cost estimates' },
         {
@@ -1773,7 +1773,7 @@ const en: DocsDoc = {
             'Unkernel needs JSPI; older browsers show a boot error. The new page is about 127 MB and its 80+ apps download files and install packages on first run; DSH go ships with the page and needs no download.',
             'apt and the guest’s plain HTTP go through the public Wisp proxies (the page always passes `routes=0`): no more upstream 403, but they use the proxy’s bandwidth, and apps that need the unkernel mirror may stop at the installer.',
             'Forced `tool_choice` in the prompt-injection tool means no web search and no server-generated title that round: the API treats `tool_choice` as incompatible with thinking, `safety_check`, server tools and `title`.',
-            '`latest_reminder` must be exactly five parts, with no comma or newline inside a field, and is followed immediately by a `user` message; the app sanitises the fields and merges summaries, and folds commas in a custom location to spaces.',
+            '`latest_reminder` must be exactly five parts, with no comma or newline inside a field, and is followed immediately by a `user` message; the app sanitises the fields, hangs compression summaries on the user message, and folds commas in a custom location to spaces.',
             'Jailbreak switches depend on current server policy and may stop working at any time; read the raw error first.',
             'Large attachments are re-counted every turn, so long chats get noticeably more expensive.',
           ],

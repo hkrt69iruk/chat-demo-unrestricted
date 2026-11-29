@@ -9,7 +9,9 @@ import { compressThresholdFor } from './contextPressure.js'
 import {
   buildSummaryRequest,
   buildSummaryTranscript,
+  detectTranscriptLanguage,
   looksLikeDialogue,
+  summaryOutputTokens,
   type SummaryEntry,
 } from './summaryPrompt.js'
 import { createRequestUsageRecorder } from './usageLedger.js'
@@ -27,8 +29,7 @@ const MIN_ROUNDS = 3
 const KEEP_ROUNDS = 2
 /** 上次压缩后新增多少轮再触发一次自动压缩 */
 const AUTO_MIN_NEW_ROUNDS = 2
-/** 摘要正文的输出上限 */
-const SUMMARY_MAX_TOKENS = 1_200
+
 
 const running = new Map<string, AbortController>()
 
@@ -115,14 +116,20 @@ const summarize = async (
   signal: AbortSignal,
   strict: boolean
 ): Promise<string> => {
-  const prompt = buildSummaryRequest(transcript, locale, { strict, previous })
+  const style = useSettings.getState().compressSummaryStyle
+  const prompt = buildSummaryRequest(transcript, locale, {
+    strict,
+    previous,
+    style,
+    languageHint: detectTranscriptLanguage(transcript),
+  })
   const body = {
     model: 'deepseek-flash' as const,
     system: prompt.system,
     messages: [{ role: 'user' as const, content: prompt.user }],
     thinking: { type: 'disabled' as const },
     temperature: 0.3,
-    max_tokens: SUMMARY_MAX_TOKENS,
+    max_tokens: summaryOutputTokens(transcript.length),
     tools: [],
   }
   const requestUsage = createRequestUsageRecorder(body.model, { sessionId })

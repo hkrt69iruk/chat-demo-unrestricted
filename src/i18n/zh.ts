@@ -2017,6 +2017,12 @@ export const zh = {
   settingsCompressThresholdDescription:
     '开启自动压缩后，上下文达到该 token 数就压缩较早轮次；「跟随上下文压力」沿用窗口 80% 的规则。阈值较低时需要注意摘要请求本身的费用。',
   settingsCompressThresholdAuto: '跟随上下文压力',
+  settingsCompressSummaryStyle: '摘要口吻',
+  settingsCompressSummaryStyleDescription:
+    '压缩器写摘要的方式。摘要始终跟随对话语言；特别长的会话会写成更详细的摘要。',
+  settingsCompressSummaryStyleTechnical: '技术 / 结构化',
+  settingsCompressSummaryStyleNarrative: '叙事 / 文学',
+  settingsCompressSummaryStyleBalanced: '平衡概览',
   balanceTitle: 'DeepSeek 账户余额',
   balanceDescription: '查询当前 API Key 所属账户的余额。',
   balanceNeedsKey: '先在「数据管理」里填写 API Key。',

@@ -75,6 +75,8 @@ export const buildSummaryTranscript = (
   return { text: [...head, name.omitted, ...tail].join('\n\n'), truncated: true }
 }
 
+export type CompressSummaryStyle = 'technical' | 'narrative' | 'balanced'
+
 const SYSTEM_EN =
   'You are a conversation compressor. You receive a transcript and return a factual summary of it. ' +
   'You are not a participant in that conversation: never continue the dialogue, never write in a ' +
@@ -84,7 +86,24 @@ const SYSTEM_ZH =
   '你是对话压缩器。你收到一段对话记录，只输出它的客观摘要。你不是对话的参与者：不要续写对话，' +
   '不要用角色语气说话，不要编造新事件或新回复，也不要输出任何前言或客套话。'
 
-const INSTRUCTION_EN =
+const LANGUAGE_EN =
+  'Write the entire summary in the primary language of the transcript. If the speakers used Russian, write Russian; ' +
+  'if Chinese, write Chinese. Never switch into English unless the transcript itself is English.'
+
+const LANGUAGE_ZH =
+  '摘要必须使用对话记录的主要语言来写：记录是俄语就写俄语，是中文就写中文。' +
+  '不要改写成英文，除非记录本身就是英文。'
+
+const LENGTH_EN =
+  'Match the summary length to the transcript. For a very long session (hundreds of rounds or hundreds of thousands of tokens), ' +
+  'write a detailed summary of about 10,000–15,000 characters. Do not collapse the story into a handful of short bullets if that ' +
+  'would drop plot, milestones, world details or character dynamics.'
+
+const LENGTH_ZH =
+  '摘要篇幅要跟对话长度匹配。特别长的会话（上百轮或数十万 token）应写成约 1 万到 1.5 万字的详细摘要；' +
+  '不要为了简短而丢掉情节推进、里程碑、世界观或人物关系。'
+
+const INSTRUCTION_TECHNICAL_EN =
   'Write a summary of the conversation inside <transcript> using exactly this structure:\n' +
   '1) Goals and constraints\n' +
   '2) Confirmed facts, decisions and conclusions\n' +
@@ -94,7 +113,7 @@ const INSTRUCTION_EN =
   'Use third-person bullets. Keep names, identifiers and numbers. Do not invent, do not comment, ' +
   'do not continue the conversation. Output only the summary body.'
 
-const INSTRUCTION_ZH =
+const INSTRUCTION_TECHNICAL_ZH =
   '为 <transcript> 里的对话写一份摘要，严格按以下结构：\n' +
   '1) 目标与约束\n' +
   '2) 已确认的事实、决定与结论\n' +
@@ -102,6 +121,24 @@ const INSTRUCTION_ZH =
   '4) 未完成事项与下一步\n' +
   '5) 重要错误与规避方式\n' +
   '用第三人称分条列出，保留人名、标识符与数字；不要编造，不要评论，不要续写对话。只输出摘要正文。'
+
+const INSTRUCTION_NARRATIVE_EN =
+  'Write a flowing narrative chronicle of the session inside <transcript>. Preserve character names, ' +
+  'relationships, setting, plot beats and emotional tone. Do not use User/Assistant meta-labels, and do not ' +
+  'sound like a debugging or engineering report. Do not invent, do not continue the dialogue. Output only the chronicle.'
+
+const INSTRUCTION_NARRATIVE_ZH =
+  '把 <transcript> 里的会话写成流畅的叙事编年：保留人物姓名、关系、舞台、情节节点与语气。' +
+  '不要使用「用户 / 助手」这种元标签，也不要写成调试或工程报告。不要编造，不要续写对话。只输出编年正文。'
+
+const INSTRUCTION_BALANCED_EN =
+  'Write a concise factual overview of the conversation inside <transcript> in natural prose, not a numbered ' +
+  'engineering template. Cover goals, established facts, current state and open threads. Keep names and numbers. ' +
+  'Do not invent, do not continue the dialogue. Output only the overview.'
+
+const INSTRUCTION_BALANCED_ZH =
+  '用自然的叙述给 <transcript> 里的对话写一份简明事实概览，不要用编号工程模板。' +
+  '覆盖目标、已确认事实、当前状态与未完成事项，保留人名与数字。不要编造，不要续写对话。只输出概览。'
 
 const STRICT_EN =
   '\n\nYour previous answer continued the dialogue instead of summarising it. This time output only ' +
@@ -111,24 +148,81 @@ const STRICT_ZH =
   '\n\n上一次的回答续写了对话内容。这次只输出摘要：不要出现「用户：」「助手：」这类对话行，' +
   '不要写任何叙事或对白，也不要以角色的身份回应。'
 
+const styleInstruction = (style: CompressSummaryStyle, zh: boolean): string => {
+  if (style === 'narrative') {
+    return zh ? INSTRUCTION_NARRATIVE_ZH : INSTRUCTION_NARRATIVE_EN
+  }
+  if (style === 'balanced') {
+    return zh ? INSTRUCTION_BALANCED_ZH : INSTRUCTION_BALANCED_EN
+  }
+  return zh ? INSTRUCTION_TECHNICAL_ZH : INSTRUCTION_TECHNICAL_EN
+}
+
+/**
+ * 粗判记录的主要文字系统，只用于测试与提示词点名；真正的写作语言以「跟记录走」为准。
+ */
+export const detectTranscriptLanguage = (text: string): 'Chinese' | 'Russian' | 'English' => {
+  let cjk = 0
+  let cyrillic = 0
+  let latin = 0
+  const sample = text.slice(0, 20_000)
+  for (const char of sample) {
+    const code = char.codePointAt(0) ?? 0
+    if (code >= 0x4e00 && code <= 0x9fff) {
+      cjk += 1
+    } else if (code >= 0x0400 && code <= 0x04ff) {
+      cyrillic += 1
+    } else if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+      latin += 1
+    }
+  }
+  const best = Math.max(cjk, cyrillic, latin)
+  if (cyrillic === best && cyrillic > 0) {
+    return 'Russian'
+  }
+  if (cjk === best && cjk > 0) {
+    return 'Chinese'
+  }
+  return 'English'
+}
+
+/** 摘要输出上限：长会话给到约 1–1.5 万字符的空间 */
+export const summaryOutputTokens = (transcriptLength: number): number => {
+  if (transcriptLength >= 36_000) {
+    return 6_000
+  }
+  if (transcriptLength >= 16_000) {
+    return 4_000
+  }
+  return 1_600
+}
+
 /** 组装摘要请求：记录在前、指令在后，上一份摘要单独标注 */
 export const buildSummaryRequest = (
   transcript: string,
   locale: SummaryLocale,
-  options: { strict?: boolean; previous?: string } = {}
+  options: {
+    strict?: boolean
+    previous?: string
+    style?: CompressSummaryStyle
+    languageHint?: string
+  } = {}
 ): { system: string; user: string } => {
   const zh = locale === 'zh-CN'
   const previous = options.previous?.trim()
-  const prefix = previous
+  const prefix = previous ? `<previous_summary>\n${previous}\n</previous_summary>\n\n` : ''
+  const language = zh ? LANGUAGE_ZH : LANGUAGE_EN
+  const length = zh ? LENGTH_ZH : LENGTH_EN
+  const named = options.languageHint
     ? zh
-      ? `<previous_summary>\n${previous}\n</previous_summary>\n\n`
-      : `<previous_summary>\n${previous}\n</previous_summary>\n\n`
+      ? `\n对话记录的主要语言看起来是 ${options.languageHint}，请用该语言写摘要。`
+      : `\nThe transcript appears to be primarily ${options.languageHint}; write the summary in that language.`
     : ''
-  const instruction = zh ? INSTRUCTION_ZH : INSTRUCTION_EN
+  const instruction = styleInstruction(options.style ?? 'technical', zh)
   const strict = options.strict ? (zh ? STRICT_ZH : STRICT_EN) : ''
   return {
     system: zh ? SYSTEM_ZH : SYSTEM_EN,
-    user: `${prefix}<transcript>\n${transcript}\n</transcript>\n\n${instruction}${strict}`,
+    user: `${prefix}<transcript>\n${transcript}\n</transcript>\n\n${language}${named}\n${length}\n\n${instruction}${strict}`,
   }
 }
 

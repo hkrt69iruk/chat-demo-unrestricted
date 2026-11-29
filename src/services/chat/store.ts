@@ -63,7 +63,7 @@ import {
   compressSession,
 } from './compression.js'
 import { extractMemoriesFromTurn, formatSavedMemories } from './savedMemory.js'
-import { formatMemoryBankContext } from './memoryBank.js'
+import { formatMemoryBankContext, wrapMemoryBlock } from './memoryBank.js'
 import { createRequestUsageRecorder } from './usageLedger.js'
 import { contextWindowFor, useContextUsage } from './contextUsage.js'
 import { showToast } from '../../components/base/toastState.js'
@@ -1786,27 +1786,32 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           (autoJailbreak
             ? `${jailbreakSystemPrompt(translateJailbreakZh)}${depthDirective(translateJailbreakZh)}`
             : composeSystemPrompt(unrestricted, systemPrompt, promptPreset, translateJailbreakZh))
-        // 长期记忆与网状记忆库检索结果追加到 system。
+        // 长期记忆（相对稳定）仍放在 system，保持前缀缓存。
+        // 网状记忆库是按本轮提问检索的，放进 system 会每轮改掉整段前缀；改挂到当前 user 消息末尾。
         // 新会话的首轮同时承担服务端标题生成（titleRequests），但这一轮也是真正要回答用户的一轮，
         // 不能因为「标题请求」把记忆整段跳过——否则新聊天第一条消息永远拿不到记忆。
         const poisonContext = formatSearchPoisonContext(poisonConfig)
-        const memoryContext = [
-          savedMemoryEnabled ? formatSavedMemories() : '',
-          memoryBankEnabled
-            ? formatMemoryBankContext(prepared.question.content, {
-                dimension: memoryBankDimension,
-                limit: memoryBankLimit,
-                threshold: memoryBankThreshold,
-                keywordWeight: memoryBankKeywordWeight,
-                tagWeight: memoryBankTagWeight,
-                vectorWeight: memoryBankVectorWeight,
-                edgeWeight: memoryBankEdgeWeight,
-                tagExpansion: memoryBankTagExpansion,
-              })
-            : '',
-        ]
-          .filter(Boolean)
-          .join('\n\n')
+        const memoryContext = savedMemoryEnabled ? formatSavedMemories() : ''
+        const graphMemory = memoryBankEnabled
+          ? formatMemoryBankContext(prepared.question.content, {
+              dimension: memoryBankDimension,
+              limit: memoryBankLimit,
+              threshold: memoryBankThreshold,
+              keywordWeight: memoryBankKeywordWeight,
+              tagWeight: memoryBankTagWeight,
+              vectorWeight: memoryBankVectorWeight,
+              edgeWeight: memoryBankEdgeWeight,
+              tagExpansion: memoryBankTagExpansion,
+            })
+          : ''
+        const question = graphMemory
+          ? {
+              ...prepared.question,
+              content: [prepared.question.content, wrapMemoryBlock(graphMemory)]
+                .filter((part) => part.trim() !== '')
+                .join('\n\n'),
+            }
+          : prepared.question
         const mode = modePolicy()
         const role = getRole(getSession(sessionId)?.roleId)
         const profileName = useProfile.getState().name
@@ -1841,7 +1846,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const reminderRoleSupported = !localModel && supportsServerTools(initial.model ?? MODEL)
         const compression = getSession(sessionId)?.compression
         // system 本来每轮都会完整下发，因此这里只补日期/位置快照，不再重复 baseSystemText；
-        // 压缩摘要原本也是 latest_reminder，一并折进 system。
+        // 压缩摘要在 Flash 路径挂到第一条 user 消息；无 latest_reminder 的模型仍折进 system。
         const foldedReminder = reminderRoleSupported
           ? ''
           : [
@@ -1859,7 +1864,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         // 去掉这些字段后纯 Anthropic 兼容请求可以一直用到 1M 上下文
         if (
           !stripDeepseekExtensions &&
-          estimateUserInputTokens(prepared.history, prepared.question) > DEEPSEEK_INPUT_TOKEN_LIMIT
+          estimateUserInputTokens(prepared.history, question) > DEEPSEEK_INPUT_TOKEN_LIMIT
         ) {
           stripDeepseekExtensions = true
         }
@@ -1898,7 +1903,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const messages = [
           ...toRequestMessages(
             prepared.history,
-            prepared.question,
+            question,
             prepared.prefix,
             initial.thinking ?? false,
             reminderRoleSupported ? requestReminder : undefined,

@@ -58,6 +58,7 @@ import {
   setAutoCompress,
   setAutoTune,
   setCompressThreshold,
+  setCompressSummaryStyle,
   setAutoTuneStrategy,
   setCustomCot,
   setCustomCotEnabled,
@@ -1371,6 +1372,7 @@ const ModelSettings = () => {
   const refusalMessage = useSettings((state) => state.refusalMessage)
   const autoCompress = useSettings((state) => state.autoCompress)
   const compressThreshold = useSettings((state) => state.compressThreshold)
+  const compressSummaryStyle = useSettings((state) => state.compressSummaryStyle)
   return (
     <>
       <SettingCell
@@ -1470,6 +1472,25 @@ const ModelSettings = () => {
               { value: '800000', label: '800K' },
             ]}
             onChange={(value) => setCompressThreshold(Number(value))}
+          />
+        }
+      />
+      <SettingCell
+        label={t('settingsCompressSummaryStyle')}
+        description={t('settingsCompressSummaryStyleDescription')}
+        status={null}
+        action={
+          <Select
+            value={compressSummaryStyle}
+            ariaLabel={t('settingsCompressSummaryStyle')}
+            options={[
+              { value: 'technical', label: t('settingsCompressSummaryStyleTechnical') },
+              { value: 'narrative', label: t('settingsCompressSummaryStyleNarrative') },
+              { value: 'balanced', label: t('settingsCompressSummaryStyleBalanced') },
+            ]}
+            onChange={(value) =>
+              setCompressSummaryStyle(value as 'technical' | 'narrative' | 'balanced')
+            }
           />
         }
       />
