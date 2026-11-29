@@ -1051,8 +1051,18 @@ export const zh = {
   compressPressureInfo: '当前上下文 {used} / 压缩阈值 {threshold}（{percent}%）',
   compressClear: '清除摘要',
   compressCleared: '已清除压缩摘要',
-  sessionCompressed: '已压缩 {rounds} 轮较早对话',
+  sessionCompressed: '已压缩 {rounds} 轮较早对话 · 点击查看摘要',
   sessionCompressClear: '清除摘要',
+  compressSummaryMeta: '压缩自较早的 {rounds} 轮，约省 {saved} tokens',
+  compressSummaryTitle: '压缩摘要',
+  compressSummaryEdit: '编辑',
+  compressSummarySave: '保存',
+  compressSummaryCancel: '取消',
+  compressSummaryCopy: '复制摘要',
+  compressSummarySaved: '已保存摘要',
+  compressSummaryEmpty: '摘要不能为空',
+  compressSummaryRegenerate: '重新压缩',
+  compressNotSummary: '模型返回的是对话续写而不是摘要，已拒绝保存。请重试或手动编辑摘要。',
 
   settingsParseltongue: '输入扰动',
   settingsParseltongueDescription:
@@ -2095,6 +2105,13 @@ export const zh = {
   nanovmWorkspaceLoading: '正在读取工作区…',
   nanovmWorkspacePick: '选择要导入的文件',
   nanovmWorkspaceFileMeta: '{size}',
+  changelogV2723Title: 'v2.7.23 · 2026-11',
+  changelogV2723Summary:
+    '压缩摘要提示条可展开查看全文，支持复制、就地编辑与重新压缩；编辑后的摘要用于下一轮请求。',
+  changelogV2723NotSummary:
+    '摘要请求改为「记录在前、指令在后」，模型续写对话时自动用更严格的指令重试一次，仍然续写就拒绝保存并提示，不再把续写当成摘要写入。',
+  changelogV2723Threshold:
+    '圆环提示与统计弹窗显示实际生效的压缩阈值：设置里选了 64K 就显示 64K，不再固定显示窗口 80%。',
   changelogV2722Title: 'v2.7.22 · 2026-11',
   changelogV2722Recovery: '单条消息渲染失败时可重试，增加页面恢复入口，改进会话菜单键盘操作。',
   changelogV2722Usage: '工具调用按请求记账，上下文压缩纳入用量统计并可取消。',

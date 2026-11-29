@@ -718,6 +718,27 @@ export const setSessionCompression = (
 }
 
 /**
+ * 就地编辑摘要正文：保留轮数与截止点，按新的摘要重算节省量（旧记录没有
+ * transcriptTokens 时沿用原值）。空内容或会话没有摘要时返回 false。
+ */
+export const setSessionCompressionSummary = (sessionId: string, summary: string): boolean => {
+  const compression = getSession(sessionId)?.compression
+  const text = summary.trim()
+  if (!compression || text === '' || get().importingHistory || deletingSessions.has(sessionId)) {
+    return false
+  }
+  if (text === compression.summary) {
+    return true
+  }
+  const next: SessionCompression = { ...compression, summary: text }
+  if (compression.transcriptTokens !== undefined) {
+    next.savedTokens = Math.max(0, compression.transcriptTokens - estimateTokens(text))
+  }
+  setSessionCompression(sessionId, next)
+  return true
+}
+
+/**
  * 把当前会话的可见分支复制到一个全新会话：消息 id 全部重建，原会话保持不变。
  * 用于从长对话里另开一条线的场景；系统提示词与压缩摘要一并继承。
  * 生成中、导入中或会话未加载时返回 null。

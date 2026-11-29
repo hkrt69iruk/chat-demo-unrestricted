@@ -161,7 +161,7 @@ const zh: DocsDoc = {
           items: [
             '消息右键或悬浮按钮提供复制、编辑、重试、评分；编辑后的内容会用于后续轮次。',
             '会话可以重命名、置顶、删除；删除会话会一并清理只有它引用的本地附件。',
-            '长会话可以手动或自动压缩（见 [统计与计费](#stats)），压缩摘要会替代被压缩的历史。',
+            '长会话可以手动或自动压缩（见 [统计与计费](#stats)），压缩摘要会替代被压缩的历史；消息上方的提示条可展开查看、复制或就地编辑摘要。',
           ],
         },
       ],
@@ -374,7 +374,7 @@ const zh: DocsDoc = {
         { type: 'h3', text: '自动压缩' },
         {
           type: 'p',
-          text: '开启后，当上下文占用达到窗口的 80%（并留出输出预留与 64k 余量）时，把较早的历史替换成结构化摘要，摘要以 latest_reminder 或折进 system 的方式下发。压缩会丢细节，重要事实建议写进长期记忆或记忆库。默认关闭。',
+          text: '开启后，当上下文占用达到窗口的 80%（并留出输出预留与 64k 余量），或达到设置里自选的压缩阈值时，把较早的历史替换成结构化摘要，摘要以 latest_reminder 或折进 system 的方式下发。消息上方的提示条可以展开摘要，支持复制与就地编辑，改动会用在下一轮请求里。压缩会丢细节，重要事实建议写进长期记忆或记忆库。默认关闭。',
         },
         { type: 'h3', text: '费用估算' },
         {
@@ -702,7 +702,7 @@ const zh: DocsDoc = {
             '会话统计：回合、步骤、首 token、输出速度、缓存命中。',
             '用量台账：按天、按模型汇总，统计页的趋势图与热力图都读它。',
             '每日提醒：token 或费用超过阈值时提示；本地模型不计入。',
-            '上下文管理：自动压缩在窗口 80% 时触发，摘要替换被压缩的历史。',
+            '上下文管理：自动压缩在窗口 80% 或自选阈值时触发，摘要替换被压缩的历史，可在提示条里展开与编辑。',
           ],
         },
       ],
@@ -941,7 +941,10 @@ const en: DocsDoc = {
           type: 'table',
           head: ['Group', 'Contents'],
           rows: [
-            ['General', 'Theme, language, read-aloud voice, location, reply display (auto-collapse thinking), daily usage and reminders'],
+            [
+              'General',
+              'Theme, language, read-aloud voice, location, reply display (auto-collapse thinking), daily usage and reminders',
+            ],
             [
               'Model',
               'Model, streaming, temperature, top_p, max output, auto compression, keyword refusal',
@@ -986,7 +989,10 @@ const en: DocsDoc = {
               'Usage overview, trends, heatmap, input breakdown, per-model split, context management',
             ],
             ['Account', 'Balance, today / 30-day tokens and cost, voice and search add-on usage'],
-            ['Data management', 'API key, import, export, reset settings (through every store), delete all chats'],
+            [
+              'Data management',
+              'API key, import, export, reset settings (through every store), delete all chats',
+            ],
             [
               'About / Changelog',
               'Repository and demo links, update check, release notes and credits',
@@ -1301,7 +1307,7 @@ const en: DocsDoc = {
         { type: 'h3', text: 'Auto compression' },
         {
           type: 'p',
-          text: 'When enabled, once context usage reaches 80% of the window (leaving output reserve and 64k headroom) older history is replaced by a structured summary, sent as latest_reminder or folded into system. Compression loses detail, so put important facts into long-term memory or the graph. Off by default.',
+          text: 'When enabled, once context usage reaches 80% of the window (leaving output reserve and 64k headroom), or the threshold you pick in Settings, older history is replaced by a structured summary sent as latest_reminder or folded into system. The banner above the messages expands it so you can read, copy or edit it, and the next request uses your edit. Compression loses detail, so put important facts into long-term memory or the graph. Off by default.',
         },
         { type: 'h3', text: 'Cost estimates' },
         {
@@ -1673,7 +1679,7 @@ const en: DocsDoc = {
             'Session stats: rounds, steps, first token, output speed, cache hits.',
             'Usage ledger: per day and per model; the charts and heatmap read from it.',
             'Daily limits: warn when tokens or cost exceed your threshold; local models are excluded.',
-            'Context management: auto-compression triggers at 80% of the window and replaces compressed history with a summary.',
+            'Context management: auto-compression triggers at 80% of the window (or your own threshold) and replaces compressed history with a summary you can expand, copy and edit from the banner above the messages.',
           ],
         },
       ],

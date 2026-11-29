@@ -1302,3 +1302,38 @@ This pass focuses on fixes that preserve the existing user flow. API key storage
 - NanoVM image import checks compressed size, file counts, decompression quotas, and CRCs. Failed imports retain the current filesystem. IndexedDB reads tolerate older records with missing attachment or reply block arrays.
 
 A full script-source CSP, encrypted key storage, MCP authentication, stronger VM isolation, and in-app APK signature verification are still pending.
+
+### 3.58 Viewing and editing the compression summary, plus fixes for degraded summaries and the threshold display (2.7.23)
+
+**Reported.** (1) The “Compressed N earlier rounds” banner does nothing, so the summary is only readable through DevTools → IndexedDB. (2) After compressing 675 roleplay rounds the stored text was a continuation of the story, not a summary. (3) With 64K selected, the tooltip above the composer still read “Compaction threshold 800k (80%)”.
+
+**Root causes.**
+
+- **No way to look at it**: `SessionView` rendered the banner as plain text plus a “Clear summary” button; the summary body never reached the UI.
+- **The summary degenerated into a continuation**: the old `buildTranscript` accumulated from the beginning and stopped at 48k characters, so a 675-round chat only contributed its first dozen rounds, cut mid-sentence. The whole excerpt went out as a single `user` message with the instruction only in `system`, so the model saw an unfinished conversation whose last line was an assistant turn and simply continued it. The result was never checked, so the continuation was stored verbatim. **The custom system prompt is not involved**: compression sends its own fixed instruction and never inherits the session-level or custom system prompt.
+- **Two different threshold rules**: the ring tooltip and the stats dialog both used `reserveGeometry(window, maxTokens).threshold` (80% of the window); the `compressThreshold` setting only fed the auto-compress decision.
+
+**Changes.**
+
+| Where | Change |
+| --- | --- |
+| `src/services/chat/summaryPrompt.ts` (new) | Samples the first 40% plus the last 60% with an omission marker, clips each message to 4000 characters, wraps the excerpt in `<transcript>` and **always puts the instructions after `</transcript>`**; `looksLikeDialogue` flags a continuation when two lines start with a speaker label |
+| `src/services/chat/compression.ts` | One stricter retry when a continuation is detected, then `notSummary` instead of saving it; the record now carries `transcriptTokens` |
+| `src/components/session/CompressionBanner.tsx` (new) | The banner expands to the full text with round and saving counts, plus copy, edit-and-save, re-compress and clear |
+| `src/services/chat/store.ts` | New `setSessionCompressionSummary`, which writes the edit back and recomputes `savedTokens` from `transcriptTokens` |
+| `src/services/chat/contextPressure.ts` | New `compressThresholdFor`, shared by the ring, the stats dialog and auto-compression |
+| `src/i18n/zh.ts` / `en.ts` | Bilingual copy for the panel and the continuation refusal |
+
+**Answers to the issue.** (1) No extra setting or prompt configuration is required: the compression request carries its own instruction and never receives the custom system prompt; the old failures came from the sampling and prompt order. (2) The banner now expands, so you can read, copy and edit the summary in place, and the next request uses your edit.
+
+| Check | Result |
+| --- | --- |
+| Browser: expand, edit, save, reload, clear | 17/17 pass |
+| The edited summary reaches the next request | pass (request body carries the new text) |
+| A continuation is refused and reported | pass (local SSE, two continuations in a row) |
+| The ring tooltip shows 64k instead of 800k | pass |
+| 390px plus English UI | 10/10 pass (354px panel, 320px capped summary, editor inside the viewport) |
+| Node regressions | 33 pass, 10 new (sampling, prompt order, continuation detection, threshold, retry and refusal) |
+| `pnpm type` / `pnpm lint` / `pnpm build` | pass |
+
+**Not done.** The export archive stays in DeepSeek's history format and carries no derived summary (copy it from the panel instead); summary quality still depends on the model, so a manual edit may occasionally be needed.

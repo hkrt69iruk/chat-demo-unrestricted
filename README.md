@@ -51,7 +51,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.57: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.58: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -72,13 +72,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.22.apk` (118 MB, versionCode 292,
-SHA-256 `0526eb74e3c5da68b41e1eaebdc0a103ff66dd8dedc742e98b1e3a691b796037`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.23.apk` (118 MB, versionCode 293,
+SHA-256 `4683af52b9bcf0473de4223671da7db747ee193df4aaf7492c58d9656fa00215`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.18, both `compat` and `compat-prod` matrices):
+Last regression run (2026-11, v2.7.23, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -106,10 +106,13 @@ Last regression run (2026-11, v2.7.18, both `compat` and `compat-prod` matrices)
 | Boot page | Wordmark and spinner, arc advancing on milestones, dark theme without a flash, locale-aware hint, failure state on an aborted bundle, 320px layout | pass |
 | Pin / multi-select | Pin from the row menu, the Pinned group and pin mark, survives a reload, selection header count, bulk pin, bulk delete with confirmation, 390px drawer | pass |
 | Unkernel network | Debian `apt-get update` (10.2 MB index) and `apt-get install bzip2`, Alpine `apk update` / `apk add curl`, guest HTTP 200, `routes=0` and memory handed back to the page | pass |
+| Compression summary | The banner expands to the full text, an edit persists and reaches the next request, continuations are refused, the threshold follows Settings (64K), 390px and English UI | pass |
 
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.23**: fixes three long-chat compression issues reported in an issue. (1) The “Compressed N earlier rounds” banner above the messages now expands to the full summary and offers copy, in-place editing, re-compression and clearing; an edit is written back to IndexedDB and the next request uses it immediately. (2) Summaries no longer degenerate into story continuations: compression now sends the transcript first and the instructions after it, wrapped in `<transcript>`, samples the beginning and the end (a 675-round chat no longer contributes only its first dozen rounds), and retries once with a stricter instruction when the model answers with dialogue — if it still continues, nothing is saved and the UI says so instead of storing a continuation as the summary. (3) The ring tooltip and the stats dialog show the compaction threshold actually in effect (64K when you pick 64K) instead of always 80% of the window. The custom system prompt is unrelated to compression; no extra configuration is needed. See [3.58 Viewing and editing the compression summary](docs/en/03-changes.md#358-viewing-and-editing-the-compression-summary-plus-fixes-for-degraded-summaries-and-the-threshold-display-2723).
 
 - **2.7.22**: fixes duplicate tool-round usage and accounts for context compression, adds message and app render recovery and keyboard menus, checks Unkernel workspace quotas, and fixes the Windows build. See [3.57 Audit fixes and compatibility improvements](docs/en/03-changes.md#357-audit-fixes-and-compatibility-improvements-2722). The security refresh adds session-only key storage, Mermaid sanitization, Android backup and WebView hardening, and bounded NanoVM imports.
 

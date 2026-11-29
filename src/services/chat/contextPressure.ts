@@ -44,6 +44,21 @@ export const reserveGeometry = (
   return { window, output, headroom: COMPACT_HEADROOM_TOKENS, threshold }
 }
 
+/**
+ * 实际生效的压缩阈值：设置里选了具体数值就按它，0 表示沿用上面的窗口压力规则。
+ * 圆环提示与统计弹窗共用这一个口径，避免选了 64K 仍显示 800K。
+ */
+export const compressThresholdFor = (
+  window: number,
+  maxOutputTokens: number,
+  customThreshold: number
+): number | undefined => {
+  if (Number.isFinite(customThreshold) && customThreshold > 0) {
+    return Math.round(customThreshold)
+  }
+  return reserveGeometry(window, maxOutputTokens)?.threshold
+}
+
 /** 占用百分比，保留一位小数（与 dsh-context 一致） */
 export const pressurePercent = (tokens: number, window: number): number => {
   if (!Number.isFinite(tokens) || !Number.isFinite(window) || window <= 0) {

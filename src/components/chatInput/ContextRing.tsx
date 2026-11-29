@@ -2,9 +2,9 @@ import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
 import { contextWindowFor, useContextUsage } from '../../services/chat/contextUsage.js'
 import {
+  compressThresholdFor,
   effectiveContextTokens,
   pressurePercent,
-  reserveGeometry,
 } from '../../services/chat/contextPressure.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { useMemoryBank } from '../../services/chat/memoryBank.js'
@@ -48,6 +48,7 @@ export const ContextRing = ({
   const t = useTranslate()
   const model = useSettings((state) => state.model)
   const maxTokens = useSettings((state) => state.maxTokens)
+  const customThreshold = useSettings((state) => state.compressThreshold)
   const usage = useContextUsage((state) => (sessionId ? state.byId[sessionId] : undefined))
   const compression = useChatStore((state) =>
     sessionId ? state.sessionCache[sessionId]?.compression : undefined
@@ -56,7 +57,8 @@ export const ContextRing = ({
   const memoryEdges = useMemoryBank((state) => state.edges.length)
   const tokens = effectiveContextTokens(usage?.tokens ?? 0, usage?.at ?? 0, compression)
   const window = contextWindowFor(model)
-  const reserve = reserveGeometry(window, maxTokens ?? 8192)
+  // 阈值口径与自动压缩一致：设置里选了具体数值就按它，0 表示按窗口压力规则
+  const threshold = compressThresholdFor(window, maxTokens ?? 8192, customThreshold)
   const percent = pressurePercent(tokens, window)
   const ratio = window > 0 ? Math.min(1, tokens / window) : 0
   const level = ratio >= 0.85 ? 'full' : ratio >= 0.6 ? 'high' : 'normal'
@@ -66,10 +68,10 @@ export const ContextRing = ({
       total: formatTokens(window),
       percent: Math.round(percent),
     }),
-    reserve
+    threshold
       ? t('contextPressureLine', {
-          threshold: formatTokens(reserve.threshold),
-          percent: Math.round((reserve.threshold / window) * 100),
+          threshold: formatTokens(threshold),
+          percent: Math.round((threshold / window) * 100),
         })
       : null,
     compression

@@ -141,6 +141,8 @@ export type SessionCompression = {
   rounds: number
   /** 摘要替代的历史估算节省的 token */
   savedTokens?: number
+  /** 被摘要覆盖的原文估算 token；编辑摘要后据此重算 savedTokens（旧记录没有该字段） */
+  transcriptTokens?: number
   at: number
 }
 

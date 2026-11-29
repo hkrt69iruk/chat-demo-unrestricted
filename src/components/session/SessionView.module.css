@@ -71,6 +71,99 @@
   text-decoration: underline;
 }
 
+/* 压缩摘要提示条：标题是可展开按钮，展开后显示摘要正文与操作 */
+.compressBlock {
+  flex-shrink: 0;
+}
+
+.compressToggle {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.compressToggle:hover {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.compressToggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-text);
+  outline-offset: 2px;
+}
+
+.compressToggleIcon {
+  flex-shrink: 0;
+  width: 10px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.compressPanel {
+  margin: 0 18px 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.compressMeta {
+  margin-bottom: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.compressSummary {
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.compressEditor {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  max-height: min(320px, 40vh);
+  padding: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.compressEditor:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-text);
+  outline-offset: 1px;
+}
+
+.compressActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .inputContainer {
   position: sticky;
   bottom: 0;

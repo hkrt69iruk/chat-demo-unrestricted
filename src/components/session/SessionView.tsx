@@ -2,15 +2,12 @@ import clsx from 'clsx'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
-import {
-  forkSession,
-  setSessionCompression,
-  setSessionSystemPrompt,
-} from '../../services/chat/store.js'
+import { forkSession, setSessionSystemPrompt } from '../../services/chat/store.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { Button } from '../base/Button.js'
 import { showToast } from '../base/toastState.js'
 import { MessageList } from '../messages/MessageList.js'
+import { CompressionBanner } from './CompressionBanner.js'
 import { MobileHeader } from './MobileHeader.js'
 import styles from './SessionView.module.css'
 
@@ -61,20 +58,7 @@ export const SessionView = ({
           </button>
         </div>
       ) : null}
-      {session.compression ? (
-        <div className={styles.promptNotice}>
-          <span className={styles.promptNoticeText}>
-            {t('sessionCompressed', { rounds: session.compression.rounds })}
-          </span>
-          <button
-            type="button"
-            className={styles.promptNoticeAction}
-            onClick={() => setSessionCompression(session.id, null)}
-          >
-            {t('sessionCompressClear')}
-          </button>
-        </div>
-      ) : null}
+      {session.compression ? <CompressionBanner session={session} /> : null}
       <MessageList
         session={session}
         streaming={streaming}

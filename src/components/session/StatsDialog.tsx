@@ -14,9 +14,9 @@ import { setSessionCompression, useChatStore } from '../../services/chat/store.j
 import { compressSession } from '../../services/chat/compression.js'
 import { contextWindowFor, useContextUsage } from '../../services/chat/contextUsage.js'
 import {
+  compressThresholdFor,
   effectiveContextTokens,
   pressurePercent,
-  reserveGeometry,
 } from '../../services/chat/contextPressure.js'
 import { useSettings } from '../../services/settings.js'
 import { syncDailyUsageDate, useDailyUsage } from '../../services/chat/dailyUsage.js'
@@ -93,7 +93,8 @@ const StatsContent = () => {
     session?.compression
   )
   const contextWindow = contextWindowFor(model)
-  const reserve = reserveGeometry(contextWindow, maxTokens ?? 8192)
+  const customThreshold = useSettings((state) => state.compressThreshold)
+  const threshold = compressThresholdFor(contextWindow, maxTokens ?? 8192, customThreshold)
   const cost = useMemo(
     () =>
       estimateCost(session, {
@@ -455,7 +456,7 @@ const StatsContent = () => {
             <div className={styles.contextLine}>
               <span className={styles.contextLabel}>{t('compressThresholdLabel')}</span>
               <span className={styles.contextValue}>
-                {formatTokens(reserve?.threshold ?? contextWindow)}
+                {formatTokens(threshold ?? contextWindow)}
               </span>
             </div>
             <div className={styles.contextLine}>
@@ -467,7 +468,7 @@ const StatsContent = () => {
         <div className={styles.compressInfo}>
           {t('compressPressureInfo', {
             used: formatTokens(contextTokens),
-            threshold: formatTokens(reserve?.threshold ?? 0),
+            threshold: formatTokens(threshold ?? 0),
             percent: Math.round(contextPercent),
           })}
         </div>
@@ -506,7 +507,9 @@ const StatsContent = () => {
                           ? 'compressTooShort'
                           : outcome.reason === 'noKey'
                             ? 'compressNeedApiKey'
-                            : 'compressFailed',
+                            : outcome.reason === 'notSummary'
+                              ? 'compressNotSummary'
+                              : 'compressFailed',
                     })
                   }
                 })

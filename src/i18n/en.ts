@@ -1138,8 +1138,19 @@ export const en = {
   compressPressureInfo: 'Context {used} / compaction threshold {threshold} ({percent}%)',
   compressClear: 'Clear summary',
   compressCleared: 'Compression summary cleared',
-  sessionCompressed: 'Compressed {rounds} earlier rounds',
+  sessionCompressed: 'Compressed {rounds} earlier rounds · click to view the summary',
   sessionCompressClear: 'Clear summary',
+  compressSummaryMeta: 'Condensed from {rounds} earlier rounds, about {saved} tokens saved',
+  compressSummaryTitle: 'Compression summary',
+  compressSummaryEdit: 'Edit',
+  compressSummarySave: 'Save',
+  compressSummaryCancel: 'Cancel',
+  compressSummaryCopy: 'Copy summary',
+  compressSummarySaved: 'Summary saved',
+  compressSummaryEmpty: 'The summary cannot be empty',
+  compressSummaryRegenerate: 'Regenerate',
+  compressNotSummary:
+    'The model replied with a continuation instead of a summary, so nothing was saved. Retry or edit the summary manually.',
 
   settingsParseltongue: 'Input perturbation',
   settingsParseltongueDescription:
@@ -2254,6 +2265,13 @@ export const en = {
   nanovmWorkspaceLoading: 'Reading the workspace…',
   nanovmWorkspacePick: 'Pick a file to import',
   nanovmWorkspaceFileMeta: '{size}',
+  changelogV2723Title: 'v2.7.23 · 2026-11',
+  changelogV2723Summary:
+    'The compression banner expands to the full summary, with copy, in-place editing and re-compression; an edited summary is used by the next request.',
+  changelogV2723NotSummary:
+    'Summary requests now put the transcript first and the instructions last; a dialogue continuation triggers one stricter retry and is refused instead of being saved as a summary.',
+  changelogV2723Threshold:
+    'The context tooltip and stats dialog show the compaction threshold actually in effect (64K when you pick 64K) instead of always 80% of the window.',
   changelogV2722Title: 'v2.7.22 · 2026-11',
   changelogV2722Recovery:
     'Retry failed message renders, recover from an app render error, and use the session menu with the keyboard.',

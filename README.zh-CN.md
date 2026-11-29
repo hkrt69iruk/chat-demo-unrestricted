@@ -51,7 +51,7 @@ README 已经拆成 `docs/zh/` 下的分册，首页只保留简介与入口；�
 | --------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1. 这是什么           | 项目定位、原版功能与本仓库新增的能力清单                | [01-what-is-this.md](docs/zh/01-what-is-this.md)       |
 | 2. 原版做了哪些限制   | 请求侧与界面侧被写死的地方                              | [02-original-limits.md](docs/zh/02-original-limits.md) |
-| 3. 本仓库做了哪些改动 | 3.1–3.57：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
+| 3. 本仓库做了哪些改动 | 3.1–3.58：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
 | 4. 行为对照表         | 原版 / 默认 / 越狱模式逐项对比                          | [04-behaviour.md](docs/zh/04-behaviour.md)             |
 | 5. 设置项速查         | 每一项的默认值与 localStorage 键名                      | [05-settings.md](docs/zh/05-settings.md)               |
 | 6. 请求体实际内容     | 实际发出去的 JSON 长什么样                              | [06-request.md](docs/zh/06-request.md)                 |
@@ -72,13 +72,13 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.22.apk`（118 MB，versionCode 292，
-SHA-256 `0526eb74e3c5da68b41e1eaebdc0a103ff66dd8dedc742e98b1e3a691b796037`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.23.apk`（118 MB，versionCode 293，
+SHA-256 `4683af52b9bcf0473de4223671da7db747ee193df4aaf7492c58d9656fa00215`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-11，v2.7.20，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-11，v2.7.23，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -101,11 +101,14 @@ SHA-256 `0526eb74e3c5da68b41e1eaebdc0a103ff66dd8dedc742e98b1e3a691b796037`），
 | 首屏加载页      | 字标与转圈、弧长随节点推进、深色不闪白、语言跟随、主包 aborted 的失败态、320px 布局 | 通过  |
 | 会话置顶 / 多选 | 「…」逐个置顶、置顶分组与图钉、刷新后仍生效、多选头部计数、批量置顶、批量删除确认、390px 抽屉 | 通过  |
 | Unkernel 联网   | Debian `apt-get update`（10.2 MB 索引）/ `apt-get install bzip2`、Alpine `apk update` / `apk add curl`、guest HTTP 200、`routes=0` 与内存交回页面 | 通过  |
+| 压缩摘要面板    | 提示条展开全文、就地编辑写回并进入下一轮请求、续写被拒绝并提示、阈值随设置显示 64K、390px 与英文界面 | 通过  |
 | Upstream 0.1.4  | 归档附件随会话导入、按对话计进度、旧浏览器 AbortSignal / toSorted / 100dvh 兼容 | 通过（真机导入 3000 会话、带图归档、旧内核构建验证） |
 
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.23**：修复长对话压缩的三处问题（issue 反馈）。① 消息上方的「已压缩 N 轮较早对话」提示条现在可展开，直接查看摘要全文，并支持复制、就地编辑、重新压缩与清除；编辑后的摘要写回 IndexedDB，下一轮请求立刻使用新内容。② 摘要不再退化成剧情续写：压缩请求改为「对话记录在前、指令在后」并用 `<transcript>` 标出边界，取样改为首尾拼接（675 轮的长对话不再只取开头十几轮）；模型若返回对话续写，会先用更严格的指令重试一次，仍然续写就拒绝保存并提示，而不是把续写当成摘要写进会话。③ 圆环提示与统计弹窗显示实际生效的压缩阈值：设置里选 64K 就显示 64K，不再固定显示窗口 80%。自定义系统提示词与压缩请求无关，无需额外配置。详见 [3.58 压缩摘要可查看与编辑](docs/zh/03-changes.md#358-压缩摘要可查看与编辑修正摘要退化与阈值显示2723)。
 
 - **2.7.22**：修复工具回合用量重复、补计会话压缩用量，增加卡片与页面渲染恢复和键盘菜单，校验 Unkernel 工作区配额，并修复 Windows 静态构建。详见 [3.57 审计修复与兼容性优化](docs/zh/03-changes.md#357-审计修复与兼容性优化2722)。 同版本安全更新增加 API Key 仅会话存储、Mermaid 图表清理、Android 备份与 WebView 加固，以及 NanoVM 有界解压。
 
