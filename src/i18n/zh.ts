@@ -698,6 +698,39 @@ export const zh = {
   settingsJailbreakAutoTune: '自动调优',
   settingsJailbreakStm: '输出整形',
   settingsJailbreakPrompt: '系统提示词',
+  settingsStagedReply: '预设回答',
+  settingsStagedReplyDescription:
+    '为不同情景保存多套助手回复正文。在输入栏深度思考右侧点「预设回答」提交后，下一轮随便发一条消息，助手就用这段文字作为普通回复：不调用模型、不计费、没有思维链，但会进入历史并被后续轮次当成它自己说的。',
+  stagedReplySwitch: '预设回答',
+  stagedReplyTitle: '预设下一条回复',
+  stagedReplyHint: '写完后随便发一条消息，助手就会用这段文字作为回复，不调用模型、不计费。',
+  stagedReplyPlaceholder: '输入助手应该回复的内容…',
+  stagedReplyStage: '预设',
+  stagedReplyClear: '清除',
+  stagedReplyEmpty: '请先输入内容。',
+  stagedReplyStaged: '已预设，发一条消息即生效',
+  stagedReplyCleared: '已清除预设回答',
+  stagedReplyPendingHint: '已预设，发一条消息即生效',
+  stagedReplyBadge: '已预设：{preview}',
+  stagedReplyCount: '{count} / {max}',
+  stagedReplySaveScenario: '保存为情景',
+  stagedReplySaved: '已保存情景',
+  stagedReplyDeleted: '已删除情景',
+  stagedReplyLimit: '情景套装已满，请先删除一套',
+  stagedReplyOpenSettings: '打开设置',
+  stagedReplyScenarioPrefix: '情景',
+  stagedReplyNewScenario: '新建情景',
+  stagedReplyNoScenarios: '还没有保存的情景',
+  stagedReplyNamePlaceholder: '情景名称',
+  changelogV2725Title: 'v2.7.25 · 2026-11',
+  changelogV2725Composer:
+    '输入栏深度思考右侧新增「预设回答」：写好下一轮助手正文，发送任意消息后作为普通回复入库，不调用模型、不计费。',
+  changelogV2725Scenarios:
+    '设置 → 破甲 可保存多套情景正文，输入栏一键填入；待生效的预设绑定当前会话，十分钟未发送作废，发送一次即消费。',
+  changelogV2725Credit: '预设回答移植自 dsh-ai-voice（MIT）。',
+  creditDshAiVoiceLabel: 'dsh-ai-voice',
+  creditDshAiVoiceNote:
+    '以 AI 口吻预设下一轮助手回复：拦截该轮模型流、不调用提供商；本作按同一思路在本地写入普通 assistant 消息（MIT）。',
   settingsKeepReply: '防撤回',
   settingsKeepReplyDescription:
     '模型撤回已输出内容时，保留已经下发的正文与思维链；关闭时按协议丢弃，只显示模板答复。',
@@ -2114,8 +2147,7 @@ export const zh = {
   changelogV2724Title: 'v2.7.24 · 2026-11',
   changelogV2724Security:
     '入口页补上 CSP（禁止插件对象与内联事件）；抓网页 / NanoVM / Android 代理拦截回环与私网，公开站点重定向仍可跟随；新用户 API Key 默认只放在当前会话。',
-  changelogV2724License:
-    'LICENSE 补上 fork 版权，新增 NOTICE / SECURITY / CONTRIBUTING。',
+  changelogV2724License: 'LICENSE 补上 fork 版权，新增 NOTICE / SECURITY / CONTRIBUTING。',
   changelogV2724Apk:
     'APK 不再打入 EasyJailbreak 与 mcp-server 源码副本，安装包更小；MCP 客户端与服务端版本与应用对齐为 2.7.24。',
   changelogV2723Title: 'v2.7.23 · 2026-11',

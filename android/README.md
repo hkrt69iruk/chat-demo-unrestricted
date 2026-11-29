@@ -1,4 +1,4 @@
-# Android APK（DeepSeek Unrestricted 2.7.24）
+# Android APK（DeepSeek Unrestricted 2.7.25）
 
 这是纯原生 WebView 壳，不依赖 Capacitor / Cordova：
 
@@ -14,17 +14,17 @@
 
 ## 产物
 
-`android/deepseek-unrestricted-2.7.24.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 294，使用
+`android/deepseek-unrestricted-2.7.25.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 295，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`6dffd8081e25ab862ce41f73f720cd7a78bbfac9d6b746fa2c763e0064f02b6c`（113 MiB，118,438,830）。
+SHA-256：`25242f1233ccd7fff19bd4c6c96649e96d92add6fdc64a47afd6ba36fe1a33d5`（113 MiB，118,442,926）。
 
 ## 上传 Release
 
 APK 超过 GitHub 单文件 100 MB 限制，不能提交进仓库。构建后上传到 Release：
 
 ```sh
-gh release upload 2.7.24 android/deepseek-unrestricted-2.7.24.apk --clobber
+gh release upload 2.7.25 android/deepseek-unrestricted-2.7.25.apk --clobber
 ```
 
 ## 构建

@@ -18,6 +18,7 @@ import {
   setSearch,
   useSettings,
 } from '../../services/settings.js'
+import { peekStagedReply } from '../../services/chat/stagedReply.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
 import {
@@ -52,6 +53,7 @@ import { ModelPicker } from './ModelPicker.js'
 import { RolePicker } from '../companion/RolePicker.js'
 import { ModePicker } from './ModePicker.js'
 import { ThinkingSlider } from './ThinkingSlider.js'
+import { StagedReplyButton } from './StagedReplyPanel.js'
 import { ContextRing } from './ContextRing.js'
 import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -194,7 +196,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
     // 关键词拒答与本地模型（WebLLM / MLC-LLM）都在本地或自建服务上生成，不需要 API Key。
-    const needsApiKey = !matchesRefusalKeyword(text) && !isLocalModel(useSettings.getState().model)
+    const needsApiKey =
+      !peekStagedReply(sessionId) &&
+      !matchesRefusalKeyword(text) &&
+      !isLocalModel(useSettings.getState().model)
     if ((needsApiKey && !ensureApiKey()) || !sendMessage(sessionId)) {
       return
     }
@@ -270,6 +275,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </button>
       </Tooltip>
       <ThinkingSlider />
+      <StagedReplyButton
+        sessionId={sessionId}
+        triggerClassName={styles.toggle}
+        selectedClassName={styles.selected}
+        labelClassName={styles.toggleLabel}
+      />
     </>
   )
 
@@ -323,9 +334,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       <div className={styles.functionRow}>
         {/*
           桌面端：第一排模型 / 自动越狱 / 扰动，第二排在 toolbarBreak 之后放模式、
-          思维链、智能搜索与深度思考（和 v2.6.x 完全一致）。
+          思维链、智能搜索、深度思考与预设回答。
           手机端：第一排仍是模型 / 模式 / 自动越狱 / 扰动的横向滚动条，
-          思维链 / 智能搜索 / 深度思考单独成排（.advanced），带文字标签，
+          思维链 / 智能搜索 / 深度思考 / 预设回答单独成排（.advanced），带文字标签，
           和发送按钮那一排上下相邻——不再藏在滚动条最右端。
         */}
         <div className={styles.toggles}>

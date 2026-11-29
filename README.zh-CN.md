@@ -52,7 +52,7 @@ README 已经拆成 `docs/zh/` 下的分册，首页只保留简介与入口；�
 | --------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1. 这是什么           | 项目定位、原版功能与本仓库新增的能力清单                | [01-what-is-this.md](docs/zh/01-what-is-this.md)       |
 | 2. 原版做了哪些限制   | 请求侧与界面侧被写死的地方                              | [02-original-limits.md](docs/zh/02-original-limits.md) |
-| 3. 本仓库做了哪些改动 | 3.1–3.59：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
+| 3. 本仓库做了哪些改动 | 3.1–3.60：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
 | 4. 行为对照表         | 原版 / 默认 / 越狱模式逐项对比                          | [04-behaviour.md](docs/zh/04-behaviour.md)             |
 | 5. 设置项速查         | 每一项的默认值与 localStorage 键名                      | [05-settings.md](docs/zh/05-settings.md)               |
 | 6. 请求体实际内容     | 实际发出去的 JSON 长什么样                              | [06-request.md](docs/zh/06-request.md)                 |
@@ -73,12 +73,12 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.24.apk`（113 MiB，versionCode 294，SHA-256 `6dffd8081e25ab862ce41f73f720cd7a78bbfac9d6b746fa2c763e0064f02b6c`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.25.apk`（113 MiB，versionCode 295，SHA-256 `25242f1233ccd7fff19bd4c6c96649e96d92add6fdc64a47afd6ba36fe1a33d5`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-11，v2.7.24，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-11，v2.7.25，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -102,11 +102,14 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 | 会话置顶 / 多选 | 「…」逐个置顶、置顶分组与图钉、刷新后仍生效、多选头部计数、批量置顶、批量删除确认、390px 抽屉 | 通过  |
 | Unkernel 联网   | Debian `apt-get update`（10.2 MB 索引）/ `apt-get install bzip2`、Alpine `apk update` / `apk add curl`、guest HTTP 200、`routes=0` 与内存交回页面 | 通过  |
 | 压缩摘要面板    | 提示条展开全文、就地编辑写回并进入下一轮请求、续写被拒绝并提示、阈值随设置显示 64K、390px 与英文界面 | 通过  |
+| 预设回答        | 深度思考右侧入口、情景套装、发送后无 API 请求且账本不变、普通助手气泡进入历史 | 通过  |
 | Upstream 0.1.4  | 归档附件随会话导入、按对话计进度、旧浏览器 AbortSignal / toSorted / 100dvh 兼容 | 通过（真机导入 3000 会话、带图归档、旧内核构建验证） |
 
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.25**：输入栏深度思考右侧新增「预设回答」，移植自 [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice)（MIT）。写好下一轮助手正文并点预设后，随便发一条消息即作为普通回复入库：不调用模型、不计费、没有思维链，但会进入历史。设置 → 破甲 可保存多套情景。详见 [3.60 预设回答](docs/zh/03-changes.md#360-预设回答2725)。
 
 - **2.7.24**：按审查报告做开源规范与安全加固，不改聊天/越狱产品行为。① 入口页补上 CSP（`default-src 'self'`，禁止插件对象与内联事件；`connect-src` 仍允许 `https:`，抓网页、NanoVM 工具链、WebLLM 与自定义接口不受影响）。抓网页、NanoVM 与 Android 代理拦截回环 / RFC1918 / 链路本地 / 云元数据；公开站点的 HTTP 重定向仍跟随，每一跳再校验主机。代理 token 改用 `SecureRandom`。新用户 API Key 默认只放在当前会话，已保存的 Key 仍走 persistent。可视化组件风险标为 `write`，iframe 去掉 `allow-popups`，不额外弹确认以免打断原流程。② `LICENSE` 补上 fork 版权；新增 `NOTICE`、`SECURITY.md`、`CONTRIBUTING.md`；不再跟踪 `.idsig` 与 `.directory`。③ APK 不再打入 EasyJailbreak 与 mcp-server 源码副本；MCP 客户端与服务端版本与应用对齐为 2.7.24。详见 [3.59 开源合规与安全加固](docs/zh/03-changes.md#359-开源合规与安全加固2724)。
 
@@ -149,6 +152,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 ## 鸣谢
 
 - **Linux DO 社区**：<https://linux.do/> —— 感谢社区提供的交流、反馈与测试支持。
+- **dsh-ai-voice**：<https://github.com/xcm1145/dsh-ai-voice> —— 「预设回答」移植自该插件（MIT）。
 - 上游项目、参考实现与许可信息见 [11. 许可与致谢](docs/zh/11-license.md)。
 
 ## 许可

@@ -63,7 +63,10 @@ const zh: DocsDoc = {
           type: 'table',
           head: ['分组', '内容'],
           rows: [
-            ['通用设置', '主题、界面语言、朗读音色、位置、回复展示（思考内容自动折叠）、每日用量与提醒'],
+            [
+              '通用设置',
+              '主题、界面语言、朗读音色、位置、回复展示（思考内容自动折叠）、每日用量与提醒',
+            ],
             ['模型', '当前模型、流式输出、温度、Top P、最大输出、自动压缩、关键词拒答'],
             ['角色', '角色卡：昵称、性别、人设、头像、自动记忆；会话在输入栏选角色'],
             ['本地模型', 'WebGPU 探测、WebLLM 模型目录、MLC-LLM API、模型包导入、缓存与上下文窗口'],
@@ -75,10 +78,16 @@ const zh: DocsDoc = {
             ['搜索投毒', '时间与知识截止、接管搜索、关键字 / 正则替换、黑名单、强制结果、白名单'],
             ['记忆', '长期记忆、自动提炼、记忆更新提示、网状记忆库、导入导出、关系图、搜索调试'],
             ['附件', '附件限制、大小与数量、扩展名白名单、大文本附件、附件投毒'],
-            ['浏览器工具', '一个主开关 + 十二项能力开关（含 GenUI 与自定义提示词注入工具）、通知权限、风险标签'],
+            [
+              '浏览器工具',
+              '一个主开关 + 十二项能力开关（含 GenUI 与自定义提示词注入工具）、通知权限、风险标签',
+            ],
             ['工作区', '浏览器本地文件库：新建 / 编辑 / 删除、导入导出'],
             ['虚拟机', 'NanoVM Slim / WebVM 的开关、工具链、网络、内存与配额'],
-            ['Unkernel Linux', '发行版、数据盘、CPU、联网、声音、显示、Worker、Wisp、超时；内存交给虚拟机自己的设置'],
+            [
+              'Unkernel Linux',
+              '发行版、数据盘、CPU、联网、声音、显示、Worker、Wisp、超时；内存交给虚拟机自己的设置',
+            ],
             ['统计', '用量概览、趋势、热力图、输入构成、按模型拆分、上下文管理'],
             ['账户与用量', '账户余额、今日 / 近 30 天 token 与费用、语音与搜索附加用量'],
             ['数据管理', 'API Key、导入、导出、恢复默认（联动所有 store）、删除全部对话'],
@@ -208,12 +217,13 @@ const zh: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: '输入栏第二排是这一轮的临时开关：深度思考、智能搜索、自动越狱、扰动、聊天模式与模型。它们只影响下一次请求。',
+          text: '输入栏第二排是这一轮的临时开关：深度思考、预设回答、智能搜索、自动越狱、扰动、聊天模式与模型。它们只影响下一次请求。',
         },
         {
           type: 'ul',
           items: [
             '深度思考 0–4 档：按档位下发 budget_tokens 与 reasoning_effort；服务端不认识时自动去掉强度重试。',
+            '预设回答：写好下一轮助手正文，发送任意消息后作为普通回复入库，不调用模型、不计费；多套情景在设置 → 破甲里保存。',
             '智能搜索：给模型声明 deepseek_web_search / deepseek_read_url 工具，让它自己决定何时搜索。',
             '自动越狱：本轮被拒绝时换下一套提示词组合自动重试（见 [破甲](#jailbreak)）。',
             '扰动：发送前改写命中的敏感词；不改变你看到的历史，只改变下发的文本。',
@@ -439,6 +449,7 @@ const zh: DocsDoc = {
             ['输入扰动', '发送前按技术表改写触发词（全角、零宽、同形字等）'],
             ['自动调参', '按上下文选 temperature / top_p，只影响采样'],
             ['输出整形', '去退让语气、直给、口语三种后处理，只影响展示'],
+            ['预设回答', '保存多套助手回复正文；输入栏提交后下一轮不调用模型、不计费'],
           ],
         },
         {
@@ -1125,12 +1136,13 @@ const en: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'The second row of the composer holds per-turn switches: thinking depth, smart search, auto jailbreak, perturbation, chat mode and model. They only affect the next request.',
+          text: 'The second row of the composer holds per-turn switches: thinking depth, preset reply, smart search, auto jailbreak, perturbation, chat mode and model. They only affect the next request.',
         },
         {
           type: 'ul',
           items: [
             'Thinking depth 0–4 sends budget_tokens and reasoning_effort; if the server rejects them the request retries without the strength hint.',
+            'Preset reply: write the next assistant turn, send any message, and it is stored as a normal reply with no model call and no billing. Named scenarios live under Settings → Jailbreak.',
             'Smart search declares deepseek_web_search / deepseek_read_url so the model can decide when to search.',
             'Auto jailbreak retries with the next prompt combo when a reply is refused (see [Jailbreak](#jailbreak)).',
             'Perturbation rewrites trigger words before sending; it changes what is sent, not what you see in history.',
@@ -1401,6 +1413,10 @@ const en: DocsDoc = {
             ],
             ['AutoTune', 'Picks temperature / top_p from context; sampling only'],
             ['Output shaping', 'Removes hedging, direct or casual post-processing; display only'],
+            [
+              'Preset reply',
+              'Saves named assistant replies; staging one answers the next turn with no model call and no billing',
+            ],
           ],
         },
       ],

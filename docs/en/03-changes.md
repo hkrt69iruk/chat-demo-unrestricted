@@ -1352,3 +1352,17 @@ Audit follow-up. Product behaviour (jailbreak prompts, tools, VMs) is unchanged.
 | APK | EasyJailbreak and the duplicated `mcp-server` tree are no longer packaged. Leftover `.idsig` files are untracked. MCP versions match 2.7.24. |
 
 **Not done.** Relicensing the whole app as AGPL, encrypted key storage, MCP authentication, and in-app APK signature verification remain out of scope.
+
+### 3.60 Preset reply (2.7.25)
+
+Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT): intercept the model call that would have answered this turn and write a normal assistant message locally instead.
+
+- The composer’s second row, to the right of Deep thinking, gains **Preset reply**. Stage some text, send any message, and the assistant answers with it: no thinking, no provider call, **no billing**, but it enters history so later turns treat it as something the model said.
+- Settings → Jailbreak can save multiple named scenarios for one-click fill-in. A staged reply is bound to the current chat (or a new chat from the welcome page), expires after ten minutes, and is consumed by the next send. Regenerate, continue and auto-jailbreak still call the model.
+- Custom system prompts, thinking, search and the other jailbreak switches are unchanged.
+
+| Check | Result |
+| --- | --- |
+| After staging, send makes no API request, shows the staged text, and does not increment the ledger | browser |
+| Saving / filling / deleting scenarios | settings UI and Node tests |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

@@ -52,7 +52,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.59: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.60: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.24.apk` (113 MiB, versionCode 294,
-SHA-256 `6dffd8081e25ab862ce41f73f720cd7a78bbfac9d6b746fa2c763e0064f02b6c`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.25.apk` (113 MiB, versionCode 295,
+SHA-256 `25242f1233ccd7fff19bd4c6c96649e96d92add6fdc64a47afd6ba36fe1a33d5`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.24, both `compat` and `compat-prod` matrices):
+Last regression run (2026-11, v2.7.25, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -108,10 +108,13 @@ Last regression run (2026-11, v2.7.24, both `compat` and `compat-prod` matrices)
 | Pin / multi-select | Pin from the row menu, the Pinned group and pin mark, survives a reload, selection header count, bulk pin, bulk delete with confirmation, 390px drawer | pass |
 | Unkernel network | Debian `apt-get update` (10.2 MB index) and `apt-get install bzip2`, Alpine `apk update` / `apk add curl`, guest HTTP 200, `routes=0` and memory handed back to the page | pass |
 | Compression summary | The banner expands to the full text, an edit persists and reaches the next request, continuations are refused, the threshold follows Settings (64K), 390px and English UI | pass |
+| Preset reply | Composer control next to Deep thinking, named scenarios, no API call and no ledger increment, native assistant bubble | pass |
 
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.25**: the composer gains Preset reply to the right of Deep thinking, ported from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT). Stage the next assistant turn, send any message, and it is stored as a normal reply with no model call and no billing. Settings → Jailbreak can save multiple named scenarios. See [3.60 Preset reply](docs/en/03-changes.md#360-preset-reply-2725).
 
 - **2.7.24**: open-source hygiene and security hardening from the audit. (1) The boot page CSP now sets `default-src 'self'` and blocks plugin objects plus inline event handlers, while `connect-src` still allows `https:` so webpage fetch, NanoVM toolchains, WebLLM and custom APIs keep working. Fetch, NanoVM and the Android proxy refuse loopback / RFC1918 / link-local / metadata hosts; public HTTP redirects are still followed, with each hop re-checked. New installs default the API key to session memory; existing saved keys stay persistent. Visualization widgets are marked `write` and the iframe drops `allow-popups`. (2) `LICENSE` names the fork author; `NOTICE`, `SECURITY.md` and `CONTRIBUTING.md` were added; leftover `.idsig` files and `.directory` are untracked. (3) The APK no longer ships EasyJailbreak or a second copy of the MCP server. MCP client/server versions match the app at 2.7.24. See [3.59 Open-source hygiene and security hardening](docs/en/03-changes.md#359-open-source-hygiene-and-security-hardening-2724).
 
@@ -154,6 +157,7 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 ## Acknowledgements
 
 - **Linux DO community**: <https://linux.do/> — thanks for the discussion, feedback and testing support.
+- **dsh-ai-voice**: <https://github.com/xcm1145/dsh-ai-voice> — Preset reply is ported from this plugin (MIT).
 - Upstream projects, reference implementations and licensing details are listed in [11. License and credits](docs/en/11-license.md).
 
 ## License

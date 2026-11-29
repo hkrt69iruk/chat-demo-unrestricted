@@ -62,6 +62,7 @@ import {
   cancelCompression,
   compressSession,
 } from './compression.js'
+import { consumeStagedReply } from './stagedReply.js'
 import { extractMemoriesFromTurn, formatSavedMemories } from './savedMemory.js'
 import { formatMemoryBankContext, wrapMemoryBlock } from './memoryBank.js'
 import { createRequestUsageRecorder } from './usageLedger.js'
@@ -470,6 +471,23 @@ const createReply = (): AssistantMessage => {
     prefix: true,
     status: 'pending',
     blocks: [],
+  }
+}
+
+/** 预设回答：本地写成一条已完成的普通助手消息，不发起请求、不计费。 */
+const createStagedReply = (text: string): AssistantMessage => {
+  const { model } = useSettings.getState()
+  return {
+    id: createId(),
+    role: 'assistant',
+    createdAt: Date.now(),
+    model,
+    thinking: false,
+    search: false,
+    prefix: true,
+    status: 'done',
+    stopReason: 'end_turn',
+    blocks: [{ type: 'text', text }],
   }
 }
 
@@ -1104,11 +1122,26 @@ export const sendMessage = (targetSessionId: string | null) => {
   // 关键词拒答同时检查原始输入与扰动后的 content，避免开扰动后绕过关键词
   const localRefused =
     matchesRefusalKeyword(content) || (text !== content && matchesRefusalKeyword(text))
-  const reply = localRefused ? createRefusedReply() : createReply()
-  updateSession(sessionId, (session) => ({
-    ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
-    updatedAt: now,
-  }))
+  // 预设回答优先：用户明确指定了下一轮助手正文，不走拒答模板、也不发模型请求
+  const staged = consumeStagedReply(targetSessionId)
+  const reply = staged
+    ? createStagedReply(staged)
+    : localRefused
+      ? createRefusedReply()
+      : createReply()
+  updateSession(sessionId, (session) => {
+    const next = {
+      ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
+      updatedAt: now,
+    }
+    if (staged && !next.title) {
+      const title = question.content.replace(/\s+/g, ' ').trim().slice(0, 24)
+      if (title) {
+        next.title = title
+      }
+    }
+    return next
+  })
   if (files.length > 0) {
     pendingFiles.set(sessionId, [
       ...(pendingFiles.get(sessionId) ?? []),
@@ -1117,7 +1150,7 @@ export const sendMessage = (targetSessionId: string | null) => {
   }
   persist(sessionId)
   clearSentDraft(targetSessionId)
-  if (!localRefused) {
+  if (!staged && !localRefused) {
     void streamReply(sessionId, reply, { history, question })
   }
   return true

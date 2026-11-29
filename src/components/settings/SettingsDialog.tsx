@@ -126,6 +126,7 @@ import { RolesSettings } from './RolesSettings.js'
 import { AccountSettings } from './AccountSettings.js'
 import { ProfileCard } from './ProfileCard.js'
 import { PromptPresetBar } from './PromptPresetBar.js'
+import { StagedReplySetting } from './StagedReplySetting.js'
 import {
   ensurePromptPresetsMigrated,
   updatePresetContent,
@@ -839,6 +840,10 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2725Title',
+      items: ['changelogV2725Composer', 'changelogV2725Scenarios', 'changelogV2725Credit'],
+    },
+    {
       title: 'changelogV2724Title',
       items: ['changelogV2724Security', 'changelogV2724License', 'changelogV2724Apk'],
     },
@@ -1327,6 +1332,11 @@ const ChangelogSetting = () => {
       note: 'creditDshGenuiNote',
       href: 'https://github.com/omdsh-dev/dsh-genui',
     },
+    {
+      label: 'creditDshAiVoiceLabel',
+      note: 'creditDshAiVoiceNote',
+      href: 'https://github.com/xcm1145/dsh-ai-voice',
+    },
   ]
   return (
     <div className={styles.about}>
@@ -1688,6 +1698,9 @@ const UnrestrictedSetting = () => {
           />
         }
       />
+
+      <div className={styles.groupTitle}>{t('settingsStagedReply')}</div>
+      <StagedReplySetting />
 
       <div className={styles.groupTitle}>{t('settingsJailbreakBypass')}</div>
       <SettingCell

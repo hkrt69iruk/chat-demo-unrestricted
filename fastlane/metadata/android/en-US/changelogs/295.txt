@@ -1,0 +1,1 @@
+Preset reply in the composer: the next assistant turn uses your text with no model call and no billing. Jailbreak settings can save multiple scenarios.

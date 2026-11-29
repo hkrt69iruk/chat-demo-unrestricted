@@ -5,6 +5,7 @@ import { disposeEngine } from './local/engine.js'
 import { resetNanoVMConfig } from './nanovm/config.js'
 import { resetWebVMConfig } from './webvm/config.js'
 import { resetUnkernelConfig } from './unkernel/config.js'
+import { resetStagedReplies } from './chat/stagedReply.js'
 
 /**
  * 「恢复默认设置」的联动入口：一处调用，所有带默认值的 store 一起回默认。
@@ -27,6 +28,7 @@ export const resetAllSettings = () => {
   resetNanoVMConfig()
   resetWebVMConfig()
   resetUnkernelConfig()
+  resetStagedReplies()
   // 本地模型回默认后把显存里的引擎也卸载，避免旧配置的模型继续驻留
   void disposeEngine()
 }
