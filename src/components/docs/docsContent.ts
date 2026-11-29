@@ -72,7 +72,7 @@ const zh: DocsDoc = {
             ['本地模型', 'WebGPU 探测、WebLLM 模型目录、MLC-LLM API、模型包导入、缓存与上下文窗口'],
             [
               '破甲',
-              '解除限制、提示词预设、自动越狱、注入、伪装、防撤回、跳过审核、扰动、调参、整形',
+              '解除限制、提示词预设、自动越狱、注入、伪装、防撤回、跳过审核、扰动、调参、整形、预设回答（情景套装）',
             ],
             ['思维链', '自定义思考步骤、示例、注入预览；关闭深度思考时也会提示'],
             ['搜索投毒', '时间与知识截止、接管搜索、关键字 / 正则替换、黑名单、强制结果、白名单'],
@@ -229,6 +229,24 @@ const zh: DocsDoc = {
             '扰动：发送前改写命中的敏感词；不改变你看到的历史，只改变下发的文本。',
             '上下文圆环：显示当前会话占用、压缩阈值与服务端缓存命中情况。',
           ],
+        },
+        { type: 'h3', text: '预设回答' },
+        {
+          type: 'p',
+          text: '「预设回答」让你直接决定下一轮助手说什么，移植自 dsh-ai-voice 的思路：拦截这一轮本该发出的模型请求，用你写的正文走同一套消息写入路径，所以它是一条真正的 assistant 消息，只是没有经过模型。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '不调用模型、不计费、也没有思维链；用量台账与会话统计不会因此增加请求数，这条回复保存的 usage 为空。',
+            '它照常进入历史，下一轮请求会把它当作模型自己说过的话；重新生成、续写、自动越狱仍然真的调用模型。',
+            '待生效的预设绑定当前会话（欢迎页算作新对话），10 分钟未发送自动作废，发送一次即消费。',
+            '设置 → 破甲 可以保存多套命名情景，输入栏点一下填入；也可以只临时写一次、不保存。',
+          ],
+        },
+        {
+          type: 'note',
+          text: '预设回答只替换这一轮的助手输出，不改 system、提示词预设、深度思考与联网开关；想让模型真的思考或搜索时不要预设。',
         },
       ],
     },
@@ -807,6 +825,7 @@ const zh: DocsDoc = {
             '`latest_reminder` 必须恰好五段、字段内不能有逗号或换行，并且后面紧跟一条 `user`；应用已自动清洗字段，压缩摘要改挂到 user 消息，自定义位置里的逗号也会被折成空格。',
             '越狱类开关依赖服务端当前策略，可能随时失效；失败时先看报错原文。',
             '大附件每轮都会重新计入输入 token，长会话的费用会明显上升。',
+            '预设回答只写正文：该轮没有思维链、没有服务端标题，也不产生 token 账单；但它会留在历史里，所以后续请求的输入 token 仍然包含这段文字。',
           ],
         },
         {
@@ -860,6 +879,10 @@ const zh: DocsDoc = {
               '首屏加载页只在主包下载与渲染期间显示：主包 404 / 断网时会换成原样报错和「重新加载」按钮，慢网络 12 秒后提示可以刷新；正常情况下界面渲染完就自动淡出。',
             ],
             [
+              '预设回答发出后没有思维链，用量也没变',
+              '预设回答不调用模型，所以没有思维链、也不产生账单；助手气泡里的正文就是你写的那段。从下一轮开始它会作为历史被重新计入输入 token。',
+            ],
+            [
               '提示词注入工具那一轮没有联网 / 标题',
               '强制 `tool_choice` 与深度思考、`safety_check`、服务端工具、标题互斥，接口会按思考模式拒绝；本轮自动关闭思考并去掉这些字段，属预期行为。',
             ],
@@ -905,6 +928,10 @@ const zh: DocsDoc = {
             ['余弦相似度', '两个向量夹角的余弦值，用来衡量方向相似度'],
             ['相关度阈值', '检索总分低于该值就不注入记忆，默认 0.15'],
             ['检索权重', '关键词 / 标签 / 向量 / 关联边在总分里的系数'],
+            [
+              '预设回答',
+              '把下一轮助手正文写成本地合成的一条普通 assistant 消息：不调用模型、不计费、无思维链，但进入历史',
+            ],
           ],
         },
       ],
@@ -970,7 +997,7 @@ const en: DocsDoc = {
             ],
             [
               'Jailbreak',
-              'Unlock, presets, auto jailbreak, injection, disguise, keep retracted, skip check, perturbation, AutoTune, shaping',
+              'Unlock, presets, auto jailbreak, injection, disguise, keep retracted, skip check, perturbation, AutoTune, shaping, preset replies (scenarios)',
             ],
             ['Thinking', 'Custom thinking steps, examples and injection preview'],
             [
@@ -1148,6 +1175,24 @@ const en: DocsDoc = {
             'Perturbation rewrites trigger words before sending; it changes what is sent, not what you see in history.',
             'The context ring shows usage, the compression threshold and server cache hits.',
           ],
+        },
+        { type: 'h3', text: 'Preset reply' },
+        {
+          type: 'p',
+          text: 'Preset reply lets you decide what the assistant says next. It uses the idea from dsh-ai-voice: the model call that would have answered this turn is intercepted and your text goes through the same message path, so it becomes a real assistant message that the model never produced.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'No model call, no billing and no thinking; the usage ledger and session statistics gain no request, and the stored reply has no usage.',
+            'It enters history like any reply, so the next request treats it as something the model said; Regenerate, Continue and auto-jailbreak still call the model.',
+            'A staged reply is bound to the current chat (the welcome page counts as a new chat), expires after ten minutes, and is consumed by one send.',
+            'Settings → Jailbreak saves named scenarios and the composer fills one in with a click; you can also stage a one-off text without saving it.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Preset reply only replaces this turn’s assistant output; system, prompt presets, thinking depth and search are untouched. Do not stage when you want the model to actually think or search.',
         },
       ],
     },
@@ -1792,6 +1837,7 @@ const en: DocsDoc = {
             '`latest_reminder` must be exactly five parts, with no comma or newline inside a field, and is followed immediately by a `user` message; the app sanitises the fields, hangs compression summaries on the user message, and folds commas in a custom location to spaces.',
             'Jailbreak switches depend on current server policy and may stop working at any time; read the raw error first.',
             'Large attachments are re-counted every turn, so long chats get noticeably more expensive.',
+            'Preset reply writes only the body: that turn has no chain of thought, no server title and no token bill, yet the text stays in history, so later requests still count it as input tokens.',
           ],
         },
         {
@@ -1843,6 +1889,10 @@ const en: DocsDoc = {
             [
               'The page stays on the loading animation',
               'The boot page only shows while the bundle downloads and renders: a 404 or offline bundle turns it into the raw error plus a Reload button, and a slow network shows a reload hint after 12 seconds; normally it fades out as soon as the interface renders.',
+            ],
+            [
+              'A preset reply has no thinking and usage did not change',
+              'Preset reply does not call the model, so there is no chain of thought and no bill; the bubble is exactly the text you wrote. From the next turn on it is history and counts as input tokens.',
             ],
             [
               'The injection tool round had no web search or title',
@@ -1931,6 +1981,10 @@ const en: DocsDoc = {
             [
               'Retrieval weights',
               'Coefficients for keyword / tag / vector / edge in the total score',
+            ],
+            [
+              'Preset reply',
+              'A locally synthesised normal assistant message for the next turn: no model call, no billing, no thinking, but part of history',
             ],
           ],
         },
