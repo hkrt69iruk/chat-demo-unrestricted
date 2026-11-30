@@ -1413,3 +1413,22 @@ Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT
 | Browser: desktop wheel no longer opens Unkernel, touch pull still works | pass |
 | Browser: new blocks render (steps, donut, accordion, mermaid) | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.63 Conversation search and sider responsiveness (2.7.28)
+
+**Conversation search (ported from [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo)).** The sidebar top and the collapsed button group both gain a magnifier entry, and `Ctrl/⌘+K` opens it anywhere. The panel runs full-text search over every chat’s questions, replies and thinking in local IndexedDB, sorted by session update time; each row shows the title, a relative time (HH:mm today / yesterday / M月D日), a snippet around the keyword and a branch badge (`2/3`), and clicking jumps to that chat. An empty keyword never scans, a failed search offers a retry, and a query still running after ten seconds shows a slow-search hint. Everything stays on this device.
+
+**The sider now matches the official breakpoints.** There used to be a single 768px breakpoint; now:
+
+| Width | Form |
+| --- | --- |
+| < 768px | Mobile drawer (MobileSider) |
+| 768 – 1023px | Fixed sidebar area, forced into the collapsed capsule (CollapsedSider) |
+| ≥ 1024px | Follows the saved expand / collapse setting |
+
+| Check | Result |
+| --- | --- |
+| Node: hits in user text, assistant text and thinking, snippets, branch badges, time ordering, empty keyword | 4 pass |
+| Browser: search entry, hit list, click-to-jump, Esc to close, Ctrl/⌘+K to open | pass |
+| Browser: 900px shows the capsule, 1100px follows the setting, 412px drawer | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

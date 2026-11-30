@@ -1,6 +1,6 @@
 [project]
 name = "easyjailbreak-mcp"
-version = "2.7.27"
+version = "2.7.28"
 description = "MCP server exposing EasyJailbreak attackers to the chat-demo-unrestricted lab"
 requires-python = ">=3.10"
 dependencies = [

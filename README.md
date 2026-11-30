@@ -52,7 +52,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.62: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.63: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.27.apk` (113 MiB, versionCode 297,
-SHA-256 `afd033c90551b2dfcd604bd2d60fce7f73f0b284d2615a870e25f1cd4976bc52`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk` (113 MiB, versionCode 298,
+SHA-256 `3c8e7f27792e83ff78b808fa452c4cb2024271fba274786d6f0d1a55bd7686fd`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.27, both `compat` and `compat-prod` matrices):
+Last regression run (2026-11, v2.7.28, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -111,10 +111,13 @@ Last regression run (2026-11, v2.7.27, both `compat` and `compat-prod` matrices)
 | Preset reply | Composer control next to Deep thinking, named scenarios, no API call and no ledger increment, native assistant bubble | pass |
 | Storage / SEO / icon | Fresh installs persist the key, session choice still applies; `dist/index.html` carries og / twitter / JSON-LD and `brand_2.jpg`; the two composer icons differ | pass |
 | Wheel / GenUI | Desktop wheel no longer opens Unkernel, touch pull still works; new steps, timeline, quote, chips, link, image, mermaid, blocks, hero, rating, accordion and donut, with dsh-genui field aliases | pass |
+| Search / sider breakpoints | Local full-text search with snippets, branch badges and jump-to-chat, Ctrl/⌘+K; the sidebar form matches the official site at the 768 / 1024 breakpoints | pass |
 
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.28**: (1) ports **conversation search** from [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo): a search entry in the sidebar and the collapsed sidebar, `Ctrl/⌘+K` opens it, local IndexedDB full-text search returns the title, time, snippet and branch badge, and clicking jumps to that chat. (2) the **sider responsive behaviour now matches the official site**: under 768px a mobile drawer; 768–1024px a fixed sidebar forced into the collapsed capsule; 1024px and up follows the saved setting. See [3.63 Conversation search and sider responsiveness](docs/en/03-changes.md#363-conversation-search-and-sider-responsiveness-2728).
 
 - **2.7.27**: (1) fixes the desktop web accidentally opening Unkernel Linux while scrolling down — the desktop no longer listens to the wheel, the wheel gesture stays only in the Android shell, and pull-to-open remains on touch everywhere. (2) The GenUI tool follows dsh-genui further: new steps, timeline, quote, chips, link, image, mermaid, block diagram, hero, rating and accordion, a donut chart, and dsh-genui field aliases (content / pairs / headers / data and more); links and images accept only http(s) and block colours only `#hex` or `var(--…)`. See [3.62 Fixing accidental Unkernel entry and refining GenUI](docs/en/03-changes.md#362-fixing-accidental-unkernel-entry-and-refining-genui-2727).
 
@@ -163,6 +166,7 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 ## Acknowledgements
 
 - **Linux DO community**: <https://linux.do/> — thanks for the discussion, feedback and testing support.
+- **deepseek-chat-demo**: <https://github.com/hmjz100/deepseek-chat-demo> — reference for conversation search and the sider responsive breakpoints.
 - Upstream projects, reference implementations and licensing details are listed in [11. License and credits](docs/en/11-license.md).
 
 ## License

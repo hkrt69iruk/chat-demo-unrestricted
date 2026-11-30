@@ -305,6 +305,8 @@ export const zh = {
   creditGoDeepseekLabel: 'go-deepseek',
   creditGoDeepseekNote:
     '纯 Go 嵌入 DeepSeek Harness 的 SDK 与终端客户端；DSH go 由它构建（MIT，内嵌的 DeepSeek Harness 也是 MIT）。',
+  creditDeepseekChatDemoLabel: 'deepseek-chat-demo',
+  creditDeepseekChatDemoNote: '会话搜索（本地全文检索 + 命中片段）与侧栏响应式断点的参考实现。',
   creditDshGenuiLabel: 'dsh-genui',
   creditDshGenuiNote:
     '内联生成式界面的组件语法与项目图标来源；本作的「生成 GenUI 界面」工具移植自它（MIT）。',
@@ -722,6 +724,20 @@ export const zh = {
   stagedReplyNewScenario: '新建情景',
   stagedReplyNoScenarios: '还没有保存的情景',
   stagedReplyNamePlaceholder: '情景名称',
+  historySearchTriggerButton: '搜索对话',
+  historySearchListAriaLabel: '会话搜索结果',
+  historySearchFailed: '搜索失败，请检查后重试',
+  historySearchFailedRetryButton: '重新搜索',
+  historySearchNoResultTip: '没有找到匹配的对话',
+  historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
+  sessionSearchPlaceholder: '搜索对话内容',
+  sessionSearching: '正在搜索…',
+  changelogV2728Title: 'v2.7.28 · 2026-11',
+  changelogV2728Search:
+    '移植 deepseek-chat-demo 的会话搜索：侧栏与收起侧栏新增搜索入口，Ctrl/⌘+K 打开，在本机 IndexedDB 全文检索并显示命中片段与分支徽标，点击直接跳到该对话。',
+  changelogV2728Sider:
+    '侧栏响应式对齐官网：<768 移动端抽屉；768–1024 固定侧栏但强制收起为左上角胶囊；≥1024 才按用户设置展开 / 收起。',
+  changelogV2728Credit: '会话搜索与侧栏断点参考自 hmjz100/deepseek-chat-demo。',
   changelogV2727Title: 'v2.7.27 · 2026-11',
   changelogV2727Pull:
     '桌面网页不再用滚轮进入 Unkernel：正常往下滚会累积滚轮距离，容易误触发；滚轮判定只在安卓壳保留，触屏下拉所有端仍可用。',

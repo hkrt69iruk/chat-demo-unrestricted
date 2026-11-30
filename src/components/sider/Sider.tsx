@@ -8,6 +8,7 @@ import {
   IconGlobeLanguageOutline14,
   IconPanelLeftOutline16,
   IconPinOutline16,
+  IconSearchOutline16,
   IconSettingsOutline16,
   IconTerminalOutline16,
   IconThinkOutline16,
@@ -37,6 +38,9 @@ import { useWebVMConfig } from '../../services/webvm/config.js'
 import { useUnkernelConfig } from '../../services/unkernel/config.js'
 import { openUnkernel, useUnkernel } from '../../services/unkernel/session.js'
 import { closeMobileSider, useMobileSider } from './mobileSiderState.js'
+import { shortcutLabel } from '../../utils/platform.js'
+import { SessionSearch } from './SessionSearch.js'
+import { closeSessionSearch, openSessionSearch, useSessionSearch } from './sessionSearchState.js'
 import { SessionItem } from './SessionItem.js'
 import {
   exitSelecting,
@@ -105,8 +109,11 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
     }
   }, [])
 
+  const searchOpen = useSessionSearch((state) => state.open)
+
   return (
     <div className={clsx(styles.sider, mobile && styles.mobile)}>
+      {searchOpen ? <SessionSearch onClose={closeSessionSearch} /> : null}
       {selecting ? (
         <div className={clsx(styles.top, styles.selectTop)}>
           <div className={styles.selectTitle} data-selection-header>
@@ -138,13 +145,22 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
       ) : (
         <div className={styles.top}>
           <div className={styles.appName}>{t('appName')}</div>
-          <IconButton
-            size="m"
-            icon={<IconPanelLeftOutline16 />}
-            tooltip={t('collapseSiderbarButton')}
-            tooltipPlacement="bottom"
-            onClick={() => (mobile ? closeMobileSider() : setSiderCollapsed(true))}
-          />
+          <div className={styles.topActions}>
+            <IconButton
+              size="m"
+              icon={<IconSearchOutline16 />}
+              tooltip={`${t('historySearchTriggerButton')} ${shortcutLabel('K')}`}
+              tooltipPlacement="bottom"
+              onClick={openSessionSearch}
+            />
+            <IconButton
+              size="m"
+              icon={<IconPanelLeftOutline16 />}
+              tooltip={t('collapseSiderbarButton')}
+              tooltipPlacement="bottom"
+              onClick={() => (mobile ? closeMobileSider() : setSiderCollapsed(true))}
+            />
+          </div>
         </div>
       )}
       {selecting ? null : (
@@ -222,115 +238,115 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
           </button>
         </div>
       ) : (
-      <div className={styles.bottom}>
-        <button
-          type="button"
-          className={clsx(styles.settings, docsOpen && styles.settingsActive)}
-          onClick={() => {
-            if (docsOpen) {
+        <div className={styles.bottom}>
+          <button
+            type="button"
+            className={clsx(styles.settings, docsOpen && styles.settingsActive)}
+            onClick={() => {
+              if (docsOpen) {
+                closeDocs()
+              } else {
+                closeLab()
+                openDocs()
+              }
+              if (mobile) {
+                closeMobileSider()
+              }
+            }}
+          >
+            <span className={styles.settingsIcon}>
+              <IconBookOutline16 />
+            </span>
+            <span className={styles.settingsLabel}>{t('docsEntry')}</span>
+          </button>
+          {nanoVMEnabled ? (
+            <button
+              type="button"
+              className={clsx(
+                styles.settings,
+                nanoVMOpen && activeVm === 'nanovm' && styles.settingsActive
+              )}
+              onClick={() => {
+                toggleNanoVM()
+                if (mobile) {
+                  closeMobileSider()
+                }
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconTerminalOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('nanovm')}</span>
+            </button>
+          ) : null}
+          {webVMEnabled ? (
+            <button
+              type="button"
+              className={clsx(
+                styles.settings,
+                nanoVMOpen && activeVm === 'webvm' && styles.settingsActive
+              )}
+              onClick={() => {
+                toggleWebVM()
+                if (mobile) {
+                  closeMobileSider()
+                }
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconGlobeLanguageOutline14 />
+              </span>
+              <span className={styles.settingsLabel}>{t('webvm')}</span>
+            </button>
+          ) : null}
+          {unkernelEnabled ? (
+            <button
+              type="button"
+              className={clsx(styles.settings, unkernelOpen && styles.settingsActive)}
+              onClick={() => {
+                openUnkernel()
+                if (mobile) {
+                  closeMobileSider()
+                }
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconChipOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('unkernel')}</span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={clsx(styles.settings, labOpen && styles.settingsActive)}
+            onClick={() => {
+              if (labOpen) {
+                closeLab()
+                return
+              }
               closeDocs()
-            } else {
-              closeLab()
-              openDocs()
-            }
-            if (mobile) {
+              openLab()
+            }}
+          >
+            <span className={styles.settingsIcon}>
+              <IconThinkOutline16 />
+            </span>
+            <span className={styles.settingsLabel}>{t('labEntry')}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.settings}
+            onClick={() => {
               closeMobileSider()
-            }
-          }}
-        >
-          <span className={styles.settingsIcon}>
-            <IconBookOutline16 />
-          </span>
-          <span className={styles.settingsLabel}>{t('docsEntry')}</span>
-        </button>
-        {nanoVMEnabled ? (
-          <button
-            type="button"
-            className={clsx(
-              styles.settings,
-              nanoVMOpen && activeVm === 'nanovm' && styles.settingsActive
-            )}
-            onClick={() => {
-              toggleNanoVM()
-              if (mobile) {
-                closeMobileSider()
-              }
+              openSettings('general')
             }}
           >
             <span className={styles.settingsIcon}>
-              <IconTerminalOutline16 />
+              <IconSettingsOutline16 />
             </span>
-            <span className={styles.settingsLabel}>{t('nanovm')}</span>
+            <span className={styles.settingsLabel}>{t('settings')}</span>
           </button>
-        ) : null}
-        {webVMEnabled ? (
-          <button
-            type="button"
-            className={clsx(
-              styles.settings,
-              nanoVMOpen && activeVm === 'webvm' && styles.settingsActive
-            )}
-            onClick={() => {
-              toggleWebVM()
-              if (mobile) {
-                closeMobileSider()
-              }
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconGlobeLanguageOutline14 />
-            </span>
-            <span className={styles.settingsLabel}>{t('webvm')}</span>
-          </button>
-        ) : null}
-        {unkernelEnabled ? (
-          <button
-            type="button"
-            className={clsx(styles.settings, unkernelOpen && styles.settingsActive)}
-            onClick={() => {
-              openUnkernel()
-              if (mobile) {
-                closeMobileSider()
-              }
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconChipOutline16 />
-            </span>
-            <span className={styles.settingsLabel}>{t('unkernel')}</span>
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={clsx(styles.settings, labOpen && styles.settingsActive)}
-          onClick={() => {
-            if (labOpen) {
-              closeLab()
-              return
-            }
-            closeDocs()
-            openLab()
-          }}
-        >
-          <span className={styles.settingsIcon}>
-            <IconThinkOutline16 />
-          </span>
-          <span className={styles.settingsLabel}>{t('labEntry')}</span>
-        </button>
-        <button
-          type="button"
-          className={styles.settings}
-          onClick={() => {
-            closeMobileSider()
-            openSettings('general')
-          }}
-        >
-          <span className={styles.settingsIcon}>
-            <IconSettingsOutline16 />
-          </span>
-          <span className={styles.settingsLabel}>{t('settings')}</span>
-        </button>
-      </div>
+        </div>
       )}
       {bulkDeleteOpen ? (
         <Modal

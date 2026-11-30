@@ -41,6 +41,12 @@
   flex-shrink: 0;
 }
 
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .appName {
   min-width: 0;
   padding-left: 4px;

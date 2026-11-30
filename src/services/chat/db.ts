@@ -79,6 +79,14 @@ const getDB = () =>
 export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)
 
+/** 读取全部会话详情（消息树）；会话搜索在本机扫描时用，读到时统一做结构兜底 */
+export const loadAllSessions = async (): Promise<Session[]> => {
+  const rows = await (await getDB()).getAll('sessions')
+  return rows
+    .map((row) => normalizeStoredSession(row))
+    .filter((session): session is Session => session !== undefined)
+}
+
 export const loadSession = async (id: string): Promise<Session | undefined> =>
   normalizeStoredSession(await (await getDB()).get('sessions', id))
 

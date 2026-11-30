@@ -840,6 +840,10 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2728Title',
+      items: ['changelogV2728Search', 'changelogV2728Sider', 'changelogV2728Credit'],
+    },
+    {
       title: 'changelogV2727Title',
       items: ['changelogV2727Pull', 'changelogV2727Genui'],
     },
@@ -1334,6 +1338,11 @@ const ChangelogSetting = () => {
       label: 'creditGoDeepseekLabel',
       note: 'creditGoDeepseekNote',
       href: 'https://github.com/robomotionio/go-deepseek',
+    },
+    {
+      label: 'creditDeepseekChatDemoLabel',
+      note: 'creditDeepseekChatDemoNote',
+      href: 'https://github.com/hmjz100/deepseek-chat-demo',
     },
     {
       label: 'creditDshGenuiLabel',

@@ -42,7 +42,7 @@ export class McpClient {
       params: {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: 'chat-demo-unrestricted-lab', version: '2.7.27' },
+        clientInfo: { name: 'chat-demo-unrestricted-lab', version: '2.7.28' },
       },
     })
     const session = response.headers.get('mcp-session-id')

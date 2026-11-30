@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, useState } from 'react'
 
 /** 窄于 768px 按移动端布局 */
 const query = window.matchMedia('not all and (min-width: 768px)')
@@ -9,6 +9,23 @@ const subscribe = (onChange: () => void) => {
 }
 
 export const useIsMobile = () => useSyncExternalStore(subscribe, () => query.matches)
+
+/**
+ * 当前窗口宽度。侧栏响应式与官网对齐时需要 1024 断点：
+ * <768 移动端抽屉；768~1024 固定侧栏但强制收起；≥1024 才看用户设置。
+ */
+export const useViewportWidth = (): number => {
+  const [width, setWidth] = useState(() =>
+    typeof window === 'undefined' ? 1440 : window.innerWidth
+  )
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth)
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return width
+}
 
 const preventPageScroll = (event: TouchEvent) => {
   if (event.touches.length !== 1) {

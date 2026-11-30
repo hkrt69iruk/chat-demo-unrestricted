@@ -1,0 +1,2 @@
+Ports conversation search: entry in the sidebar and collapsed sidebar, Ctrl/⌘+K, local full-text search with snippets and branch badges.
+Sider responsiveness matches the official site: drawer below 768, forced capsule from 768–1024, saved setting from 1024.

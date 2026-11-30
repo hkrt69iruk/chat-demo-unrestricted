@@ -341,6 +341,9 @@ export const en = {
   creditGoDeepseekLabel: 'go-deepseek',
   creditGoDeepseekNote:
     'The pure-Go DeepSeek Harness SDK and terminal client; DSH go is built from it (MIT, the embedded DeepSeek Harness is MIT too).',
+  creditDeepseekChatDemoLabel: 'deepseek-chat-demo',
+  creditDeepseekChatDemoNote:
+    'Reference for conversation search (local full-text search with snippets) and the sider responsive breakpoints.',
   creditDshGenuiLabel: 'dsh-genui',
   creditDshGenuiNote:
     'Inline generative-UI component syntax and project icon; the GenUI tool here is ported from it (MIT).',
@@ -798,6 +801,21 @@ export const en = {
   stagedReplyNewScenario: 'New scenario',
   stagedReplyNoScenarios: 'No saved scenarios yet',
   stagedReplyNamePlaceholder: 'Scenario name',
+  historySearchTriggerButton: 'Search conversations',
+  historySearchListAriaLabel: 'Conversation search results',
+  historySearchFailed: 'Search failed, please retry',
+  historySearchFailedRetryButton: 'Search again',
+  historySearchNoResultTip: 'No matching conversations',
+  historySearchLoadMoreTimeout: 'This may take a while, please wait…',
+  sessionSearchPlaceholder: 'Search conversations',
+  sessionSearching: 'Searching…',
+  changelogV2728Title: 'v2.7.28 · 2026-11',
+  changelogV2728Search:
+    'Ports conversation search from deepseek-chat-demo: a search entry in the sidebar and the collapsed sidebar, Ctrl/⌘+K opens it, and local IndexedDB full-text search shows snippets and branch badges before jumping to the chat.',
+  changelogV2728Sider:
+    'The sider responsive behaviour now matches the official site: under 768px a mobile drawer; 768–1024px a fixed sidebar forced into the collapsed capsule; 1024px and up follows the saved setting.',
+  changelogV2728Credit:
+    'Conversation search and the sider breakpoints are credited to hmjz100/deepseek-chat-demo.',
   changelogV2727Title: 'v2.7.27 · 2026-11',
   changelogV2727Pull:
     'The desktop web no longer opens Unkernel from the mouse wheel: scrolling down accumulates wheel distance and fired by accident. The wheel gesture is now limited to the Android shell; pull-to-open stays available on touch everywhere.',

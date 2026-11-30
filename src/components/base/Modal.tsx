@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
 import { IconCloseOutline16 } from './icons.js'
@@ -17,6 +17,9 @@ export const Modal = ({
   closable = false,
   className,
   mainClassName,
+  /** 隐藏标题栏：用于搜索这类自带头部的面板 */
+  hideHeader = false,
+  contentStyle,
   onClose,
 }: {
   title: ReactNode
@@ -27,6 +30,9 @@ export const Modal = ({
   className?: string
   /** 内容区的 class */
   mainClassName?: string
+  hideHeader?: boolean
+  /** 面板本体的内联样式（尺寸 / 圆角等需要覆盖默认值的场景） */
+  contentStyle?: CSSProperties
   onClose: () => void
 }) => {
   const t = useTranslate()
@@ -55,24 +61,28 @@ export const Modal = ({
     >
       <div
         className={clsx(styles.content, className)}
+        style={contentStyle}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hideHeader ? undefined : titleId}
+        aria-label={hideHeader && typeof title === 'string' ? title : undefined}
       >
-        <div className={styles.header}>
-          <div id={titleId} className={styles.title}>
-            {title}
+        {hideHeader ? null : (
+          <div className={styles.header}>
+            <div id={titleId} className={styles.title}>
+              {title}
+            </div>
+            {closable ? (
+              <IconButton
+                className={styles.close}
+                tone="primary"
+                icon={<IconCloseOutline16 />}
+                aria-label={t('close')}
+                onClick={onClose}
+              />
+            ) : null}
           </div>
-          {closable ? (
-            <IconButton
-              className={styles.close}
-              tone="primary"
-              icon={<IconCloseOutline16 />}
-              aria-label={t('close')}
-              onClick={onClose}
-            />
-          ) : null}
-        </div>
+        )}
         {children ? <div className={clsx(styles.main, mainClassName)}>{children}</div> : null}
         {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>

@@ -3,6 +3,7 @@
 - Settings use browser localStorage, and so does the API key by default (“Save in this browser” under Settings → Data → API key storage). Choosing Session only removes the stored copy and keeps the current key in page memory until reload or exit. The Android shell disables app backup and device transfer.
 - Search-poison settings (time, replacement / filter rules, custom results) live only in localStorage; when enabled they are sent as system context to the API origin you configured.
 - Attachment-poison settings live only in localStorage; original attachments stay on this device, the processed copies are uploaded, and companion text attachments are sent as ordinary files.
+- Conversation search reads only local IndexedDB content and never calls an online service.
 - Conversations and original attachments: IndexedDB, isolated per browser profile and site origin; a long-chat compression summary is stored there as well and travels as context to the API origin you configured.
 - Chat, files and speech go to the API origin you configured (default `https://api.deepseek.com`): `/models` for key validation, `/anthropic/v1/messages` for chat, `/anthropic/v1/files` for attachments, and the ASR / TTS endpoints.
 - Browser tools / workspace: switches live in localStorage; workspace files default to `chat-demo:workspace` (binary stored as base64, roughly a third larger), and in OPFS mode live as raw bytes under the origin-private `chat-demo-workspace/` directory (inaccessible to other sites); tool results / artifacts go into IndexedDB with the reply.

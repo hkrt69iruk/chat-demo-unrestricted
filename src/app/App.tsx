@@ -2,7 +2,12 @@ import clsx from 'clsx'
 import { useEffect, useRef, type TouchEvent } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
-import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
+import {
+  useIsMobile,
+  useMobileViewport,
+  usePreventPageScroll,
+  useViewportWidth,
+} from './viewport.js'
 import {
   bindChatPersistence,
   initChat,
@@ -36,6 +41,8 @@ import {
   useMobileSider,
 } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
+import { openSessionSearch } from '../components/sider/sessionSearchState.js'
+import { isMac } from '../utils/platform.js'
 import { NanoVMHost } from '../components/nanovm/NanoVMHost.js'
 import { PullToUnkernel } from '../components/unkernel/PullToUnkernel.js'
 import { UnkernelPanel } from '../components/unkernel/UnkernelPanel.js'
@@ -47,9 +54,12 @@ import styles from './App.module.css'
 export const App = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
+  const width = useViewportWidth()
   const locale = useSettings((state) => state.locale)
-  // 移动端侧边栏以独立抽屉管理开合状态
-  const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
+  // 移动端侧边栏以独立抽屉管理开合状态；768~1024 与官网一致强制收起，
+  // ≥1024 才按用户设置展开 / 收起。
+  const savedSiderCollapsed = useSettings((state) => state.siderCollapsed)
+  const siderCollapsed = !isMobile && (width < 1024 || savedSiderCollapsed)
   const ready = useChatStore((state) => state.ready)
   const initError = useChatStore((state) => state.initError)
   const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))
@@ -205,6 +215,20 @@ export const App = () => {
   // 切换会话时停止朗读
   useEffect(stopReadAloud, [activeId])
   // 移动端选中会话、切换布局后收起抽屉
+  // 全局快捷键：Ctrl/⌘+K 打开会话搜索
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const matched = isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+      if (!matched || event.key.toLowerCase() !== 'k') {
+        return
+      }
+      event.preventDefault()
+      openSessionSearch()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   useEffect(closeMobileSider, [activeId, isMobile])
 
   useEffect(() => {

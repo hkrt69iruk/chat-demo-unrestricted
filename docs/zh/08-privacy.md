@@ -3,6 +3,7 @@
 - 各项设置使用浏览器 localStorage。API Key 默认「保存在此浏览器」（设置 → 数据管理 → API Key 存储）；只有显式改成「仅当前会话」才不持久保存，并删除本地副本，刷新或退出后需要重新输入。Android 壳已关闭应用备份和数据迁移。
 - 搜索投毒配置（时间、替换 / 过滤规则、自定义结果）只存 localStorage，启用后会作为 system 上下文发送给你配置的 API 地址；
 - 附件投毒配置只存 localStorage；原始附件在本机，上传的是处理后的副本，伴随文本附件会作为普通文件随消息发送；
+- 会话搜索只读本机 IndexedDB 的会话内容，不经过任何在线服务；
 - 会话与附件原件：IndexedDB，按浏览器用户配置与站点源隔离；长对话的压缩摘要同样只存在这里，并作为上下文随请求发给你配置的 API 地址；
 - 对话、附件与语音发往你配置的 API 地址（默认 `https://api.deepseek.com`）：`/models` 校验 Key、`/anthropic/v1/messages` 对话、`/anthropic/v1/files` 附件、ASR / TTS 语音接口；
 - 浏览器工具 / 工作区：开关在 localStorage；工作区文件默认在 `chat-demo:workspace`，切到 OPFS 后改存到站点私有的 `chat-demo-workspace/` 目录（浏览器分配、其它站点无法访问）；工具结果与产物随回复写入 IndexedDB；
