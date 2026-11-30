@@ -2,13 +2,21 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useUnkernelConfig } from '../../services/unkernel/config.js'
 import { openUnkernel, useUnkernel } from '../../services/unkernel/session.js'
+import { isAndroidApp } from '../../services/update.js'
 import styles from './PullToUnkernel.module.css'
 
-/** 触发下拉进入的累计距离（桌面滚轮 / 手机拖动） */
+/**
+ * 触发下拉进入的累计距离。
+ *
+ * 滚轮只在安卓壳里启用：桌面网页的滚轮事件会在正常往下滚时累积，
+ * 很容易误触发；触屏拖动在所有端都保留。
+ */
 const WHEEL_THRESHOLD = 240
 const TOUCH_THRESHOLD = 96
 /** 滚轮累计在这么久的停顿后清零 */
 const WHEEL_RESET_MS = 900
+/** 只有安卓 WebView 壳保留滚轮触发；桌面网页只保留触屏 */
+const WHEEL_ENABLED = isAndroidApp()
 
 const isEditableTarget = (target: EventTarget | null): boolean => {
   const el = target instanceof Element ? target : null
@@ -25,8 +33,9 @@ const scrollableTarget = (target: EventTarget | null): HTMLElement | null => {
 /**
  * 从聊天主页面下拉进入 Unkernel Linux。
  *
- * 桌面端在顶部继续向上滚（下拉过冲），手机端用纵向拖动；只在聊天滚动区位于顶部、
- * 没有打开对话框 / 文本选中时触发，避免和正常滚动、输入框冲突。
+ * 触屏纵向拖动在所有端可用；滚轮只在安卓 WebView 壳里启用（桌面网页正常
+ * 下滚会累积滚轮距离，容易误触发）。只在聊天滚动区位于顶部、没有打开
+ * 对话框 / 文本选中时触发，避免和正常滚动、输入框冲突。
  */
 export const PullToUnkernel = () => {
   const t = useTranslate()
@@ -66,7 +75,7 @@ export const PullToUnkernel = () => {
       isEditableTarget(target) || (window.getSelection()?.toString().length ?? 0) > 0
 
     const onWheel = (event: WheelEvent) => {
-      if (event.deltaY >= 0 || blocked(event.target)) {
+      if (!WHEEL_ENABLED || event.deltaY >= 0 || blocked(event.target)) {
         return
       }
       const scroll = scrollableTarget(event.target)
@@ -151,7 +160,9 @@ export const PullToUnkernel = () => {
       }
     }
 
-    window.addEventListener('wheel', onWheel, { passive: true })
+    if (WHEEL_ENABLED) {
+      window.addEventListener('wheel', onWheel, { passive: true })
+    }
     window.addEventListener('touchstart', onTouchStart, { passive: true })
     window.addEventListener('touchmove', onTouchMove, { passive: false })
     window.addEventListener('touchend', onTouchEnd, { passive: true })
@@ -162,7 +173,9 @@ export const PullToUnkernel = () => {
         clearTimeout(current.hideTimer)
         current.hideTimer = 0
       }
-      window.removeEventListener('wheel', onWheel)
+      if (WHEEL_ENABLED) {
+        window.removeEventListener('wheel', onWheel)
+      }
       window.removeEventListener('touchstart', onTouchStart)
       window.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('touchend', onTouchEnd)

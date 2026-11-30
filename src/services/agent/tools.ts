@@ -832,20 +832,34 @@ const genuiTool: AgentTool = {
   id: 'show_genui',
   label: '生成 GenUI 界面',
   labelEn: 'GenUI',
-  summary: '用 JSON 声明界面：指标卡、表格、图表、进度与提示块。',
-  summaryEn: 'Declare an interface in JSON: stats, tables, charts, progress and callouts.',
+  summary:
+    '用 JSON 声明界面：指标、表格、图表（含环形图）、步骤、时间线、折叠、引用、链接与图片等。',
+  summaryEn:
+    'Declare an interface in JSON: stats, tables, charts, steps, timeline, accordion and more.',
   description:
-    '用一段 JSON 在对话里渲染原生界面（参考 dsh-genui 的声明式组件树）。\n' +
-    '输入 spec 是 JSON 字符串，结构为 {"title":"可选标题","blocks":[...]}，支持的块：\n' +
-    '- text/heading：{type:"text",text:"…"}；divider：分割线\n' +
+    '用一段 JSON 在对话里渲染原生界面（参考 dsh-genui 的声明式组件树，并兼容它的常见字段名）。\n' +
+    '输入 spec 是 JSON 字符串，结构为 {"title":"可选标题","blocks":[…]}，支持的块：\n' +
+    '- text/heading/quote：{type:"text",text:"…"}；divider：{type:"divider",label:"可选"}\n' +
     '- stat：{type:"stat",label:"收入",value:"¥128,430",delta:"+12.4%",hint:"可选"}\n' +
-    '- progress：{type:"progress",label:"完成度",value:0.72}（0–1）\n' +
-    '- table：{type:"table",columns:["列1","列2"],rows:[["a","1"],["b","2"]],caption:"可选"}（表头可点击排序）\n' +
-    '- chart：{type:"chart",kind:"line"|"bar",labels:["周一","周二"],series:[{name:"订单",data:[3,5]}],caption:"可选"}\n' +
-    '- list：{type:"list",items:["…"]}；keyValue：{type:"keyValue",items:[{key:"系统",value:"Linux"}]}\n' +
-    '- callout：{type:"callout",tone:"info"|"success"|"warn"|"error",title:"可选",text:"…"}\n' +
+    '- hero：{type:"hero",title:"标题",subtitle:"可选",value:"¥128,430",delta:"可选",label:"可选",tone:"可选"}\n' +
+    '- progress：{type:"progress",label:"完成度",value:0.72}（0–1）；rating：{type:"rating",label:"可选",value:4,max:5}\n' +
+    '- table：{type:"table",columns:["列1","列2"],rows:[["a","1"]],caption:"可选"}（也接受 headers/data；表头可点击排序）\n' +
+    '- chart：{type:"chart",kind:"line"|"bar"|"donut",labels:[…],series:[{name:"订单",data:[3,5]}],caption:"可选"}\n' +
+    '  （kind 也接受 "bars"；单系列可只给顶层 data；donut 可省 labels）\n' +
+    '- list：{type:"list",items:["…"]}；chips：{type:"chips",items:[{label:"标签",tone:"可选"}]}\n' +
+    '- keyValue：{type:"keyValue",items:[{key:"系统",value:"Linux"}]}（也接受 pairs/rows/entries）\n' +
+    '- callout：{type:"callout",tone:"info"|"success"|"warn"|"error",title:"可选",text:"…"}（也接受 content）\n' +
+    '- steps：{type:"steps",steps:[{title:"…",desc:"可选",state:"done"|"active"|"pending"}],current:1}\n' +
+    '- timeline：{type:"timeline",items:[{title:"…",desc:"可选",time:"可选"}]}\n' +
+    '- blocks：{type:"blocks",rows:[{label:"可选",cells:[{text:"A",color:"#4D6BFE"}]}],columns:3,title:"可选",caption:"可选"}\n' +
+    '- accordion：{type:"accordion",items:[{title:"标题",blocks:[…]}]}\n' +
+    '- link：{type:"link",label:"文字",href:"https://…"}（只接受 http(s)）\n' +
+    '- image：{type:"image",src:"https://…",alt:"可选",caption:"可选"}（只接受 http(s)）\n' +
+    '- mermaid：{type:"mermaid",code:"flowchart LR\\n A-->B"}（strict + 净化）\n' +
+    '- code：{type:"code",text:"…",lang:"可选"}（也接受 code 字段）\n' +
     '- card：{type:"card",title:"可选",blocks:[…]}；grid：{type:"grid",columns:2,items:[…]}（最多嵌套 3 层）\n' +
-    '适合：数据摘要、对比、进度、迷你仪表盘。纯文本能说清时不要调用；不要用它替代普通回答。',
+    '字段别名：text 接受 content，badge 接受 label，table 接受 headers/data，keyValue 接受 pairs。\n' +
+    '适合：数据摘要、对比、进度、流程、迷你仪表盘。纯文本能说清时不要调用；不要用它替代普通回答。',
   inputSchema: objectSchema(
     {
       title: { type: 'string', description: '界面标题，显示在卡片顶部' },

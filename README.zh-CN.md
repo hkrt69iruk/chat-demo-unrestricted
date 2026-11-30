@@ -52,7 +52,7 @@ README 已经拆成 `docs/zh/` 下的分册，首页只保留简介与入口；�
 | --------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1. 这是什么           | 项目定位、原版功能与本仓库新增的能力清单                | [01-what-is-this.md](docs/zh/01-what-is-this.md)       |
 | 2. 原版做了哪些限制   | 请求侧与界面侧被写死的地方                              | [02-original-limits.md](docs/zh/02-original-limits.md) |
-| 3. 本仓库做了哪些改动 | 3.1–3.61：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
+| 3. 本仓库做了哪些改动 | 3.1–3.62：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
 | 4. 行为对照表         | 原版 / 默认 / 越狱模式逐项对比                          | [04-behaviour.md](docs/zh/04-behaviour.md)             |
 | 5. 设置项速查         | 每一项的默认值与 localStorage 键名                      | [05-settings.md](docs/zh/05-settings.md)               |
 | 6. 请求体实际内容     | 实际发出去的 JSON 长什么样                              | [06-request.md](docs/zh/06-request.md)                 |
@@ -73,12 +73,12 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.26.apk`（113 MiB，versionCode 296，SHA-256 `77c6dd8cea174b7ab4104286c58c08117e5cfc7d1f799aa118dc0bd791439b03`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.27.apk`（113 MiB，versionCode 297，SHA-256 `afd033c90551b2dfcd604bd2d60fce7f73f0b284d2615a870e25f1cd4976bc52`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-11，v2.7.26，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-11，v2.7.27，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -104,11 +104,14 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 | 压缩摘要面板    | 提示条展开全文、就地编辑写回并进入下一轮请求、续写被拒绝并提示、阈值随设置显示 64K、390px 与英文界面 | 通过  |
 | 预设回答        | 深度思考右侧入口、情景套装、发送后无 API 请求且账本不变、普通助手气泡进入历史 | 通过  |
 | 默认存储 / SEO / 图标 | 新装默认持久保存 Key、显式 session 仍生效；`dist/index.html` 含 og / twitter / JSON-LD 与 `brand_2.jpg`；输入栏两枚图标不同 | 通过  |
+| 滚轮 / GenUI    | 桌面网页滚轮不再打开 Unkernel、触屏下拉仍可用；新增步骤 / 时间线 / 引用 / 标签 / 链接 / 图片 / mermaid / 色块 / 主视觉 / 评分 / 折叠与环形图，兼容 dsh-genui 字段别名 | 通过  |
 | Upstream 0.1.4  | 归档附件随会话导入、按对话计进度、旧浏览器 AbortSignal / toSorted / 100dvh 兼容 | 通过（真机导入 3000 会话、带图归档、旧内核构建验证） |
 
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.27**：① 修复桌面网页往下滚会误进 Unkernel Linux——桌面端不再监听滚轮，滚轮判定只保留在安卓壳，触屏下拉所有端仍可用。② GenUI 工具按 dsh-genui 继续细化：新增步骤、时间线、引用、标签、链接、图片、mermaid、色块图、主视觉、评分与折叠面板，图表支持环形图，并兼容 dsh-genui 的字段别名（content / pairs / headers / data 等）；链接与图片只接受 http(s)，色块只接受 `#hex` 或 `var(--…)`。详见 [3.62 修复滚轮误进 Unkernel，细化 GenUI](docs/zh/03-changes.md#362-修复滚轮误进-unkernel细化-genui2727)。
 
 - **2.7.26**：三处打磨。① 设置 → 数据管理的 API Key 保存方式默认改为「保存在此浏览器」，只有显式选「仅当前会话」才不持久保存。② 入口页补齐 SEO：`description` / `keywords` / Open Graph / Twitter Card 与 JSON-LD，配图用 `brand_2.jpg`。③ 输入栏「预设回答」的图标换成机器人头像，不再与「扰动」的铅笔重复。详见 [3.61 默认保存 API Key、SEO 与预设回答图标](docs/zh/03-changes.md#361-默认保存-api-keyseo-与预设回答图标2726)。
 

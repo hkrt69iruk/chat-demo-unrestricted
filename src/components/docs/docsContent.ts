@@ -684,7 +684,11 @@ const zh: DocsDoc = {
             ['create_file', '生成文件并下载 / 存入工作区', '写入 · 需确认'],
             ['open_url', '在浏览器打开链接', '写入'],
             ['show_widget', '生成可视化卡片（沙箱 iframe）', '只读'],
-            ['show_genui', '用 JSON 声明原生界面：指标卡、表格、图表、进度、提示块', '只读'],
+            [
+              'show_genui',
+              '用 JSON 声明原生界面：指标、表格、图表（含环形图）、步骤、时间线、折叠、引用、链接、图片与 mermaid；兼容 dsh-genui 字段别名',
+              '只读',
+            ],
             [
               'custom_injection',
               '自定义注入工具：模型把回答正文写进你定义的参数，客户端再还原成正文',
@@ -1691,7 +1695,7 @@ const en: DocsDoc = {
             ['show_widget', 'Render an inline widget (sandboxed iframe)', 'read-only'],
             [
               'show_genui',
-              'Declare a native interface in JSON: stats, tables, charts, progress, callouts',
+              'Declare a native interface in JSON: stats, tables, charts (including donut), steps, timeline, accordion, quote, link, image and mermaid; accepts dsh-genui field aliases',
               'read-only',
             ],
             [

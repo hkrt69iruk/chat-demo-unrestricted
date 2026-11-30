@@ -105,6 +105,8 @@
 86. **Memory node filtering only affects the list**: the search box and tag buttons filter the settings list; they change neither the retrieval parameters, the number of injected nodes, nor the graph data, and the filter is not persisted (it clears when the settings group changes).
 87. **apt and plain HTTP go through Wisp, not the unkernel mirror**: the upstream page hands plain HTTP to `deb.debian.org`, `apt.ladybird.org` and `mirror.unkernel.dev` to its own CORS mirror at `https://mirror.unkernel.dev`, answered by the page’s `fetch()`. That mirror keeps an Origin allowlist — `https://unkernel.dev`, `http://localhost:*` and a few others — so this app, served from `127.0.0.1:3080`, a LAN address or the APK’s `http://127.0.0.1:18765`, only ever gets `403 Origin not allowed` (which is why Debian’s apt reported 403). The iframe therefore always carries `routes=0`: the guest’s plain HTTP takes the public Wisp proxies too. The cost is that apt indexes and `.deb` files cross a third-party proxy (its operator sees plain-HTTP content; TLS stays end to end) and are limited by its bandwidth; apps that rely on that mirror (Ubuntu’s tarball, for instance) fall back to their upstream and may stop at the installer for files only the mirror carries. For speed or privacy, set your own Wisp endpoint in Settings → Unkernel Linux, or point the guest’s apt sources at `https://deb.debian.org` (port 443 already goes through Wisp and never touches the mirror).
 
+88. **The desktop web cannot open Unkernel with the mouse wheel**: the wheel gesture is kept only in the Android shell; scrolling down on the desktop web does not open Unkernel, so use the sidebar entry or pull down on a touch screen.
+
 ---
 
 [← 返回 README](../../README.md) · [全部文档](README.md)

@@ -1381,3 +1381,35 @@ Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT
 | `dist/index.html` carries og / twitter / JSON-LD and brand_2.jpg | build check |
 | The two composer icons differ | browser |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.62 Fixing accidental Unkernel entry and refining GenUI (2.7.27)
+
+**Wheel misfire.** Scrolling down on the desktop web accumulated “pull distance” from wheel events and opened Unkernel Linux as soon as the chat reached the top, so ordinary reading could drag you into the VM. The desktop web no longer listens to the wheel at all; the wheel gesture is kept only inside the Android WebView shell, and pull-to-open still works on touch everywhere. The other guards (scroll area at the top, no selection, not inside an input or dialog) are unchanged.
+
+**GenUI, aligned with dsh-genui.**
+
+| New block | Shape |
+| --- | --- |
+| `steps` | `{steps:[{title,desc?,state?}],current?}`, state is done / active / pending |
+| `timeline` | `{items:[{title,desc?,time?}]}` |
+| `quote` | `{text,author?}` |
+| `chips` | `{items:[{label,tone?}]}` |
+| `link` | `{label,href}`, http(s) only |
+| `image` | `{src,alt?,caption?}`, http(s) only |
+| `mermaid` | `{code}`, rendered through strict mode and DOMPurify |
+| `blocks` | `{rows:[{label?,cells:[{text,color?}]}],columns?,title?,caption?}`; colours accept only `#hex` or `var(--…)` |
+| `hero` | `{title,subtitle?,value?,label?,delta?,tone?}` |
+| `rating` | `{label?,value,max?}` |
+| `accordion` | `{items:[{title,blocks:[…]}]}`, native disclosure |
+| `chart` | adds `kind:"donut"`; `bars` aliases `bar`; a single series may use top-level `data` |
+
+**Field aliases**: `text` accepts `content`, `badge` accepts `label`, `callout` accepts `content`, `code` accepts `code`, `keyValue` accepts `pairs/rows/entries`, `table` accepts `headers/data`, and `grid`/`card` accept `items` — so a model writing dsh-genui style field names no longer loses whole blocks.
+
+**Security is unchanged**: links and images allow only http(s), mermaid reuses the existing sanitiser, block colours go through a whitelist regex, and artifacts store whitelist fields only.
+
+| Check | Result |
+| --- | --- |
+| New blocks, aliases, unsafe URL/colour rejection, whitelist-only artifacts | 5 Node regressions pass |
+| Browser: desktop wheel no longer opens Unkernel, touch pull still works | pass |
+| Browser: new blocks render (steps, donut, accordion, mermaid) | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

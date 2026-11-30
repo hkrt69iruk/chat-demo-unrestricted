@@ -722,6 +722,11 @@ export const zh = {
   stagedReplyNewScenario: '新建情景',
   stagedReplyNoScenarios: '还没有保存的情景',
   stagedReplyNamePlaceholder: '情景名称',
+  changelogV2727Title: 'v2.7.27 · 2026-11',
+  changelogV2727Pull:
+    '桌面网页不再用滚轮进入 Unkernel：正常往下滚会累积滚轮距离，容易误触发；滚轮判定只在安卓壳保留，触屏下拉所有端仍可用。',
+  changelogV2727Genui:
+    'GenUI 工具按 dsh-genui 继续细化：新增步骤、时间线、引用、标签、链接、图片、mermaid、色块图、主视觉、评分与折叠面板，图表支持环形图，并兼容 dsh-genui 的字段别名（content / pairs / headers / data 等）。链接与图片只接受 http(s)，色块只接受 #hex 或 var(--…)。',
   changelogV2726Title: 'v2.7.26 · 2026-11',
   changelogV2726Storage:
     '设置 → 数据管理的 API Key 保存方式默认改为「保存在此浏览器」；只有显式选「仅当前会话」才不持久保存。',

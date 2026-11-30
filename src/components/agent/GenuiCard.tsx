@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import clsx from 'clsx'
 import { useTranslate } from '../../i18n/index.js'
 import { IconGenuiOutline16 } from '../base/icons.js'
+import { MermaidDiagram } from '../markdown/MermaidDiagram.js'
 import { parseGenuiSpec, type GenuiBlock, type GenuiTone } from '../../services/agent/genui.js'
 import styles from './GenuiCard.module.css'
 
@@ -157,6 +158,140 @@ const GenuiChart = ({ block }: { block: Extract<GenuiBlock, { type: 'chart' }> }
   )
 }
 
+const DONUT_COLORS = ['var(--dsw-alias-brand-primary)', '#68B9FF', '#F5A623', '#7ED321', '#C084FC']
+
+/** 环形图：单系列按数据切段，用 stroke-dasharray 定位每一段 */
+const GenuiDonut = ({ block }: { block: Extract<GenuiBlock, { type: 'chart' }> }) => {
+  const data = block.series[0]?.data ?? []
+  const total = data.reduce((sum, value) => sum + Math.max(0, value), 0) || 1
+  const radius = 15.5
+  const circumference = 2 * Math.PI * radius
+  let offset = 25
+  return (
+    <div className={styles.chart}>
+      {block.caption ? <div className={styles.caption}>{block.caption}</div> : null}
+      <div className={styles.donutWrap}>
+        <svg viewBox="0 0 42 42" role="img" aria-label={block.caption ?? 'donut'}>
+          <circle cx="21" cy="21" r={radius} fill="none" className={styles.donutTrack} />
+          {data.map((value, index) => {
+            const ratio = Math.max(0, value) / total
+            const dash = `${ratio * circumference} ${circumference}`
+            const currentOffset = offset
+            offset += ratio * 100
+            return (
+              <circle
+                key={index}
+                cx="21"
+                cy="21"
+                r={radius}
+                fill="none"
+                stroke={DONUT_COLORS[index % DONUT_COLORS.length]}
+                strokeWidth="3.5"
+                strokeDasharray={dash}
+                strokeDashoffset={currentOffset}
+              />
+            )
+          })}
+          <text
+            x="21"
+            y="21"
+            className={styles.donutValue}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            {Math.round(((data[0] ?? 0) / total) * 100)}%
+          </text>
+        </svg>
+        <div className={styles.legend}>
+          {data.map((value, index) => (
+            <span key={index} className={styles.legendItem}>
+              <span
+                className={styles.legendDot}
+                style={{ background: DONUT_COLORS[index % DONUT_COLORS.length] }}
+              />
+              {block.labels[index] ?? String(index + 1)}: {value}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** 步骤条：done / active / pending 三态，竖排带连接线 */
+const GenuiSteps = ({ block }: { block: Extract<GenuiBlock, { type: 'steps' }> }) => (
+  <ol className={styles.steps}>
+    {block.steps.map((step, index) => {
+      const state =
+        step.state ??
+        (block.current === undefined
+          ? 'pending'
+          : index < block.current
+            ? 'done'
+            : index === block.current
+              ? 'active'
+              : 'pending')
+      return (
+        <li key={index} className={styles.step} data-state={state}>
+          <span className={styles.stepDot} aria-hidden>
+            {state === 'done' ? '✓' : index + 1}
+          </span>
+          <div className={styles.stepBody}>
+            <div className={styles.stepTitle}>{step.title}</div>
+            {step.desc ? <div className={styles.stepDesc}>{step.desc}</div> : null}
+          </div>
+        </li>
+      )
+    })}
+  </ol>
+)
+
+const GenuiTimeline = ({ block }: { block: Extract<GenuiBlock, { type: 'timeline' }> }) => (
+  <ul className={styles.timeline}>
+    {block.items.map((item, index) => (
+      <li key={index} className={styles.timelineItem}>
+        <span className={styles.timelineDot} aria-hidden />
+        <div className={styles.timelineBody}>
+          <div className={styles.timelineHead}>
+            <span className={styles.timelineTitle}>{item.title}</span>
+            {item.time ? <span className={styles.timelineTime}>{item.time}</span> : null}
+          </div>
+          {item.desc ? <div className={styles.stepDesc}>{item.desc}</div> : null}
+        </div>
+      </li>
+    ))}
+  </ul>
+)
+
+/** 色块图（dsh-genui 的 blocks）：按行铺格子，行可带标签 */
+const GenuiBlocks = ({ block }: { block: Extract<GenuiBlock, { type: 'blocks' }> }) => (
+  <figure className={styles.blocks}>
+    {block.title ? <div className={styles.blocksTitle}>{block.title}</div> : null}
+    {block.rows.map((row, rowIndex) => (
+      <div key={rowIndex} className={styles.blocksRow}>
+        {row.label ? <div className={styles.blocksLabel}>{row.label}</div> : null}
+        <div
+          className={styles.blocksCells}
+          style={{
+            gridTemplateColumns: `repeat(${block.columns ?? row.cells.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {row.cells.map((cell, cellIndex) => (
+            <span
+              key={cellIndex}
+              className={styles.blocksCell}
+              style={cell.color ? { background: cell.color, color: '#fff' } : undefined}
+            >
+              {cell.text}
+            </span>
+          ))}
+        </div>
+      </div>
+    ))}
+    {block.caption ? <figcaption className={styles.caption}>{block.caption}</figcaption> : null}
+  </figure>
+)
+
 const renderBlock = (block: GenuiBlock, key: number): React.ReactNode => {
   switch (block.type) {
     case 'heading':
@@ -171,8 +306,6 @@ const renderBlock = (block: GenuiBlock, key: number): React.ReactNode => {
           {block.text}
         </p>
       )
-    case 'divider':
-      return <hr key={key} className={styles.divider} />
     case 'badge':
       return (
         <span key={key} className={clsx(styles.badge, toneClass(block.tone))}>
@@ -238,7 +371,102 @@ const renderBlock = (block: GenuiBlock, key: number): React.ReactNode => {
     case 'table':
       return <GenuiTable key={key} block={block} />
     case 'chart':
-      return <GenuiChart key={key} block={block} />
+      return block.kind === 'donut' ? (
+        <GenuiDonut key={key} block={block} />
+      ) : (
+        <GenuiChart key={key} block={block} />
+      )
+    case 'steps':
+      return <GenuiSteps key={key} block={block} />
+    case 'timeline':
+      return <GenuiTimeline key={key} block={block} />
+    case 'quote':
+      return (
+        <blockquote key={key} className={styles.quote}>
+          <div>{block.text}</div>
+          {block.author ? <cite className={styles.quoteAuthor}>{block.author}</cite> : null}
+        </blockquote>
+      )
+    case 'chips':
+      return (
+        <div key={key} className={styles.chips}>
+          {block.items.map((item, index) => (
+            <span key={index} className={clsx(styles.chip, toneClass(item.tone))}>
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )
+    case 'link':
+      return (
+        <a key={key} className={styles.link} href={block.href} target="_blank" rel="noreferrer">
+          {block.label}
+        </a>
+      )
+    case 'image':
+      return (
+        <figure key={key} className={styles.image}>
+          <img src={block.src} alt={block.alt ?? ''} loading="lazy" />
+          {block.caption ? (
+            <figcaption className={styles.caption}>{block.caption}</figcaption>
+          ) : null}
+        </figure>
+      )
+    case 'mermaid':
+      return <MermaidDiagram key={key} code={block.code} loading={false} />
+    case 'blocks':
+      return <GenuiBlocks key={key} block={block} />
+    case 'hero':
+      return (
+        <div key={key} className={clsx(styles.hero, toneClass(block.tone))}>
+          <div className={styles.heroTitle}>{block.title}</div>
+          {block.subtitle ? <div className={styles.heroSubtitle}>{block.subtitle}</div> : null}
+          {block.value ? (
+            <div className={styles.heroValue}>
+              {block.value}
+              {block.delta ? <span className={styles.statDelta}>{block.delta}</span> : null}
+            </div>
+          ) : null}
+          {block.label ? <div className={styles.heroLabel}>{block.label}</div> : null}
+        </div>
+      )
+    case 'rating':
+      return (
+        <div key={key} className={styles.rating}>
+          {block.label ? <span className={styles.ratingLabel}>{block.label}</span> : null}
+          <span className={styles.ratingStars} aria-label={`${block.value}/${block.max ?? 5}`}>
+            {Array.from({ length: block.max ?? 5 }).map((_, index) => (
+              <span key={index} data-on={index < Math.round(block.value) || undefined}>
+                ★
+              </span>
+            ))}
+          </span>
+          <span className={styles.ratingValue}>
+            {block.value}/{block.max}
+          </span>
+        </div>
+      )
+    case 'accordion':
+      return (
+        <div key={key} className={styles.accordion}>
+          {block.items.map((item, index) => (
+            <details key={index} className={styles.accordionItem}>
+              <summary className={styles.accordionSummary}>{item.title}</summary>
+              <div className={styles.accordionBody}>
+                {item.blocks.map((entry, entryIndex) => renderBlock(entry, entryIndex))}
+              </div>
+            </details>
+          ))}
+        </div>
+      )
+    case 'divider':
+      return block.label ? (
+        <div key={key} className={styles.dividerLabel}>
+          <span>{block.label}</span>
+        </div>
+      ) : (
+        <hr key={key} className={styles.divider} />
+      )
     case 'card':
       return (
         <section key={key} className={styles.card}>

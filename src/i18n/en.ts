@@ -798,6 +798,11 @@ export const en = {
   stagedReplyNewScenario: 'New scenario',
   stagedReplyNoScenarios: 'No saved scenarios yet',
   stagedReplyNamePlaceholder: 'Scenario name',
+  changelogV2727Title: 'v2.7.27 · 2026-11',
+  changelogV2727Pull:
+    'The desktop web no longer opens Unkernel from the mouse wheel: scrolling down accumulates wheel distance and fired by accident. The wheel gesture is now limited to the Android shell; pull-to-open stays available on touch everywhere.',
+  changelogV2727Genui:
+    'The GenUI tool follows dsh-genui further: new steps, timeline, quote, chips, link, image, mermaid, block diagram, hero, rating and accordion, plus a donut chart, and dsh-genui field aliases (content / pairs / headers / data and more). Links and images accept only http(s); block colours accept only #hex or var(--…).',
   changelogV2726Title: 'v2.7.26 · 2026-11',
   changelogV2726Storage:
     'Settings → Data now defaults the API key storage to "Save in this browser"; only choosing Session only avoids persistence.',

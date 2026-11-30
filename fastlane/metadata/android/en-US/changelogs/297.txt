@@ -1,0 +1,1 @@
+Desktop web no longer opens Unkernel from the wheel (Android keeps it); GenUI gains steps, timeline, quote, chips, link, image, mermaid, blocks, hero, rating, accordion and donut, plus dsh-genui field aliases.

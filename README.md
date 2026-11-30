@@ -52,7 +52,7 @@ The README is now split into chapters under `docs/en/`; this page keeps the intr
 | ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------ |
 | 1. What this is                 | Scope, original features and everything this fork adds               | [01-what-is-this.md](docs/en/01-what-is-this.md)       |
 | 2. Restrictions in the original | What was hard-coded on the request and UI side                       | [02-original-limits.md](docs/en/02-original-limits.md) |
-| 3. What this fork changes       | 3.1–3.61: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
+| 3. What this fork changes       | 3.1–3.62: every settings group, NanoVM Slim, WebVM, Unkernel, chat modes and each fix in detail | [03-changes.md](docs/en/03-changes.md)                 |
 | 4. Behaviour matrix             | Original / default / unrestricted mode, side by side                 | [04-behaviour.md](docs/en/04-behaviour.md)             |
 | 5. Settings reference           | Defaults and localStorage keys for every setting                     | [05-settings.md](docs/en/05-settings.md)               |
 | 6. What the request contains    | The JSON that actually goes out                                      | [06-request.md](docs/en/06-request.md)                 |
@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.26.apk` (113 MiB, versionCode 296,
-SHA-256 `77c6dd8cea174b7ab4104286c58c08117e5cfc7d1f799aa118dc0bd791439b03`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.27.apk` (113 MiB, versionCode 297,
+SHA-256 `afd033c90551b2dfcd604bd2d60fce7f73f0b284d2615a870e25f1cd4976bc52`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.26, both `compat` and `compat-prod` matrices):
+Last regression run (2026-11, v2.7.27, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -110,10 +110,13 @@ Last regression run (2026-11, v2.7.26, both `compat` and `compat-prod` matrices)
 | Compression summary | The banner expands to the full text, an edit persists and reaches the next request, continuations are refused, the threshold follows Settings (64K), 390px and English UI | pass |
 | Preset reply | Composer control next to Deep thinking, named scenarios, no API call and no ledger increment, native assistant bubble | pass |
 | Storage / SEO / icon | Fresh installs persist the key, session choice still applies; `dist/index.html` carries og / twitter / JSON-LD and `brand_2.jpg`; the two composer icons differ | pass |
+| Wheel / GenUI | Desktop wheel no longer opens Unkernel, touch pull still works; new steps, timeline, quote, chips, link, image, mermaid, blocks, hero, rating, accordion and donut, with dsh-genui field aliases | pass |
 
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.27**: (1) fixes the desktop web accidentally opening Unkernel Linux while scrolling down — the desktop no longer listens to the wheel, the wheel gesture stays only in the Android shell, and pull-to-open remains on touch everywhere. (2) The GenUI tool follows dsh-genui further: new steps, timeline, quote, chips, link, image, mermaid, block diagram, hero, rating and accordion, a donut chart, and dsh-genui field aliases (content / pairs / headers / data and more); links and images accept only http(s) and block colours only `#hex` or `var(--…)`. See [3.62 Fixing accidental Unkernel entry and refining GenUI](docs/en/03-changes.md#362-fixing-accidental-unkernel-entry-and-refining-genui-2727).
 
 - **2.7.26**: three polish items. (1) Settings → Data now defaults the API key storage to “Save in this browser”; only choosing “Session only” avoids persistence. (2) The entry page gains SEO metadata — `description` / `keywords` / Open Graph / Twitter Card and JSON-LD — with `brand_2.jpg` as the image. (3) The composer’s Preset reply icon is now a robot head instead of the pencil shared with Perturbation. See [3.61 Default key storage, SEO and the preset-reply icon](docs/en/03-changes.md#361-default-key-storage-seo-and-the-preset-reply-icon-2726).
 

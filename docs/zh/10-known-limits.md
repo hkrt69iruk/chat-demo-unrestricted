@@ -103,6 +103,8 @@
 86. **记忆节点筛选只影响列表**：搜索框与标签按钮只过滤设置页里的节点列表，不改变检索参数、注入条数与关系图数据；筛选状态不持久化，切换设置分组后清空。
 87. **apt 与纯 HTTP 走 Wisp，不经 unkernel 的镜像**：上游页面默认把 `deb.debian.org`、`apt.ladybird.org`、`mirror.unkernel.dev` 的纯 HTTP 交给 `https://mirror.unkernel.dev` 的 CORS 镜像用页面 fetch 代答，而该镜像只接受 `https://unkernel.dev`、`http://localhost:*` 等白名单源。本应用跑在 `127.0.0.1:3080`、局域网地址或 APK 的 `http://127.0.0.1:18765` 上，拿到的只有 `403 Origin not allowed`（Debian 里 apt 因此报 403），所以 iframe 固定带 `routes=0`：guest 的纯 HTTP 也走公共 Wisp 代理。代价是 apt 的索引与 `.deb` 经过第三方代理（代理运营方能看到明文 HTTP 内容，TLS 仍是端到端），速度受代理带宽限制；依赖该镜像的应用（如 Ubuntu 的 tarball）会退到上游地址，镜像上独有的文件可能停在安装器。想要更快或更私密，可在 设置 → Unkernel Linux 填自己的 Wisp 代理，或把 guest 的 apt 源改成 `https://deb.debian.org`（443 端口本来就走 Wisp，与镜像无关）。
 
+88. **桌面网页不能用滚轮进入 Unkernel**：滚轮判定只在安卓壳保留；桌面网页正常往下滚不会打开 Unkernel，需要时在侧栏点入口或用手机触屏下拉。
+
 ---
 
 [← 返回 README](../../README.md) · [全部文档](README.md)

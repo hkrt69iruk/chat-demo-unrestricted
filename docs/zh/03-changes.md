@@ -1381,3 +1381,35 @@ if (toolUse) { ... } else {
 | `dist/index.html` 含 og / twitter / JSON-LD 与 brand_2.jpg | 构建校验 |
 | 输入栏两枚图标不同 | 浏览器 |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |
+
+### 3.62 修复滚轮误进 Unkernel，细化 GenUI（2.7.27）
+
+**滚轮误触发。** 桌面网页往下滚时，滚轮事件会持续累积「下拉距离」，滚到聊天顶部就自动打开 Unkernel Linux，正常阅读很容易被带进去。现在**桌面网页不再监听滚轮**；滚轮判定只在安卓 WebView 壳里保留，触屏下拉在所有端仍然可用。触发条件（滚动区在顶部、无选中文本、不在输入框 / 对话框里）不变。
+
+**GenUI 细化（对齐 dsh-genui）。**
+
+| 新增块 | 结构 |
+| --- | --- |
+| `steps` | `{steps:[{title,desc?,state?}],current?}`，state 为 done / active / pending |
+| `timeline` | `{items:[{title,desc?,time?}]}` |
+| `quote` | `{text,author?}` |
+| `chips` | `{items:[{label,tone?}]}` |
+| `link` | `{label,href}`，只接受 http(s) |
+| `image` | `{src,alt?,caption?}`，只接受 http(s) |
+| `mermaid` | `{code}`，走 strict + DOMPurify |
+| `blocks` | `{rows:[{label?,cells:[{text,color?}]}],columns?,title?,caption?}`，色块只接受 `#hex` 或 `var(--…)` |
+| `hero` | `{title,subtitle?,value?,label?,delta?,tone?}` |
+| `rating` | `{label?,value,max?}` |
+| `accordion` | `{items:[{title,blocks:[…]}]}`，原生折叠 |
+| `chart` 扩展 | `kind` 增加 `donut`（环形图）；`bars` 作为 `bar` 别名；单系列可用顶层 `data` |
+
+**字段别名**：`text` 接受 `content`，`badge` 接受 `label`，`callout` 接受 `content`，`code` 接受 `code`，`keyValue` 接受 `pairs/rows/entries`，`table` 接受 `headers/data`，`grid`/`card` 接受 `items`。这样模型按 dsh-genui 的习惯写字段时不会整块被丢弃。
+
+**安全边界不变**：链接与图片只放行 http(s)；mermaid 复用既有净化；色块颜色走白名单正则；产物只保存白名单字段。
+
+| 检查 | 结果 |
+| --- | --- |
+| 新块解析 / 别名 / 非法 URL 与颜色被丢弃 / 产物只留白名单字段 | 5 项 Node 回归通过 |
+| 浏览器：桌面网页滚轮不再打开 Unkernel，触屏下拉仍可用 | 通过 |
+| 浏览器：新增块渲染（步骤、环形图、折叠、mermaid） | 通过 |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |
