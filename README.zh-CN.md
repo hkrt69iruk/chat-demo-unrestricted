@@ -152,7 +152,6 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 ## 鸣谢
 
 - **Linux DO 社区**：<https://linux.do/> —— 感谢社区提供的交流、反馈与测试支持。
-- **dsh-ai-voice**：<https://github.com/xcm1145/dsh-ai-voice> —— 「预设回答」移植自该插件（MIT）。
 - 上游项目、参考实现与许可信息见 [11. 许可与致谢](docs/zh/11-license.md)。
 
 ## 许可
