@@ -1426,6 +1426,8 @@ Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT
 | 768 – 1023px | Fixed sidebar area, forced into the collapsed capsule (CollapsedSider) |
 | ≥ 1024px | Follows the saved expand / collapse setting |
 
+**Wider sidebar.** The expanded sidebar grows from 261px to 300px so `deepseek unrestricted` is shown in full instead of being clipped to `unrestri…`.
+
 | Check | Result |
 | --- | --- |
 | Node: hits in user text, assistant text and thinking, snippets, branch badges, time ordering, empty keyword | 4 pass |

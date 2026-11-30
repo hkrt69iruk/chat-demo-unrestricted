@@ -810,6 +810,8 @@ export const en = {
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
   changelogV2728Title: 'v2.7.28 · 2026-11',
+  changelogV2728Width:
+    'The sidebar is widened to 300px so the app name deepseek unrestricted is no longer clipped to unrestri….',
   changelogV2728Search:
     'Ports conversation search from deepseek-chat-demo: a search entry in the sidebar and the collapsed sidebar, Ctrl/⌘+K opens it, and local IndexedDB full-text search shows snippets and branch badges before jumping to the chat.',
   changelogV2728Sider:

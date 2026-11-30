@@ -74,7 +74,7 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
 Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk` (113 MiB, versionCode 298,
-SHA-256 `3c8e7f27792e83ff78b808fa452c4cb2024271fba274786d6f0d1a55bd7686fd`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+SHA-256 `cee70c3ef5f13670235864bc158fd1125770f00a1a2594a25845f739d6f29e1f`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
@@ -117,7 +117,7 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 
 ## Recent versions
 
-- **2.7.28**: (1) ports **conversation search** from [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo): a search entry in the sidebar and the collapsed sidebar, `Ctrl/⌘+K` opens it, local IndexedDB full-text search returns the title, time, snippet and branch badge, and clicking jumps to that chat. (2) the **sider responsive behaviour now matches the official site**: under 768px a mobile drawer; 768–1024px a fixed sidebar forced into the collapsed capsule; 1024px and up follows the saved setting. See [3.63 Conversation search and sider responsiveness](docs/en/03-changes.md#363-conversation-search-and-sider-responsiveness-2728).
+- **2.7.28**: (1) ports **conversation search** from [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo): a search entry in the sidebar and the collapsed sidebar, `Ctrl/⌘+K` opens it, local IndexedDB full-text search returns the title, time, snippet and branch badge, and clicking jumps to that chat. (2) the **sider responsive behaviour now matches the official site**: under 768px a mobile drawer; 768–1024px a fixed sidebar forced into the collapsed capsule; 1024px and up follows the saved setting. (3) the sidebar is widened to 300px so the app name is no longer clipped. See [3.63 Conversation search and sider responsiveness](docs/en/03-changes.md#363-conversation-search-and-sider-responsiveness-2728).
 
 - **2.7.27**: (1) fixes the desktop web accidentally opening Unkernel Linux while scrolling down — the desktop no longer listens to the wheel, the wheel gesture stays only in the Android shell, and pull-to-open remains on touch everywhere. (2) The GenUI tool follows dsh-genui further: new steps, timeline, quote, chips, link, image, mermaid, block diagram, hero, rating and accordion, a donut chart, and dsh-genui field aliases (content / pairs / headers / data and more); links and images accept only http(s) and block colours only `#hex` or `var(--…)`. See [3.62 Fixing accidental Unkernel entry and refining GenUI](docs/en/03-changes.md#362-fixing-accidental-unkernel-entry-and-refining-genui-2727).
 

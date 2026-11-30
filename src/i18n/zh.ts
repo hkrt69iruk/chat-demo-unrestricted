@@ -733,6 +733,7 @@ export const zh = {
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
   changelogV2728Title: 'v2.7.28 · 2026-11',
+  changelogV2728Width: '侧边栏加宽到 300px：应用名 deepseek unrestricted 不再被截成 unrestri…。',
   changelogV2728Search:
     '移植 deepseek-chat-demo 的会话搜索：侧栏与收起侧栏新增搜索入口，Ctrl/⌘+K 打开，在本机 IndexedDB 全文检索并显示命中片段与分支徽标，点击直接跳到该对话。',
   changelogV2728Sider:
