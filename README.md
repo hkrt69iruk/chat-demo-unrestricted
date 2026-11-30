@@ -157,7 +157,6 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 ## Acknowledgements
 
 - **Linux DO community**: <https://linux.do/> — thanks for the discussion, feedback and testing support.
-- **dsh-ai-voice**: <https://github.com/xcm1145/dsh-ai-voice> — Preset reply is ported from this plugin (MIT).
 - Upstream projects, reference implementations and licensing details are listed in [11. License and credits](docs/en/11-license.md).
 
 ## License
