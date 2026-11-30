@@ -13,3 +13,5 @@
 - [11. License and credits](11-license.md)
 
 [← Back to README](../../README.md)
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

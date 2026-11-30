@@ -17,3 +17,5 @@ diverse, inclusive, and healthy community.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project team at <xiaohuangbo111@gmail.com>. All complaints will
 be reviewed and investigated promptly and fairly.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

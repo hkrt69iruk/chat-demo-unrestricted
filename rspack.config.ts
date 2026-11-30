@@ -88,6 +88,8 @@ export const createConfig = ({
     new rspack.CopyRspackPlugin({
       patterns: [
         { from: path.resolve(root, 'LICENSE'), to: 'LICENSE', toType: 'file' },
+        // SEO 分享图：入口页的 og:image / twitter:image / JSON-LD 都指向它
+        { from: path.resolve(root, 'public/brand_2.jpg'), to: 'brand_2.jpg', toType: 'file' },
         { from: path.resolve(root, 'NOTICE'), to: 'NOTICE', toType: 'file' },
         // WebVM 的跨源隔离 shim：必须放在站点根目录，注册后作用于整个应用
         { from: path.resolve(root, 'public/coi-sw.js'), to: 'coi-sw.js', toType: 'file' },

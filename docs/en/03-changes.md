@@ -1366,3 +1366,18 @@ Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT
 | After staging, send makes no API request, shows the staged text, and does not increment the ledger | browser |
 | Saving / filling / deleting scenarios | settings UI and Node tests |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.61 Default key storage, SEO and the preset-reply icon (2.7.26)
+
+| Area | Change |
+| --- | --- |
+| API key storage | Settings → Data now defaults to “Save in this browser”. New installs no longer default to session-only; only choosing “Session only” skips persistence (and clears the stored plaintext copy). |
+| SEO | The entry page gains `description`, `keywords`, `author`, `robots`, Open Graph (`og:title` / `og:description` / `og:image`), Twitter Card and JSON-LD (`WebApplication`). The image is the repository’s `brand_2.jpg` (1408×1408, copied to `public/brand_2.jpg` and shipped with the build). |
+| Icon | The composer’s Preset reply shared the pencil icon with Perturbation; it now uses a robot head (`IconRobotOutline16`), which also reads better as “speak as the assistant”. |
+
+| Check | Result |
+| --- | --- |
+| Fresh installs default to persistent; an explicit session choice still applies | Node regression + browser |
+| `dist/index.html` carries og / twitter / JSON-LD and brand_2.jpg | build check |
+| The two composer icons differ | browser |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

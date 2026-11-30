@@ -722,6 +722,12 @@ export const zh = {
   stagedReplyNewScenario: '新建情景',
   stagedReplyNoScenarios: '还没有保存的情景',
   stagedReplyNamePlaceholder: '情景名称',
+  changelogV2726Title: 'v2.7.26 · 2026-11',
+  changelogV2726Storage:
+    '设置 → 数据管理的 API Key 保存方式默认改为「保存在此浏览器」；只有显式选「仅当前会话」才不持久保存。',
+  changelogV2726Seo:
+    '入口页补上 description / keywords / Open Graph / Twitter Card 与 JSON-LD，配图使用 brand_2.jpg。',
+  changelogV2726Icon: '输入栏「预设回答」的图标换成机器人头像，不再与「扰动」的铅笔图标重复。',
   changelogV2725Title: 'v2.7.25 · 2026-11',
   changelogV2725Composer:
     '输入栏深度思考右侧新增「预设回答」：写好下一轮助手正文，发送任意消息后作为普通回复入库，不调用模型、不计费。',

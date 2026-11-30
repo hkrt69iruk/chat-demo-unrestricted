@@ -16,3 +16,5 @@ If you discover a security vulnerability or concern regarding API key leakage, s
 3. Include detailed steps to reproduce the issue and the environment/platform (Browser, Android APK, or MCP server).
 
 We appreciate responsible disclosure and aim to acknowledge and patch verified vulnerabilities promptly.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

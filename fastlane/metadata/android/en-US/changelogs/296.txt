@@ -1,0 +1,1 @@
+The API key defaults to saving in this browser; the entry page gains SEO metadata and a brand image; Preset reply gets a robot-head icon.

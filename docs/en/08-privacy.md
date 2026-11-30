@@ -1,6 +1,6 @@
 ## 8. Data, privacy, and network
 
-- Settings use browser localStorage. New installs keep the API key in session memory by default; a previously saved key stays persistent. Under Settings → Data → API key storage, Session only removes the stored copy and keeps the current key in page memory until reload or exit. The Android shell disables app backup and device transfer.
+- Settings use browser localStorage, and so does the API key by default (“Save in this browser” under Settings → Data → API key storage). Choosing Session only removes the stored copy and keeps the current key in page memory until reload or exit. The Android shell disables app backup and device transfer.
 - Search-poison settings (time, replacement / filter rules, custom results) live only in localStorage; when enabled they are sent as system context to the API origin you configured.
 - Attachment-poison settings live only in localStorage; original attachments stay on this device, the processed copies are uploaded, and companion text attachments are sent as ordinary files.
 - Conversations and original attachments: IndexedDB, isolated per browser profile and site origin; a long-chat compression summary is stored there as well and travels as context to the API origin you configured.

@@ -27,6 +27,8 @@ Local models bundle `@mlc-ai/web-llm@0.2.87` into the build and emit an extra We
 Local models must run on an http(s) page: under `file://` both the Worker and WebGPU are restricted, and an MLC-LLM API endpoint must allow cross-origin requests.
 
 
+The entry page also carries SEO metadata (description / Open Graph / Twitter Card / JSON-LD); the image `brand_2.jpg` is copied from `public/` into the build root.
+
 `dist/index.html` carries the first-paint boot page (inline CSS / JS, see `src/index.html`): before the bundle executes it shows the wordmark, spinner and hint from the stored theme and locale, then fades out once the interface renders and needs no external asset. `dist/` can be deployed to any static host, or opened locally by double-clicking `dist/index.html` (the browser must allow storage on `file://` pages and cross-origin requests to your API origin). Enter your API key under Settings → Data before the first chat.
 
 | Command       | Purpose                      |
@@ -67,11 +69,11 @@ Host settings arrive as URL parameters (`distro`, `datasize`, `net`, `sound`, `d
 
 ### 9.1 Android APK
 
-A native WebView shell is included; the built artifact is `android/deepseek-unrestricted-2.7.25.apk` (over GitHub's 100 MB blob limit, so it is gitignored and uploaded as a Release asset):
+A native WebView shell is included; the built artifact is `android/deepseek-unrestricted-2.7.26.apk` (over GitHub's 100 MB blob limit, so it is gitignored and uploaded as a Release asset):
 
 - The app starts a local static server on `http://127.0.0.1:18765` and loads `assets/public`, giving localStorage / IndexedDB / fetch a stable secure origin;
 - File selection, camera capture (system camera plus a content:// hand-off), microphone permission, the back key and external links are wired up;
-- Building requires Android SDK 34, build-tools 35.0.1+ (build-tools 34.0.0's d8 can crash on JDK 21 bytecode) and JDK 21/17. A one-click script at the repo root reads the `package.json` version (currently 2.7.25 / 295), builds the web app and the signed APK:
+- Building requires Android SDK 34, build-tools 35.0.1+ (build-tools 34.0.0's d8 can crash on JDK 21 bytecode) and JDK 21/17. A one-click script at the repo root reads the `package.json` version (currently 2.7.26 / 296), builds the web app and the signed APK:
   ```sh
   KS_PASS=... ./构建APK.sh
   ```

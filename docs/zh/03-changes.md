@@ -1366,3 +1366,18 @@ if (toolUse) { ... } else {
 | 预设后发送：无 API 请求、助手气泡为指定正文、账本请求数不变 | 浏览器回归 |
 | 多套情景保存 / 填入 / 删除 | 设置页与 Node 测试 |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |
+
+### 3.61 默认保存 API Key、SEO 与预设回答图标（2.7.26）
+
+| 范围 | 改动 |
+| --- | --- |
+| API Key 保存方式 | 设置 → 数据管理默认改为「保存在此浏览器」。新用户不再默认仅当前会话；只有显式选择「仅当前会话」才不持久保存（并清掉已存的明文副本）。 |
+| SEO | 入口页补 `description`、`keywords`、`author`、`robots`、Open Graph（`og:title` / `og:description` / `og:image`）、Twitter Card 与 JSON-LD（`WebApplication`）。配图使用仓库的 `brand_2.jpg`（1408×1408，复制到 `public/brand_2.jpg` 随产物分发）。 |
+| 图标 | 输入栏「预设回答」原来与「扰动」共用铅笔图标，现换成机器人头像（`IconRobotOutline16`），语义也更贴近「以 AI 口吻发言」。 |
+
+| 检查 | 结果 |
+| --- | --- |
+| 新装用户默认 persistent；显式 session 仍生效 | Node 回归 + 浏览器 |
+| `dist/index.html` 含 og / twitter / JSON-LD 与 brand_2.jpg | 构建校验 |
+| 输入栏两枚图标不同 | 浏览器 |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |

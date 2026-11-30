@@ -798,6 +798,13 @@ export const en = {
   stagedReplyNewScenario: 'New scenario',
   stagedReplyNoScenarios: 'No saved scenarios yet',
   stagedReplyNamePlaceholder: 'Scenario name',
+  changelogV2726Title: 'v2.7.26 · 2026-11',
+  changelogV2726Storage:
+    'Settings → Data now defaults the API key storage to "Save in this browser"; only choosing Session only avoids persistence.',
+  changelogV2726Seo:
+    'The entry page gains description / keywords / Open Graph / Twitter Card metadata and JSON-LD, using brand_2.jpg as the image.',
+  changelogV2726Icon:
+    'The composer’s Preset reply icon is now a robot head instead of the pencil shared with Perturbation.',
   changelogV2725Title: 'v2.7.25 · 2026-11',
   changelogV2725Composer:
     'The composer gains Preset reply to the right of Deep thinking: write the next assistant turn, send any message, and it is stored as a normal reply with no model call and no billing.',

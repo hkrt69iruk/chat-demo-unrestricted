@@ -19,3 +19,5 @@ Thank you for your interest in contributing!
 - Keep PRs focused on specific improvements or fixes.
 - Ensure all tests pass and no regression occurs in existing functionality.
 - Adhere to the multi-license notices in `NOTICE`.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

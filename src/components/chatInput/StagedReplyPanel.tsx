@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import { Button } from '../base/Button.js'
-import { IconEditOutline16, IconSettingsOutline16 } from '../base/icons.js'
+import { IconRobotOutline16, IconSettingsOutline16 } from '../base/icons.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { useTranslate } from '../../i18n/index.js'
 import {
@@ -102,7 +102,7 @@ export const StagedReplyButton = ({
         title={staged ? t('stagedReplyBadge', { preview: preview(staged) }) : t('stagedReplyHint')}
         onClick={() => setOpen((value) => !value)}
       >
-        <IconEditOutline16 />
+        <IconRobotOutline16 />
         <span className={labelClassName}>{t('stagedReplySwitch')}</span>
       </button>
       {open

@@ -90,7 +90,10 @@ const zh: DocsDoc = {
             ],
             ['统计', '用量概览、趋势、热力图、输入构成、按模型拆分、上下文管理'],
             ['账户与用量', '账户余额、今日 / 近 30 天 token 与费用、语音与搜索附加用量'],
-            ['数据管理', 'API Key、导入、导出、恢复默认（联动所有 store）、删除全部对话'],
+            [
+              '数据管理',
+              'API Key（默认保存在此浏览器，可改仅当前会话）、导入、导出、恢复默认（联动所有 store）、删除全部对话',
+            ],
             ['关于', '仓库与演示地址、检查更新'],
             ['更新日志', '版本记录与上游鸣谢'],
           ],
@@ -1029,7 +1032,7 @@ const en: DocsDoc = {
             ['Account', 'Balance, today / 30-day tokens and cost, voice and search add-on usage'],
             [
               'Data management',
-              'API key, import, export, reset settings (through every store), delete all chats',
+              'API key (saved in this browser by default, or session only), import, export, reset settings (through every store), delete all chats',
             ],
             [
               'About / Changelog',

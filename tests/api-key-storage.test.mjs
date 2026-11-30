@@ -123,3 +123,16 @@ test('failed deletion keeps the active key and reports that the storage mode cou
   assert.equal(storage.has(preference), false)
   assert.equal(storage.get(storedKey), 'test-legacy')
 })
+
+test('a fresh install defaults to saving the key in this browser', async () => {
+  const settings = await loadSettings()
+  assert.equal(settings.useSettings.getState().apiKeyStorage, 'persistent')
+  assert.equal(settings.useSettings.getState().apiKey, null)
+  assert.equal(storage.has(storedKey), false)
+
+  settings.setApiKey('test-new')
+  assert.equal(storage.get(storedKey), 'test-new')
+  const reloaded = await loadSettings()
+  assert.equal(reloaded.useSettings.getState().apiKey, 'test-new')
+  assert.equal(reloaded.useSettings.getState().apiKeyStorage, 'persistent')
+})
