@@ -1485,3 +1485,34 @@ if (toolUse) { ... } else {
 | 浏览器：开启后回复结束 `aria-expanded=false`，关闭时 `true`；手动展开不被覆盖 | 通过 |
 | 浏览器：设置 → 思维链显示该开关与说明 | 通过 |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |
+
+### 3.67 本地模型新增 Unrestricted 分组（2.7.29）
+
+从 HuggingFace 搜索无审查（Unrestricted / uncensored）模型的 MLC 构建，接入「本地模型 → WebLLM」名单，单独归入「Unrestricted」分组，共 11 个：
+
+| 模型 | 仓库 | 复用运行库 |
+| --- | --- | --- |
+| Qwen3.5-2B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-… | Qwen3.5-2B |
+| Qwen3.5-4B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-4B-Uncensored-Aggressive-… | Qwen3.5-4B |
+| Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC | RaiseRuntimeError/Huihui-Qwen3.5-2B-abliterated-… | Qwen3.5-2B |
+| Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC | kamekichi1231/Huihui-Qwen3.5-4B-abliterated-… | Qwen3.5-4B |
+| DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC | willopcbeta/DeepSeek-R1-Distill-Qwen-1.5B-abliterated-… | Qwen2-1.5B |
+| GPT-5-Distill-Llama-3.2-3B-Heretic-q4f16_1-MLC | willopcbeta/GPT-5-Distill-llama3.2-3B-Instruct-Heretic-… | Llama-3.2-3B |
+| Phi-4-mini-instruct-abliterated-q4f16_1-MLC | aipster/Phi-4-mini-instruct-abliterated-… | Phi-4-mini |
+| Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC | RickyRoscoe/Dolphin3.0-Llama3.2-1B-… | Llama-3.2-1B |
+| Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC | manuel121357/Dolphin3.0-Llama3.1-8B-… | Llama-3.1-8B |
+| Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC | hrishioa/Dolphin-2.2.1-Mistral-7B-… | Mistral-7B |
+| SmolLM2-360M-heretic-q4f16_1-MLC | Jay0628/SmolLM2-360M-heretic-… | SmolLM2-360M |
+
+**入选门槛。** 仓库必须带 `tensor-cache.json`——web-llm 0.2.87 只认这个新清单，只有旧 `ndarray-cache.json` 的仓库会在 Cache API 上抛 `Request failed`；同时架构建要与某个官方预置模型一致，复用它的 wasm 运行库。
+
+**实测。** WebGPU 可用（intel xe-3lpg）；内置 `Qwen2.5-0.5B-Instruct-q4f16_1-MLC`（0.5B）与 `SmolLM2-135M-Instruct-q0f32-MLC` 都下载并加载成功，0.5B 能跑。额外模型的清单与运行库均已核对，下载受本机到 HF CDN 的网络波动影响（`ERR_CONNECTION_CLOSED` / `ERR_NETWORK_CHANGED`）。
+
+实现：`services/local/extraModels.ts` 维护额外条目（仓库 + 复用哪个官方模型的 wasm 运行库），`catalog.ts` 与 `engine.ts` 都会把官方预置列表与额外条目合并；找不到对应运行库的条目自动丢弃，不影响原有列表。
+
+| 检查 | 结果 |
+| --- | --- |
+| Node：官方 165 + 额外 11 = 176 条记录，目录 172 条，Unrestricted 11 条 | 通过 |
+| 浏览器：设置 → 本地模型显示 Unrestricted 分组 | 通过 |
+| 浏览器：0.5B（Qwen2.5-0.5B-Instruct）下载并加载 | 通过 |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |

@@ -826,6 +826,8 @@ export const en = {
     'Fixes the browser tool clipboard read: the read now starts inside the Allow click gesture so the browser shows its clipboard permission prompt; Settings → Browser tools shows the clipboard permission state with a “Request clipboard permission” button, and denials now return an actionable message.',
   changelogV2729CotCollapse:
     'Settings → Chain of thought gains “Auto-collapse injected chain”: once enabled, the injected chain collapses when the reply ends (historical messages start collapsed); it stays expanded while generating and a manual toggle is never overridden.',
+  changelogV2729LocalModels:
+    'Local models → WebLLM gains an Unrestricted group: 11 uncensored-model MLC builds sourced from HuggingFace (Unrestricted Qwen3.5-2B / 4B, Huihui Qwen3.5-2B / 4B, R1-Distill-Qwen-1.5B, GPT-5-Distill-Llama-3.2-3B, Phi-4-mini, Dolphin3.0 1B / 8B / Mistral-7B, SmolLM2-360M), reusing the matching official wasm runtime; only repositories shipping tensor-cache.json are included.',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width:
     'The sidebar is widened to 300px so the app name deepseek unrestricted is no longer clipped to unrestri….',

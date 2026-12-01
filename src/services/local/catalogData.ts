@@ -25,6 +25,7 @@ export type LocalModelFamily =
   | 'mistral'
   | 'gemma'
   | 'qwen'
+  | 'unrestricted'
   | 'smollm'
   | 'wizardmath'
   | 'stablelm'
@@ -34,6 +35,143 @@ export type LocalModelFamily =
   | 'other'
 
 const MODEL_BASE_LIST: LocalModelBase[] = [
+  // Unrestricted / 无审查小模型（HuggingFace 社区 MLC 构建，见 services/local/extraModels.ts）
+  {
+    name: 'Qwen3.5-2B-Uncensored-q4f16_1-MLC',
+    display_name: 'Qwen3.5 2B Uncensored',
+    provider: 'Unrestricted',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+      context_window_size: 4096,
+    },
+  },
+  {
+    name: 'Qwen3.5-4B-Uncensored-q4f16_1-MLC',
+    display_name: 'Qwen3.5 4B Uncensored',
+    provider: 'Unrestricted',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+      context_window_size: 4096,
+    },
+  },
+  {
+    name: 'Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC',
+    display_name: 'Huihui Qwen3.5 2B',
+    provider: 'Huihui',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+      context_window_size: 4096,
+    },
+  },
+  {
+    name: 'Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC',
+    display_name: 'Huihui Qwen3.5 4B',
+    provider: 'Huihui',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+      context_window_size: 4096,
+    },
+  },
+  {
+    name: 'DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC',
+    display_name: 'R1 Distill Qwen 1.5B',
+    provider: 'DeepSeek',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 0.6,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 0.95,
+    },
+  },
+  {
+    name: 'GPT-5-Distill-Llama-3.2-3B-Heretic-q4f16_1-MLC',
+    display_name: 'GPT-5 Distill 3B Heretic',
+    provider: 'Unrestricted',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+    },
+  },
+  {
+    name: 'Phi-4-mini-instruct-abliterated-q4f16_1-MLC',
+    display_name: 'Phi-4 mini abliterated',
+    provider: 'Microsoft',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+    },
+  },
+  {
+    name: 'Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC',
+    display_name: 'Dolphin3.0 1B (Llama-3.2)',
+    provider: 'Dolphin',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 0.6,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 0.9,
+    },
+  },
+  {
+    name: 'Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC',
+    display_name: 'Dolphin3.0 8B (Llama-3.1)',
+    provider: 'Dolphin',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 0.6,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 0.9,
+    },
+  },
+  {
+    name: 'Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC',
+    display_name: 'Dolphin 2.2.1 7B',
+    provider: 'Dolphin',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+    },
+  },
+  {
+    name: 'SmolLM2-360M-heretic-q4f16_1-MLC',
+    display_name: 'SmolLM2 360M heretic',
+    provider: 'HuggingFace',
+    family: 'unrestricted',
+    recommended_config: {
+      temperature: 1,
+      presence_penalty: 0,
+      frequency_penalty: 0,
+      top_p: 1,
+    },
+  },
   // Phi-3.5 Vision
   {
     name: 'Phi-3.5-vision-instruct-q4f32_1-MLC',

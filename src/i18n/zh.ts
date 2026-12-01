@@ -748,6 +748,8 @@ export const zh = {
     '修复浏览器工具读剪贴板：点「允许」时在点击手势里发起读取，浏览器才会弹出剪贴板权限申请；设置 → 浏览器工具新增剪贴板权限状态与「申请剪贴板权限」按钮，被拒绝时给出可操作的提示。',
   changelogV2729CotCollapse:
     '设置 → 思维链新增「注入内容自动折叠」：开启后回复结束时把「已注入思维链」自动收起，历史消息默认收起；生成过程中仍展开，手动点开后不再自动折叠。',
+  changelogV2729LocalModels:
+    '本地模型 → WebLLM 新增「Unrestricted」分组：从 HuggingFace 搜索并接入 11 个无审查模型的 MLC 构建（Unrestricted Qwen3.5-2B / 4B、Huihui Qwen3.5-2B / 4B、R1-Distill-Qwen-1.5B、GPT-5-Distill-Llama-3.2-3B、Phi-4-mini、Dolphin3.0 1B / 8B / Mistral-7B、SmolLM2-360M），复用同架构官方 wasm 运行库；只收带 tensor-cache.json 的仓库。',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width: '侧边栏加宽到 300px：应用名 deepseek unrestricted 不再被截成 unrestri…。',
   changelogV2728RoundCost:

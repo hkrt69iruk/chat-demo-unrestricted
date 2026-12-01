@@ -1485,3 +1485,34 @@ Settings → Chain of thought gains an “Auto-collapse injected chain” switch
 | Browser: with it on, `aria-expanded=false` after the reply; off gives `true`; manual expand is kept | pass |
 | Browser: Settings → Chain of thought shows the switch and description | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.67 New Unrestricted group for local models (2.7.29)
+
+Searched HuggingFace for uncensored (Unrestricted) model MLC builds and added 11 of them to the “Local models → WebLLM” list under a dedicated “Unrestricted” group:
+
+| Model | Repository | Reuses runtime |
+| --- | --- | --- |
+| Qwen3.5-2B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-… | Qwen3.5-2B |
+| Qwen3.5-4B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-4B-Uncensored-Aggressive-… | Qwen3.5-4B |
+| Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC | RaiseRuntimeError/Huihui-Qwen3.5-2B-abliterated-… | Qwen3.5-2B |
+| Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC | kamekichi1231/Huihui-Qwen3.5-4B-abliterated-… | Qwen3.5-4B |
+| DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC | willopcbeta/DeepSeek-R1-Distill-Qwen-1.5B-abliterated-… | Qwen2-1.5B |
+| GPT-5-Distill-Llama-3.2-3B-Heretic-q4f16_1-MLC | willopcbeta/GPT-5-Distill-llama3.2-3B-Instruct-Heretic-… | Llama-3.2-3B |
+| Phi-4-mini-instruct-abliterated-q4f16_1-MLC | aipster/Phi-4-mini-instruct-abliterated-… | Phi-4-mini |
+| Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC | RickyRoscoe/Dolphin3.0-Llama3.2-1B-… | Llama-3.2-1B |
+| Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC | manuel121357/Dolphin3.0-Llama3.1-8B-… | Llama-3.1-8B |
+| Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC | hrishioa/Dolphin-2.2.1-Mistral-7B-… | Mistral-7B |
+| SmolLM2-360M-heretic-q4f16_1-MLC | Jay0628/SmolLM2-360M-heretic-… | SmolLM2-360M |
+
+**Inclusion rules.** The repository must ship `tensor-cache.json` — web-llm 0.2.87 only understands that new manifest, and repos with only the legacy `ndarray-cache.json` throw `Request failed` on the Cache API; the architecture must also match an official prebuilt model so its wasm runtime can be reused.
+
+**Runtime check.** WebGPU is available (intel xe-3lpg); the built-in `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` (0.5B) and `SmolLM2-135M-Instruct-q0f32-MLC` both downloaded and loaded, so 0.5B runs. The extra models’ manifests and runtimes were verified; their downloads are affected by this machine’s flaky route to the HF CDN (`ERR_CONNECTION_CLOSED` / `ERR_NETWORK_CHANGED`).
+
+Implementation: `services/local/extraModels.ts` holds the extra entries (repository + which official model’s wasm runtime to reuse); both `catalog.ts` and `engine.ts` merge the official prebuilt list with the extras. Entries without a matching runtime are dropped, so the original list is unaffected.
+
+| Check | Result |
+| --- | --- |
+| Node: 165 official + 11 extra = 176 records, 172 in the catalog, 11 under Unrestricted | pass |
+| Browser: Settings → Local models shows the Unrestricted group | pass |
+| Browser: 0.5B (Qwen2.5-0.5B-Instruct) downloads and loads | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

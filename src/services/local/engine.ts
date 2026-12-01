@@ -8,6 +8,7 @@ import {
   type LogLevel,
 } from '@mlc-ai/web-llm'
 import { findWebllmRecord, modelBaseUrl, webllmModelId } from './catalog.js'
+import { extraModelRecords } from './extraModels.js'
 import { contextWindowForModel, localCatalog, useLocalModels, type GpuProbe } from './store.js'
 import { useSettings } from '../settings.js'
 import { translate } from '../../i18n/index.js'
@@ -72,6 +73,11 @@ let pendingChat: Promise<unknown> = Promise.resolve()
 
 const buildAppConfig = (cacheBackend: 'cache' | 'indexeddb'): AppConfig => ({
   ...prebuiltAppConfig,
+  // 官方预置之外，并入 extraModels 里社区发布的无审查小模型
+  model_list: [
+    ...prebuiltAppConfig.model_list,
+    ...extraModelRecords(prebuiltAppConfig.model_list),
+  ],
   cacheBackend,
 })
 

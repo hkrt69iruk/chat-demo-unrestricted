@@ -1,5 +1,6 @@
 import { ModelType, prebuiltAppConfig, type ModelRecord } from '@mlc-ai/web-llm'
 import { MODEL_BASES, type LocalModelBase, type LocalModelFamily } from './catalogData.js'
+import { extraModelRecords } from './extraModels.js'
 
 /**
  * 本地模型目录：WebLLM 预置模型（浏览器 WebGPU 运行）+ MLC-LLM API 模型。
@@ -29,6 +30,7 @@ export const mlcModelId = (model: string): string => model.slice(MLC_PREFIX.leng
 export const FAMILY_ORDER: LocalModelFamily[] = [
   'llama',
   'qwen',
+  'unrestricted',
   'gemma',
   'phi',
   'mistral',
@@ -44,6 +46,7 @@ export const FAMILY_ORDER: LocalModelFamily[] = [
 export const FAMILY_LABELS: Record<LocalModelFamily, string> = {
   llama: 'Llama',
   qwen: 'Qwen',
+  unrestricted: 'Unrestricted',
   gemma: 'Gemma',
   phi: 'Phi',
   mistral: 'Mistral',
@@ -210,14 +213,21 @@ const toInfo = (record: ModelRecord): LocalModelInfo => {
 /**
  * 构建 WebLLM 目录：以当前安装的 web-llm 版本为准（模型库与 npm 版本绑定），
  * 只保留聊天模型，embedding 类模型不参与对话。
+ * 官方预置列表之外，再并入 extraModels 里社区发布的无审查小模型。
  */
 let catalogCache: LocalModelInfo[] | null = null
+
+/** 官方预置 + 额外无审查模型；额外条目找不到运行库时会被 extraModelRecords 丢弃 */
+export const allModelRecords = (): ModelRecord[] => [
+  ...prebuiltAppConfig.model_list,
+  ...extraModelRecords(prebuiltAppConfig.model_list),
+]
 
 export const buildWebllmCatalog = (): LocalModelInfo[] => {
   if (catalogCache) {
     return catalogCache
   }
-  const models = prebuiltAppConfig.model_list
+  const models = allModelRecords()
     .filter((record: ModelRecord) => record.model_type !== ModelType.embedding)
     .map((record: ModelRecord) => toInfo(record))
   const sorted = models.sort((a: LocalModelInfo, b: LocalModelInfo) => {
@@ -247,7 +257,7 @@ export const defaultWebllmModelId = (catalog: LocalModelInfo[]): string =>
   ''
 
 export const findWebllmRecord = (modelId: string): ModelRecord | undefined =>
-  prebuiltAppConfig.model_list.find((record: ModelRecord) => record.model_id === modelId)
+  allModelRecords().find((record: ModelRecord) => record.model_id === modelId)
 
 /** 按 id 取目录条目，失败时返回 undefined（模型可能在升级后被移除） */
 export const findLocalModel = (modelId: string): LocalModelInfo | undefined =>
