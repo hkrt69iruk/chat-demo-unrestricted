@@ -1454,3 +1454,34 @@ Each reply uses its own `createdAt` for peak / off-peak and its own `usage` for 
 | Node: peak / off-peak, cache hit / miss, cache writes, local & preset free, weekend off-peak, no usage means no cost | 5 pass |
 | Browser: button in the reply bar, hover tooltip, popover amount and rows, preset reply "Free", survives reload, ring still opens session statistics | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.65 Fix the browser tool clipboard read (2.7.29)
+
+**Problem.** `read_clipboard` called `await navigator.clipboard.readText()` directly. The call ran after the approval promise settled, outside any user gesture, so the browser rejected it (`Clipboard read operation is not allowed` / `Read permission denied`) and the tool failed after ~3s.
+
+**Fix.**
+
+- Tools gain `needsGesture` / `gesture`: the approval dialog starts `readText()` **synchronously inside the Allow button click**, so the browser shows its clipboard permission prompt; the text is handed to the tool via `context.gestureData` instead of another async `await` that would lose the gesture.
+- New `readClipboardText()` queries the `clipboard-read` permission first, then reads, and returns actionable messages for unsupported / denied / error.
+- Settings → Browser tools: the clipboard row now shows checking / granted / not granted / denied / unavailable, with a “Request clipboard permission” button when needed; clicking it starts the read inside the gesture to trigger the browser prompt.
+- The approval dialog shows a hint for gesture-requiring tools and “Requesting permission…” while working.
+
+| Check | Result |
+| --- | --- |
+| Browser: with permission granted the clipboard text is read; without it an actionable message is returned | pass |
+| Browser: settings clipboard permission state and request button | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.66 Auto-collapse the injected chain (2.7.29)
+
+Settings → Chain of thought gains an “Auto-collapse injected chain” switch (off by default). When on:
+
+- the “injected chain” stays expanded while the reply is generating;
+- it collapses automatically when the reply ends, and historical messages start collapsed;
+- a manual toggle is never overridden; the next generation follows the setting again.
+
+| Check | Result |
+| --- | --- |
+| Browser: with it on, `aria-expanded=false` after the reply; off gives `true`; manual expand is kept | pass |
+| Browser: Settings → Chain of thought shows the switch and description | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

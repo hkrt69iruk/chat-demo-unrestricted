@@ -490,6 +490,15 @@ export const zh = {
   agentToolsCapLocation: '定位',
   agentToolsCapAvailable: '可用',
   agentToolsCapUnavailable: '不可用',
+  agentToolsClipboardChecking: '检测中',
+  agentToolsClipboardGranted: '已授权',
+  agentToolsClipboardPrompt: '待授权',
+  agentToolsClipboardDenied: '被拒绝',
+  agentToolsClipboardUnavailable: '不可用',
+  agentToolsClipboardRequest: '申请剪贴板权限',
+  agentToolsClipboardUnsupported: '当前环境不支持剪贴板读取',
+  agentToolsClipboardGrantedToast: '剪贴板权限已授予',
+  agentToolsClipboardDeniedToast: '剪贴板权限未授予',
   agentToolsNotify_unsupported: '不支持',
   agentToolsNotify_default: '未授权',
   agentToolsNotify_granted: '已授权',
@@ -562,6 +571,8 @@ export const zh = {
   toolApprovalAllow: '允许',
   toolApprovalReject: '拒绝',
   toolApprovalRemember: '本次会话都允许该工具',
+  toolApprovalWorking: '正在获取权限…',
+  toolApprovalGestureHint: '点「允许」后浏览器会弹出剪贴板权限申请，请选择允许。',
   settingDialogAsideMemoryOptionLabel: '记忆',
   memorySavedHeader: '以下是关于用户的长期记忆（个人事实、偏好与要求，请在回答时自然遵循）：',
   memoryBankHeader:
@@ -732,6 +743,11 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2729Title: 'v2.7.29 · 2026-12',
+  changelogV2729Clipboard:
+    '修复浏览器工具读剪贴板：点「允许」时在点击手势里发起读取，浏览器才会弹出剪贴板权限申请；设置 → 浏览器工具新增剪贴板权限状态与「申请剪贴板权限」按钮，被拒绝时给出可操作的提示。',
+  changelogV2729CotCollapse:
+    '设置 → 思维链新增「注入内容自动折叠」：开启后回复结束时把「已注入思维链」自动收起，历史消息默认收起；生成过程中仍展开，手动点开后不再自动折叠。',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width: '侧边栏加宽到 300px：应用名 deepseek unrestricted 不再被截成 unrestri…。',
   changelogV2728RoundCost:
@@ -807,6 +823,9 @@ export const zh = {
   settingsCustomCotCount: '{count} / {max} 字符',
   settingsCustomCotInsertExample: '填入默认提示词',
   settingsCustomCotClear: '清空',
+  customCotAutoCollapseLabel: '注入内容自动折叠',
+  customCotAutoCollapseDesc:
+    '开启后回复结束时把「已注入思维链」自动收起，历史消息同样默认收起；生成过程中仍展开，手动点开后再不再自动折叠。',
   settingsCustomCotExample:
     '1. 先复述问题，确认目标、约束与需要交付的内容。\n2. 列出已知条件与未知信息，标出可能的事实错误或歧义。\n3. 给出至少两种解法，比较优缺点，选择最可靠的一种。\n4. 逐步推导，必要时自检关键步骤与边界条件。\n5. 先给结论，再给结构化的理由与步骤。',
   settingsCustomCotStatusDirectTitle: '深度思考关闭：直接注入',

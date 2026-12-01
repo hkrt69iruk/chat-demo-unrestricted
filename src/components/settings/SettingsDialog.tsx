@@ -61,6 +61,7 @@ import {
   setCompressSummaryStyle,
   setAutoTuneStrategy,
   setCustomCot,
+  setCustomCotAutoCollapse,
   setCustomCotEnabled,
   setInjectPromptEveryTurn,
   setContinueRefused,
@@ -839,6 +840,10 @@ const AboutSetting = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2729Title',
+      items: ['changelogV2729Clipboard', 'changelogV2729CotCollapse'],
+    },
     {
       title: 'changelogV2728Title',
       items: [
@@ -1960,6 +1965,7 @@ const CustomCotSetting = () => {
   const t = useTranslate()
   const enabled = useSettings((state) => state.customCotEnabled)
   const text = useSettings((state) => state.customCot)
+  const autoCollapse = useSettings((state) => state.customCotAutoCollapse)
   const thinking = useSettings((state) => state.thinking)
   const activePresetId = usePromptPresets((state) => state.cotActiveId)
   const [draft, setDraft] = useState(text)
@@ -1990,6 +1996,18 @@ const CustomCotSetting = () => {
         status={null}
         action={
           <Switch checked={enabled} onChange={setCustomCotEnabled} label={t('settingsCustomCot')} />
+        }
+      />
+      <SettingCell
+        label={t('customCotAutoCollapseLabel')}
+        description={t('customCotAutoCollapseDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={autoCollapse}
+            onChange={setCustomCotAutoCollapse}
+            label={t('customCotAutoCollapseLabel')}
+          />
         }
       />
       <div className={styles.systemPromptWrapper}>

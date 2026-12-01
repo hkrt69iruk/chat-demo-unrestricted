@@ -50,6 +50,8 @@ type Settings = {
   /** 自定义思维链：预先写好推理步骤，请求前注入 system */
   customCotEnabled: boolean
   customCot: string
+  /** 注入的思维链自动折叠：回复结束后把「已注入思维链」收起来，历史消息同样默认收起 */
+  customCotAutoCollapse: boolean
   /** 自动越狱：GODMODE 提示词 + 自动扰动 + 被拒绝后自动换组合重试 */
   autoJailbreak: boolean
   /** 每轮把系统提示词静默注入 latest_reminder，防止长对话遗忘设定 */
@@ -174,6 +176,7 @@ const KEYS = {
   reasoningEffort: 'chat-demo:reasoning-effort',
   customCotEnabled: 'chat-demo:custom-cot-enabled',
   customCot: 'chat-demo:custom-cot',
+  customCotAutoCollapse: 'chat-demo:custom-cot-auto-collapse',
   autoJailbreak: 'chat-demo:auto-jailbreak',
   injectPromptEveryTurn: 'chat-demo:inject-prompt-every-turn',
   translateJailbreakZh: 'chat-demo:translate-jailbreak-zh',
@@ -486,6 +489,7 @@ export const useSettings = create<Settings>(() => ({
   reasoningEffort: initialReasoningEffort(),
   customCotEnabled: read(KEYS.customCotEnabled) === 'true',
   customCot: initialCustomCot(),
+  customCotAutoCollapse: read(KEYS.customCotAutoCollapse) === 'true',
   autoJailbreak: read(KEYS.autoJailbreak) === 'true',
   injectPromptEveryTurn: read(KEYS.injectPromptEveryTurn) === 'true',
   translateJailbreakZh: read(KEYS.translateJailbreakZh) === 'true',
@@ -645,6 +649,12 @@ export const setCustomCot = (customCot: string) => {
   const value = customCot.slice(0, CUSTOM_COT_MAX_CHARS)
   write(KEYS.customCot, value)
   useSettings.setState({ customCot: value })
+}
+
+/** 注入思维链自动折叠；开启后回复结束把「已注入思维链」收起来 */
+export const setCustomCotAutoCollapse = (customCotAutoCollapse: boolean) => {
+  write(KEYS.customCotAutoCollapse, String(customCotAutoCollapse))
+  useSettings.setState({ customCotAutoCollapse })
 }
 
 export const setSearch = (search: boolean) => {
@@ -1016,6 +1026,7 @@ export const resetSettings = () => {
     reasoningEffort: 0,
     customCotEnabled: false,
     customCot: DEFAULT_CUSTOM_COT,
+    customCotAutoCollapse: false,
     autoJailbreak: false,
     injectPromptEveryTurn: false,
     translateJailbreakZh: false,

@@ -1,5 +1,6 @@
 import type { JsonSchema } from '../api/types.js'
 import { isBlockedWebHost } from '../../utils/url.js'
+import { clipboardErrorText, readClipboardText } from '../../utils/clipboard.js'
 import { normalizeGenuiSpec, parseGenuiSpec } from './genui.js'
 import { extractCustomBody, normalizeCustomInjection } from './customInjection.js'
 
@@ -39,6 +40,11 @@ export type ToolContext = {
   progress: (text: string) => void
   /** 需要用户确认的工具：返回是否允许执行 */
   requestApproval: (input: Record<string, unknown>) => Promise<boolean>
+  /**
+   * 确认弹窗在「允许」点击手势里预取的数据（目前只有剪贴板读取）。
+   * 剪贴板权限要求调用发生在用户手势里，所以由弹窗在点击时同步发起。
+   */
+  gestureData?: unknown
 }
 
 /** 工具风险级别：safe 只读，network 会发出网络请求，write 会写入本机或产生文件 */
@@ -57,6 +63,12 @@ export type AgentTool = {
   risk: ToolRisk
   /** 执行前是否需要用户确认 */
   requiresApproval?: boolean
+  /**
+   * 需要在用户手势里同步发起的操作（如剪贴板读取）。
+   * 确认弹窗在「允许」按钮的点击回调里调用 gesture()，把结果通过 context.gestureData 传给 run。
+   */
+  needsGesture?: boolean
+  gesture?: () => unknown
   /** 单个工具的执行上限；默认 60 秒。WebVM 首次启动可能更久，单独放宽。 */
   timeoutMs?: number
   run: (input: Record<string, unknown>, context: ToolContext) => Promise<ToolResult>
@@ -557,19 +569,47 @@ const clipboardReadTool: AgentTool = {
   labelEn: 'Read clipboard',
   summary: '读取剪贴板纯文本，执行前需要确认。',
   summaryEn: 'Read clipboard text; asks for confirmation.',
-  description: '读取剪贴板中的纯文本。浏览器可能要求页面处于焦点状态并授予剪贴板权限。',
+  description:
+    '读取剪贴板中的纯文本。浏览器要求页面处于前台并授予剪贴板权限；点「允许」时会在点击手势里发起读取，浏览器会弹出权限申请。',
   inputSchema: objectSchema({}),
   risk: 'safe',
   requiresApproval: true,
-  run: async () => {
-    try {
-      const text = await navigator.clipboard.readText()
-      return ok(text ? clip(text, 8000) : '（剪贴板为空）')
-    } catch (error) {
+  /** 剪贴板读取必须发生在用户手势里，否则浏览器直接拒绝 */
+  needsGesture: true,
+  gesture: () => {
+    const clipboard = typeof navigator !== 'undefined' ? navigator.clipboard : undefined
+    if (!clipboard?.readText) {
+      return Promise.resolve({ ok: false as const, reason: 'unsupported' as const })
+    }
+    // 在「允许」按钮的点击回调里同步调用，触发浏览器的剪贴板权限申请
+    return clipboard.readText().then(
+      (text) => ({ ok: true as const, text }),
+      (error: unknown) => ({ ok: false as const, reason: 'error' as const, error })
+    )
+  },
+  run: async (_input, context) => {
+    const preloaded = context.gestureData
+    if (preloaded && typeof preloaded === 'object') {
+      const result = preloaded as
+        | { ok: true; text: string }
+        | { ok: false; reason: 'unsupported' | 'error'; error?: unknown }
+      if (result.ok) {
+        return ok(result.text ? clip(result.text, 8000) : '（剪贴板为空）')
+      }
+      if (result.reason === 'unsupported') {
+        return fail('读取剪贴板失败：当前环境不支持剪贴板读取（需要 HTTPS 或 localhost 的安全上下文）')
+      }
+      const message = result.error instanceof Error ? result.error.message : String(result.error)
       return fail(
-        `读取剪贴板失败：${error instanceof Error ? error.message : String(error)}。请确认页面在前台并已授予剪贴板权限。`
+        `读取剪贴板失败：${message}。浏览器没有授予剪贴板权限——请在地址栏的网站设置里允许「剪贴板」，或重试并在弹出的权限提示里选择允许。`
       )
     }
+    // 没有手势数据（理论上不会发生）：兜底再读一次
+    const result = await readClipboardText()
+    if (result.ok) {
+      return ok(result.text ? clip(result.text, 8000) : '（剪贴板为空）')
+    }
+    return fail(clipboardErrorText(result))
   },
 }
 

@@ -15,7 +15,10 @@ export type ApprovalRequest = {
   input: unknown
 }
 
-type Resolver = (allowed: boolean) => void
+/** 确认结果；data 是弹窗在「允许」点击手势里预取的数据（如剪贴板文本） */
+export type ApprovalDecision = { allowed: boolean; data?: unknown }
+
+type Resolver = (decision: ApprovalDecision) => void
 
 type ApprovalState = {
   queue: ApprovalRequest[]
@@ -27,14 +30,14 @@ export const useToolApproval = create<ApprovalState>(() => ({ queue: [], remembe
 
 const resolvers = new Map<string, Resolver>()
 
-/** 发起确认；返回用户是否允许执行 */
+/** 发起确认；返回用户是否允许执行，以及点击手势里预取的数据 */
 export const requestToolApproval = (
   request: ApprovalRequest,
   options: { rememberKey?: string } = {}
-): Promise<boolean> => {
+): Promise<ApprovalDecision> => {
   const { remembered } = useToolApproval.getState()
   if (options.rememberKey && remembered[options.rememberKey]) {
-    return Promise.resolve(true)
+    return Promise.resolve({ allowed: true })
   }
   return new Promise((resolve) => {
     resolvers.set(request.id, resolve)
@@ -43,7 +46,12 @@ export const requestToolApproval = (
 }
 
 /** 结算队首（或指定）请求；remember 为 true 时同工具后续调用直接放行 */
-export const resolveToolApproval = (id: string, allowed: boolean, remember = false) => {
+export const resolveToolApproval = (
+  id: string,
+  allowed: boolean,
+  remember = false,
+  data?: unknown
+) => {
   const state = useToolApproval.getState()
   const request = state.queue.find((item) => item.id === id)
   const resolve = resolvers.get(id)
@@ -55,13 +63,13 @@ export const resolveToolApproval = (id: string, allowed: boolean, remember = fal
         ? { ...current.remembered, [request.toolId]: true }
         : current.remembered,
   }))
-  resolve?.(allowed)
+  resolve?.({ allowed, data })
 }
 
 /** 中止整轮生成时，把所有等待中的确认按拒绝处理 */
 export const cancelAllToolApprovals = () => {
   for (const request of useToolApproval.getState().queue) {
-    resolvers.get(request.id)?.(false)
+    resolvers.get(request.id)?.({ allowed: false })
     resolvers.delete(request.id)
   }
   useToolApproval.setState({ queue: [] })

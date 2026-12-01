@@ -36,7 +36,28 @@ const inputPreview = (input: unknown): string => {
 const ApprovalDialog = ({ request }: { request: ApprovalRequest }) => {
   const t = useTranslate()
   const [remember, setRemember] = useState(false)
+  const [busy, setBusy] = useState(false)
   const tool = agentToolById(request.toolId)
+
+  /** 允许：如果工具需要在用户手势里读取（剪贴板），就在这次点击里同步发起 */
+  const allow = async () => {
+    if (busy) {
+      return
+    }
+    let data: unknown
+    if (tool?.needsGesture && tool.gesture) {
+      setBusy(true)
+      try {
+        data = await tool.gesture()
+      } catch {
+        data = undefined
+      } finally {
+        setBusy(false)
+      }
+    }
+    resolveToolApproval(request.id, true, remember, data)
+  }
+
   return (
     <Modal
       title={t('toolApprovalTitle')}
@@ -57,8 +78,8 @@ const ApprovalDialog = ({ request }: { request: ApprovalRequest }) => {
             <Button variant="outlined" onClick={() => resolveToolApproval(request.id, false)}>
               {t('toolApprovalReject')}
             </Button>
-            <Button onClick={() => resolveToolApproval(request.id, true, remember)}>
-              {t('toolApprovalAllow')}
+            <Button onClick={allow} disabled={busy}>
+              {busy ? t('toolApprovalWorking') : t('toolApprovalAllow')}
             </Button>
           </div>
         </div>
@@ -66,6 +87,7 @@ const ApprovalDialog = ({ request }: { request: ApprovalRequest }) => {
     >
       <p className={styles.lead}>{t('toolApprovalLead', { tool: tool?.label ?? request.label })}</p>
       <pre className={styles.input}>{inputPreview(request.input)}</pre>
+      {tool?.needsGesture ? <p className={styles.hint}>{t('toolApprovalGestureHint')}</p> : null}
     </Modal>
   )
 }

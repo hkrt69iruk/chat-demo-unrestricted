@@ -66,18 +66,22 @@ export const runAgentToolCall = async (
 
   // 创造模式里虚拟机工具的确认交给模型自己把握，不再逐次弹窗
   const autoApproved = modePolicy().autoApproveVm && agentToolGroup(tool.id) === 'nanovm'
+  /** 确认弹窗在「允许」点击手势里预取的数据（剪贴板读取用） */
+  let gestureData: unknown
 
   if (tool.requiresApproval && !autoApproved) {
     onUpdate?.({ detail: '等待确认…' })
-    const allowed = await requestToolApproval({
+    const decision = await requestToolApproval({
       id: call.id,
       toolId: tool.id,
       label: tool.label,
       input: call.input,
     })
-    if (!allowed) {
+    if (!decision.allowed) {
       return { ...call, status: 'rejected', content: '用户拒绝执行该工具', endedAt: Date.now() }
     }
+    // 手势数据（剪贴板读取）在点击「允许」时已经取好，随上下文传给工具
+    gestureData = decision.data
   }
 
   const controller = new AbortController()
@@ -90,12 +94,15 @@ export const runAgentToolCall = async (
     locale,
     progress: (text) => onUpdate?.({ detail: text }),
     requestApproval: async () =>
-      requestToolApproval({
-        id: `${call.id}-inner`,
-        toolId: tool.id,
-        label: tool.label,
-        input: call.input,
-      }),
+      (
+        await requestToolApproval({
+          id: `${call.id}-inner`,
+          toolId: tool.id,
+          label: tool.label,
+          input: call.input,
+        })
+      ).allowed,
+    gestureData,
   }
 
   try {

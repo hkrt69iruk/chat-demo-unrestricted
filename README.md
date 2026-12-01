@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk` (113 MiB, versionCode 298,
-SHA-256 `cbed00497338f2817572ed6d87a81487c6bfdad9444ccf22c9654a7910d56ff0`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.29.apk` (113 MiB, versionCode 299,
+SHA-256 `15e9a24b2571441a383da8a534be7c7ac8d0cee9ec0734ab238dc34a3ac6c810`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-11, v2.7.28, both `compat` and `compat-prod` matrices):
+Last regression run (2026-12, v2.7.29, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -116,6 +116,8 @@ Last regression run (2026-11, v2.7.28, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.29**: (1) fixes the browser tool **clipboard read**. The read now starts synchronously inside the approval dialog's Allow click, so the browser shows its clipboard permission prompt instead of rejecting the call; Settings → Browser tools shows the clipboard permission state with a “Request clipboard permission” button, and denials return an actionable message. (2) Settings → Chain of thought gains **auto-collapse for the injected chain**: once enabled, the “injected chain” collapses when the reply ends (historical messages start collapsed); it stays expanded while generating and a manual toggle is never overridden. See [3.65 Fix the browser tool clipboard read](docs/en/03-changes.md#365-fix-the-browser-tool-clipboard-read-2729) and [3.66 Auto-collapse the injected chain](docs/en/03-changes.md#366-auto-collapse-the-injected-chain-2729).
 
 - **2.7.28**: (1) ports **conversation search** from [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo): a search entry in the sidebar and the collapsed sidebar, `Ctrl/⌘+K` opens it, local IndexedDB full-text search returns the title, time, snippet and branch badge, and clicking jumps to that chat. (2) the **sider responsive behaviour now matches the official site**: under 768px a mobile drawer; 768–1024px a fixed sidebar forced into the collapsed capsule; 1024px and up follows the saved setting. (3) the sidebar is widened to 300px so the app name is no longer clipped. (4) the redundant statistics button is removed, and **every AI reply gains a "this round's cost" button**: it shows that reply's input / output tokens, unit price and amount in CNY (¥) at peak / off-peak rates, marks local models, preset replies and keyword refusals as free, and shows a context-usage progress line. See [3.63 Conversation search and sider responsiveness](docs/en/03-changes.md#363-conversation-search-and-sider-responsiveness-2728) and [3.64 This round's cost](docs/en/03-changes.md#364-this-rounds-cost-2728).
 

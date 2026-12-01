@@ -128,7 +128,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   return (
     <div className={styles.message}>
       {message.customCot && message.thinking === false ? (
-        <InjectedCot text={message.customCot} />
+        <InjectedCot text={message.customCot} streaming={streaming} />
       ) : null}
       <ToolCallCards calls={message.toolCalls} />
       {refused ? null : (

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
-import { useTranslate } from '../../i18n/index.js'
+import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import {
   resetAgentTools,
   setAgentToolEnabled,
@@ -16,6 +16,7 @@ import { Switch } from '../base/Switch.js'
 import { IconGenuiOutline16 } from '../base/icons.js'
 import { Button } from '../base/Button.js'
 import { showToast } from '../base/toastState.js'
+import { clipboardReadPermission, readClipboardText } from '../../utils/clipboard.js'
 import { CustomToolSetting } from './CustomToolSetting.js'
 import settingsStyles from './Settings.module.css'
 import styles from './AgentToolsSetting.module.css'
@@ -28,6 +29,7 @@ import styles from './AgentToolsSetting.module.css'
  */
 
 type NotificationState = 'unsupported' | 'default' | 'granted' | 'denied'
+type ClipboardState = 'checking' | 'granted' | 'denied' | 'prompt' | 'unsupported'
 
 const readNotificationState = (): NotificationState => {
   if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -36,18 +38,32 @@ const readNotificationState = (): NotificationState => {
   return Notification.permission as NotificationState
 }
 
+const CLIPBOARD_STATE_KEY: Record<ClipboardState, TranslationKey> = {
+  checking: 'agentToolsClipboardChecking',
+  granted: 'agentToolsClipboardGranted',
+  denied: 'agentToolsClipboardDenied',
+  prompt: 'agentToolsClipboardPrompt',
+  unsupported: 'agentToolsClipboardUnavailable',
+}
+
 export const AgentToolsSetting = () => {
   const t = useTranslate()
   const locale = useSettings((state) => state.locale)
   const enabled = useAgentTools((state) => state.enabled)
   const flags = useAgentTools((state) => state.flags)
   const [notification, setNotification] = useState<NotificationState>(readNotificationState)
+  const [clipboard, setClipboard] = useState<ClipboardState>('checking')
   const workspaceEnabled = useWorkspace((state) => state.enabled)
   const zh = locale.startsWith('zh')
 
   // 通知权限可能在别处变更，切回这个分组时重新读一次
   useEffect(() => {
     setNotification(readNotificationState())
+  }, [])
+
+  // 剪贴板权限同理；读数要求权限，设置页把状态标出来并可就地申请
+  useEffect(() => {
+    void clipboardReadPermission().then(setClipboard)
   }, [])
 
   const requestNotification = async () => {
@@ -60,6 +76,22 @@ export const AgentToolsSetting = () => {
     showToast({
       key: permission === 'granted' ? 'agentToolsNotifyGranted' : 'agentToolsNotifyDenied',
     })
+  }
+
+  /** 在点击手势里发起读取，浏览器才会弹出剪贴板权限申请 */
+  const requestClipboard = async () => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+      setClipboard('unsupported')
+      showToast({ key: 'agentToolsClipboardUnsupported' })
+      return
+    }
+    const result = await readClipboardText()
+    setClipboard(await clipboardReadPermission())
+    showToast(
+      result.ok
+        ? { key: 'agentToolsClipboardGrantedToast' }
+        : { key: 'agentToolsClipboardDeniedToast', type: 'error' }
+    )
   }
 
   return (
@@ -107,14 +139,18 @@ export const AgentToolsSetting = () => {
         <span className={styles.capability} data-ok={notification === 'granted' || undefined}>
           {t('agentToolsCapNotify')}：{t(`agentToolsNotify_${notification}`)}
         </span>
-        <span className={styles.capability}>
-          {t('agentToolsCapClipboard')}：
-          {t(
-            typeof navigator !== 'undefined' && navigator.clipboard
-              ? 'agentToolsCapAvailable'
-              : 'agentToolsCapUnavailable'
-          )}
+        <span className={styles.capability} data-ok={clipboard === 'granted' || undefined}>
+          {t('agentToolsCapClipboard')}：{t(CLIPBOARD_STATE_KEY[clipboard])}
         </span>
+        {clipboard === 'prompt' || clipboard === 'denied' ? (
+          <button
+            type="button"
+            className={styles.linkButton}
+            onClick={() => void requestClipboard()}
+          >
+            {t('agentToolsClipboardRequest')}
+          </button>
+        ) : null}
         <span className={styles.capability}>
           {t('agentToolsCapLocation')}：
           {t('geolocation' in navigator ? 'agentToolsCapAvailable' : 'agentToolsCapUnavailable')}

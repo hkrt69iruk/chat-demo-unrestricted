@@ -73,12 +73,12 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk`（113 MiB，versionCode 298，SHA-256 `cbed00497338f2817572ed6d87a81487c6bfdad9444ccf22c9654a7910d56ff0`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.29.apk`（113 MiB，versionCode 299，SHA-256 `15e9a24b2571441a383da8a534be7c7ac8d0cee9ec0734ab238dc34a3ac6c810`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-11，v2.7.28，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-12，v2.7.29，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -111,6 +111,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.29**：① 修复浏览器工具**读取剪贴板**。读取改为在确认弹窗「允许」按钮的点击手势里同步发起，浏览器才会弹出剪贴板权限申请（不再直接被拒绝）；设置 → 浏览器工具显示剪贴板权限状态，并提供「申请剪贴板权限」按钮；被拒绝时给出可操作的提示。② 设置 → 思维链新增**「注入内容自动折叠」**：开启后回复结束时把「已注入思维链」自动收起（历史消息默认收起）；生成过程中仍展开，手动点开后不再自动折叠。详见 [3.65 修复浏览器工具读剪贴板](docs/zh/03-changes.md#365-修复浏览器工具读剪贴板2729) 与 [3.66 注入内容自动折叠](docs/zh/03-changes.md#366-注入内容自动折叠2729)。
 
 - **2.7.28**：① 从 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo) 移植**会话搜索**：侧栏与收起侧栏都有搜索入口，`Ctrl/⌘+K` 打开，在本机 IndexedDB 做全文检索，结果显示会话标题、时间、命中片段与分支徽标，点击直接跳到该会话。② **侧栏响应式对齐官网**：<768px 移动端抽屉；768–1024px 固定侧栏但强制收起为左上角胶囊；≥1024px 才按用户设置展开 / 收起。③ 侧栏加宽到 300px，应用名不再被截断。④ 删掉输入栏多余的统计按钮；**每条 AI 回复的操作栏新增「本轮消耗额度」按钮**：显示这一轮的输入 / 输出 tokens、单价与金额（统一 ¥ 人民币），区分高峰 / 空闲计价，本地模型、预设回复与关键词拒答标「免费」，底部保留上下文占用进度。详见 [3.63 会话搜索与侧栏响应式](docs/zh/03-changes.md#363-会话搜索与侧栏响应式2728) 与 [3.64 本轮消耗额度](docs/zh/03-changes.md#364-本轮消耗额度2728)。
 

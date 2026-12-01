@@ -555,6 +555,15 @@ export const en = {
   agentToolsCapLocation: 'Location',
   agentToolsCapAvailable: 'available',
   agentToolsCapUnavailable: 'unavailable',
+  agentToolsClipboardChecking: 'checking',
+  agentToolsClipboardGranted: 'granted',
+  agentToolsClipboardPrompt: 'not granted',
+  agentToolsClipboardDenied: 'denied',
+  agentToolsClipboardUnavailable: 'unavailable',
+  agentToolsClipboardRequest: 'Request clipboard permission',
+  agentToolsClipboardUnsupported: 'This environment cannot read the clipboard',
+  agentToolsClipboardGrantedToast: 'Clipboard permission granted',
+  agentToolsClipboardDeniedToast: 'Clipboard permission not granted',
   agentToolsNotify_unsupported: 'unsupported',
   agentToolsNotify_default: 'not granted',
   agentToolsNotify_granted: 'granted',
@@ -633,6 +642,9 @@ export const en = {
   toolApprovalAllow: 'Allow',
   toolApprovalReject: 'Reject',
   toolApprovalRemember: 'Allow this tool for this conversation',
+  toolApprovalWorking: 'Requesting permission…',
+  toolApprovalGestureHint:
+    'After clicking Allow, the browser will ask for clipboard permission. Please choose Allow.',
   settingDialogAsideMemoryOptionLabel: 'Memory',
   memorySavedHeader:
     'Here is the user’s long-term memory (personal facts, preferences and requirements; follow them naturally):',
@@ -809,6 +821,11 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2729Title: 'v2.7.29 · 2026-12',
+  changelogV2729Clipboard:
+    'Fixes the browser tool clipboard read: the read now starts inside the Allow click gesture so the browser shows its clipboard permission prompt; Settings → Browser tools shows the clipboard permission state with a “Request clipboard permission” button, and denials now return an actionable message.',
+  changelogV2729CotCollapse:
+    'Settings → Chain of thought gains “Auto-collapse injected chain”: once enabled, the injected chain collapses when the reply ends (historical messages start collapsed); it stays expanded while generating and a manual toggle is never overridden.',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width:
     'The sidebar is widened to 300px so the app name deepseek unrestricted is no longer clipped to unrestri….',
@@ -888,6 +905,9 @@ export const en = {
   settingsCustomCotCount: '{count} / {max} characters',
   settingsCustomCotInsertExample: 'Insert default prompt',
   settingsCustomCotClear: 'Clear',
+  customCotAutoCollapseLabel: 'Auto-collapse injected chain',
+  customCotAutoCollapseDesc:
+    'When on, the “injected chain” collapses once the reply ends (historical messages start collapsed too). It stays expanded while generating, and a manual toggle is never overridden.',
   settingsCustomCotExample:
     '1. Restate the question and confirm the goal, constraints and deliverable.\n2. List known facts and unknowns; flag possible factual errors or ambiguity.\n3. Compare at least two approaches and pick the more reliable one.\n4. Derive step by step and check key steps and edge cases.\n5. Give the conclusion first, then a structured rationale.',
   settingsCustomCotStatusDirectTitle: 'Deep thinking off: injected directly',
