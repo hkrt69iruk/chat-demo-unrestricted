@@ -30,6 +30,7 @@ import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
 import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
+import { RoundCostButton } from './RoundCostButton.js'
 import { InjectedCot } from './InjectedCot.js'
 import { ToolCallCards } from '../agent/ToolCallCards.js'
 import { ReplyArea } from './ReplyArea.js'
@@ -265,6 +266,7 @@ export const AssistantMessage = memo(function AssistantMessage({
                 regenerateReply(sessionId, message.id)
               }}
             />
+            <RoundCostButton message={message} />
           </div>
           {isLast && canContinueReply(message, allowRefused) ? (
             <Button

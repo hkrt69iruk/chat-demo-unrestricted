@@ -113,6 +113,11 @@ export type AssistantMessage = MessageBranch & {
   /** 最近一次请求的用量，续写后更新 */
   usage?: MessageUsage
   /**
+   * 这条回复由本地生成、没有发出 API 请求：预设回答或关键词拒答。
+   * 「本轮消耗额度」据此直接标「免费」，不按模型单价估算。
+   */
+  localReply?: 'staged' | 'refusal'
+  /**
    * 本地改写记录：改后的正文与思维链直接写回 blocks，这里只保存首次改写前的原始块快照，
    * 用于「还原原文」。续写会让快照与当前块对不上，因此续写时丢弃该记录。
    */

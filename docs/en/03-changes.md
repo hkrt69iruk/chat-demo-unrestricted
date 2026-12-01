@@ -1434,3 +1434,23 @@ Ports the idea from [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice) (MIT
 | Browser: search entry, hit list, click-to-jump, Esc to close, Ctrl/⌘+K to open | pass |
 | Browser: 900px shows the capsule, 1100px follows the setting, 412px drawer | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.64 This round's cost (2.7.28)
+
+**The redundant statistics button is removed from the composer.** The standalone "session statistics" icon button next to the ring is gone; the ring stays and remains the session-statistics entry.
+
+**Every AI reply gains a "This round's cost" button (ported from the official DeepSeek site).** The reply action bar (after copy / read aloud / feedback / edit / regenerate) gains a database-icon button with the tooltip "This round's cost". Opening it shows that reply's own usage and cost:
+
+- Title "This round" plus a "Free" tag; amounts are always in CNY (¥) with a `CNY` suffix;
+- Estimated with official unit prices, labelled "Estimated at peak / off-peak rates";
+- Separate input / output rows: cache miss and cache hit are split, each with unit price (CNY / 1M tokens), tokens and amount;
+- A ring progress line at the bottom: "Context used by this round: N%";
+- Local models, preset replies and local keyword refusals are marked "Free" (no API cost).
+
+Each reply uses its own `createdAt` for peak / off-peak and its own `usage` for the amount, so history and branches show the real cost of that round. Pricing: weekdays 09:00–12:00 and 14:00–18:00 (Asia/Shanghai) are peak with double rates; everything else (including weekends) is off-peak; cache writes count as cache misses.
+
+| Check | Result |
+| --- | --- |
+| Node: peak / off-peak, cache hit / miss, cache writes, local & preset free, weekend off-peak, no usage means no cost | 5 pass |
+| Browser: button in the reply bar, hover tooltip, popover amount and rows, preset reply "Free", survives reload, ring still opens session statistics | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

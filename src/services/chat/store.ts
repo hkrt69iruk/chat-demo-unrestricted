@@ -487,6 +487,7 @@ const createStagedReply = (text: string): AssistantMessage => {
     prefix: true,
     status: 'done',
     stopReason: 'end_turn',
+    localReply: 'staged',
     blocks: [{ type: 'text', text }],
   }
 }
@@ -505,6 +506,7 @@ const createRefusedReply = (): AssistantMessage => {
     prefix: false,
     status: 'done',
     stopReason: 'refusal',
+    localReply: 'refusal',
     blocks: [{ type: 'text', text, isTemplate: true }],
   }
 }

@@ -455,12 +455,6 @@
   }
 }
 
-/* 窄屏空间不够：圆环本身就作为统计入口，隐藏独立按钮 */
-@media not all and (min-width: 560px) {
-  .statsButton {
-    display: none;
-  }
-}
 
 /* 更窄的屏幕上收紧工具行，避免四个开关把发送区挤出容器 */
 @media not all and (min-width: 400px) {

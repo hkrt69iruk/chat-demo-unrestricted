@@ -304,9 +304,10 @@ export const usageCost = (
 ): number => {
   const price = modelPriceFor(model)
   const multiplier = isPeakHour(at, holiday) ? 2 : 1
+  // 写入缓存的输入按未命中价计：它们这一轮也没命中缓存
   const tokens =
     (usage.cache_read_input_tokens ?? 0) * price.cacheHit +
-    (usage.input_tokens ?? 0) * price.cacheMiss +
+    ((usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0)) * price.cacheMiss +
     (usage.output_tokens ?? 0) * price.output
   return (tokens * multiplier) / 1e6
 }

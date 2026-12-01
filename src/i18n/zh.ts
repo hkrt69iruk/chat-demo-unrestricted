@@ -734,6 +734,8 @@ export const zh = {
   sessionSearching: '正在搜索…',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width: '侧边栏加宽到 300px：应用名 deepseek unrestricted 不再被截成 unrestri…。',
+  changelogV2728RoundCost:
+    '每条 AI 回复的操作栏新增「本轮消耗额度」按钮：点开显示这一轮的输入 / 输出 tokens、单价与金额（统一 ¥ 人民币，高峰 / 空闲区分），本地模型、预设回复与关键词拒答标「免费」，底部显示上下文占用进度。',
   changelogV2728Search:
     '移植 deepseek-chat-demo 的会话搜索：侧栏与收起侧栏新增搜索入口，Ctrl/⌘+K 打开，在本机 IndexedDB 全文检索并显示命中片段与分支徽标，点击直接跳到该对话。',
   changelogV2728Sider:
@@ -1236,10 +1238,26 @@ export const zh = {
   contextCompressionLine: '已压缩 {rounds} 轮，约省 {saved}',
   contextUsageEmpty: '发送消息后显示上下文占用',
 
+  roundCostTitle: '本轮消耗额度',
+  roundCostFree: '免费',
+  roundCostEstimateNote: '按「{period}」价格估算',
+  roundCostInput: '输入',
+  roundCostOutput: '输出',
+  roundCostCacheMiss: '缓存未命中',
+  roundCostCacheHit: '命中缓存',
+  roundCostUnitPrice: '单价',
+  roundCostTokens: '用量',
+  roundCostAmount: '金额',
+  roundCostPerMillion: ' / 百万 tokens',
+  roundCostEmpty: '这一轮没有 API 用量',
+  roundCostLocalFree: '本地模型免费，不产生 API 费用',
+  roundCostStagedFree: '预设回复由本地模板生成，免费',
+  roundCostRefusalFree: '本地关键词拒答，免费',
+  roundCostContextLine: '截止到本轮，上下文已占用 {percent}%',
+
   sessionPromptNotice: '本会话使用实验台组合的系统提示词',
   sessionPromptClear: '恢复默认',
 
-  statsOpen: '查看会话统计',
   statsTitle: '会话统计',
   statsLive: '本次生成',
   statsSession: '整个会话',

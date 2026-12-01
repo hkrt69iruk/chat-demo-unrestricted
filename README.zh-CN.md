@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk`（113 MiB，versionCode 298，SHA-256 `cee70c3ef5f13670235864bc158fd1125770f00a1a2594a25845f739d6f29e1f`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.28.apk`（113 MiB，versionCode 298，SHA-256 `cbed00497338f2817572ed6d87a81487c6bfdad9444ccf22c9654a7910d56ff0`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -112,7 +112,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
-- **2.7.28**：① 从 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo) 移植**会话搜索**：侧栏与收起侧栏都有搜索入口，`Ctrl/⌘+K` 打开，在本机 IndexedDB 做全文检索，结果显示会话标题、时间、命中片段与分支徽标，点击直接跳到该会话。② **侧栏响应式对齐官网**：<768px 移动端抽屉；768–1024px 固定侧栏但强制收起为左上角胶囊；≥1024px 才按用户设置展开 / 收起。③ 侧栏加宽到 300px，应用名不再被截断。详见 [3.63 会话搜索与侧栏响应式](docs/zh/03-changes.md#363-会话搜索与侧栏响应式2728)。
+- **2.7.28**：① 从 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo) 移植**会话搜索**：侧栏与收起侧栏都有搜索入口，`Ctrl/⌘+K` 打开，在本机 IndexedDB 做全文检索，结果显示会话标题、时间、命中片段与分支徽标，点击直接跳到该会话。② **侧栏响应式对齐官网**：<768px 移动端抽屉；768–1024px 固定侧栏但强制收起为左上角胶囊；≥1024px 才按用户设置展开 / 收起。③ 侧栏加宽到 300px，应用名不再被截断。④ 删掉输入栏多余的统计按钮；**每条 AI 回复的操作栏新增「本轮消耗额度」按钮**：显示这一轮的输入 / 输出 tokens、单价与金额（统一 ¥ 人民币），区分高峰 / 空闲计价，本地模型、预设回复与关键词拒答标「免费」，底部保留上下文占用进度。详见 [3.63 会话搜索与侧栏响应式](docs/zh/03-changes.md#363-会话搜索与侧栏响应式2728) 与 [3.64 本轮消耗额度](docs/zh/03-changes.md#364-本轮消耗额度2728)。
 
 - **2.7.27**：① 修复桌面网页往下滚会误进 Unkernel Linux——桌面端不再监听滚轮，滚轮判定只保留在安卓壳，触屏下拉所有端仍可用。② GenUI 工具按 dsh-genui 继续细化：新增步骤、时间线、引用、标签、链接、图片、mermaid、色块图、主视觉、评分与折叠面板，图表支持环形图，并兼容 dsh-genui 的字段别名（content / pairs / headers / data 等）；链接与图片只接受 http(s)，色块只接受 `#hex` 或 `var(--…)`。详见 [3.62 修复滚轮误进 Unkernel，细化 GenUI](docs/zh/03-changes.md#362-修复滚轮误进-unkernel细化-genui2727)。
 

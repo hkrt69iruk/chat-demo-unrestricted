@@ -812,6 +812,8 @@ export const en = {
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width:
     'The sidebar is widened to 300px so the app name deepseek unrestricted is no longer clipped to unrestri….',
+  changelogV2728RoundCost:
+    'Every AI reply action bar gains a "This round\'s cost" button: it shows that reply\'s input / output tokens, unit price and amount in CNY (¥) at peak / off-peak rates, marks local models, preset replies and keyword refusals as free, and shows context usage at the bottom.',
   changelogV2728Search:
     'Ports conversation search from deepseek-chat-demo: a search entry in the sidebar and the collapsed sidebar, Ctrl/⌘+K opens it, and local IndexedDB full-text search shows snippets and branch badges before jumping to the chat.',
   changelogV2728Sider:
@@ -1336,10 +1338,26 @@ export const en = {
   contextCompressionLine: 'Compressed {rounds} rounds, about {saved} saved',
   contextUsageEmpty: 'Context usage appears after the first message',
 
+  roundCostTitle: 'This round',
+  roundCostFree: 'Free',
+  roundCostEstimateNote: 'Estimated at {period} rates',
+  roundCostInput: 'Input',
+  roundCostOutput: 'Output',
+  roundCostCacheMiss: 'Cache miss',
+  roundCostCacheHit: 'Cache hit',
+  roundCostUnitPrice: 'Unit price',
+  roundCostTokens: 'Tokens',
+  roundCostAmount: 'Amount',
+  roundCostPerMillion: ' / 1M tokens',
+  roundCostEmpty: 'No API usage for this round',
+  roundCostLocalFree: 'Local models are free — no API cost',
+  roundCostStagedFree: 'Preset replies are generated locally and free',
+  roundCostRefusalFree: 'Local keyword refusal — free',
+  roundCostContextLine: 'Context used by this round: {percent}%',
+
   sessionPromptNotice: 'This chat uses a lab combo system prompt',
   sessionPromptClear: 'Use default',
 
-  statsOpen: 'Session statistics',
   statsTitle: 'Session statistics',
   statsLive: 'Current run',
   statsSession: 'Whole session',

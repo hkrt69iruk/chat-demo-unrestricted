@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import {
   IconAttachmentOutline22,
   IconCameraOutline22,
-  IconDataOutline16,
   IconGalleryOutline22,
   IconGlobeLanguageOutline14,
   IconPaperclipOutline16,
@@ -367,14 +366,6 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         ) : null}
         <div className={styles.right}>
           <ContextRing sessionId={sessionId} streaming={streaming} onOpen={openStats} />
-          <IconButton
-            className={styles.statsButton}
-            size="m"
-            tone="tertiary"
-            icon={<IconDataOutline16 />}
-            tooltip={t('statsOpen')}
-            onClick={openStats}
-          />
           <VoiceButton
             status={voice.status}
             disabled={!voice.available}

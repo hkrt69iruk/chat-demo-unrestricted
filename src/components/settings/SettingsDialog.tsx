@@ -845,6 +845,7 @@ const ChangelogSetting = () => {
         'changelogV2728Search',
         'changelogV2728Sider',
         'changelogV2728Width',
+        'changelogV2728RoundCost',
         'changelogV2728Credit',
       ],
     },
