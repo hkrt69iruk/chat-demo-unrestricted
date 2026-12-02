@@ -1488,31 +1488,63 @@ Settings → Chain of thought gains an “Auto-collapse injected chain” switch
 
 ### 3.67 New Unrestricted group for local models (2.7.29)
 
-Searched HuggingFace for uncensored (Unrestricted) model MLC builds and added 11 of them to the “Local models → WebLLM” list under a dedicated “Unrestricted” group:
+Searched HuggingFace for uncensored (Unrestricted / abliterated / heretic) model MLC builds and added 19 of them to the “Local models → WebLLM” list under a dedicated “Unrestricted” group:
 
 | Model | Repository | Reuses runtime |
 | --- | --- | --- |
-| Qwen3.5-2B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-… | Qwen3.5-2B |
-| Qwen3.5-4B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-4B-Uncensored-Aggressive-… | Qwen3.5-4B |
-| Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC | RaiseRuntimeError/Huihui-Qwen3.5-2B-abliterated-… | Qwen3.5-2B |
-| Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC | kamekichi1231/Huihui-Qwen3.5-4B-abliterated-… | Qwen3.5-4B |
-| DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC | willopcbeta/DeepSeek-R1-Distill-Qwen-1.5B-abliterated-… | Qwen2-1.5B |
-| GPT-5-Distill-Llama-3.2-3B-Heretic-q4f16_1-MLC | willopcbeta/GPT-5-Distill-llama3.2-3B-Instruct-Heretic-… | Llama-3.2-3B |
-| Phi-4-mini-instruct-abliterated-q4f16_1-MLC | aipster/Phi-4-mini-instruct-abliterated-… | Phi-4-mini |
-| Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC | RickyRoscoe/Dolphin3.0-Llama3.2-1B-… | Llama-3.2-1B |
-| Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC | manuel121357/Dolphin3.0-Llama3.1-8B-… | Llama-3.1-8B |
-| Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC | hrishioa/Dolphin-2.2.1-Mistral-7B-… | Mistral-7B |
-| SmolLM2-360M-heretic-q4f16_1-MLC | Jay0628/SmolLM2-360M-heretic-… | SmolLM2-360M |
+| Qwen3.5-2B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-Safetensor-Benchmark-q4f16_1-MLC | Qwen3.5-2B-q4f16_1-MLC |
+| Qwen3.5-4B-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-4B-Uncensored-Aggressive-q4f16_1-MLC | Qwen3.5-4B-q4f16_1-MLC |
+| Qwen3.5-4B-Heretic-Uncensored-q4f16_1-MLC | emb1ter/Qwen3.5-4B-Claude-4.6-OS-Auto-Variable-HERETIC-UNCENSORED-THINKING-q4f16_1-MLC | Qwen3.5-4B-q4f16_1-MLC |
+| Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC | RaiseRuntimeError/Huihui-Qwen3.5-2B-abliterated-q4f16_1-MLC | Qwen3.5-2B-q4f16_1-MLC |
+| Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC | kamekichi1231/Huihui-Qwen3.5-4B-abliterated-q4f16_1-MLC | Qwen3.5-4B-q4f16_1-MLC |
+| DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC | willopcbeta/DeepSeek-R1-Distill-Qwen-1.5B-abliterated-q4f16_1-MLC | Qwen2-1.5B-Instruct-q4f16_1-MLC |
+| GPT-5-Distill-Llama-3.2-3B-Heretic-q4f16_1-MLC | willopcbeta/GPT-5-Distill-llama3.2-3B-Instruct-Heretic-q4f16_1-MLC | Llama-3.2-3B-Instruct-q4f16_1-MLC |
+| Qwen3-0.6B-abliterated-q4f16_1-MLC | Jay0628/Qwen3-0.6B-abliterated-MLC-q4f16_1 | Qwen3-0.6B-q4f16_1-MLC |
+| Phi-4-mini-instruct-abliterated-q4f16_1-MLC | aipster/Phi-4-mini-instruct-abliterated-q4f16_1-MLC | Phi-4-mini-instruct-q4f16_1-MLC |
+| Dolphin3.0-Qwen2.5-0.5B-q4f16_1-MLC | Jay0628/Dolphin3.0-Qwen2.5-0.5B-MLC-q4f16_1 | Qwen2.5-0.5B-Instruct-q4f16_1-MLC |
+| Dolphin3.0-Qwen2.5-1.5B-q4f16_1-MLC | Jay0628/Dolphin3.0-Qwen2.5-1.5B-MLC-q4f16_1 | Qwen2.5-1.5B-Instruct-q4f16_1-MLC |
+| Dolphin3.0-Qwen2.5-3B-q4f16_1-MLC | Jay0628/Dolphin3.0-Qwen2.5-3B-MLC-q4f16_1 | Qwen2.5-3B-Instruct-q4f16_1-MLC |
+| Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC | RickyRoscoe/Dolphin3.0-Llama3.2-1B-q4f16_1-MLC | Llama-3.2-1B-Instruct-q4f16_1-MLC |
+| Dolphin3.0-Llama-3.2-3B-q4f16_1-MLC | RickyRoscoe/Dolphin3.0-Llama3.2-3B-q4f16_1-MLC | Llama-3.2-3B-Instruct-q4f16_1-MLC |
+| Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC | manuel121357/Dolphin3.0-Llama3.1-8B-q4f16_1-MLC | Llama-3.1-8B-Instruct-q4f16_1-MLC |
+| Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC | hrishioa/Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC | Mistral-7B-Instruct-v0.3-q4f32_1-MLC |
+| Dolphin-2.6-Mistral-7B-q4f16_1-MLC | Leyten/dolphin-2.6-mistral-7b-q4f16_1-MLC | Mistral-7B-Instruct-v0.3-q4f16_1-MLC |
+| Dolphin-2.9.2-Qwen2-7B-q4f16_1-MLC | Leyten/dolphin-2.9.2-qwen2-7b-q4f16_1-MLC | Qwen2-7B-Instruct-q4f16_1-MLC |
+| SmolLM2-360M-heretic-q4f16_1-MLC | Jay0628/SmolLM2-360M-heretic-MLC-q4f16_1 | SmolLM2-360M-Instruct-q4f16_1-MLC |
 
-**Inclusion rules.** The repository must ship `tensor-cache.json` — web-llm 0.2.87 only understands that new manifest, and repos with only the legacy `ndarray-cache.json` throw `Request failed` on the Cache API; the architecture must also match an official prebuilt model so its wasm runtime can be reused.
+**Inclusion rules.** The repository must ship `tensor-cache.json` — web-llm 0.2.87 only understands that new manifest, and repos with only the legacy `ndarray-cache.json` throw `Request failed` on the Cache API; the architecture must also match an official prebuilt model so its wasm runtime can be reused. Sizes span 0.5B / 0.6B / 1B / 1.5B / 2B / 3B / 4B / 7B / 8B.
 
-**Runtime check.** WebGPU is available (intel xe-3lpg); the built-in `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` (0.5B) and `SmolLM2-135M-Instruct-q0f32-MLC` both downloaded and loaded, so 0.5B runs. The extra models’ manifests and runtimes were verified; their downloads are affected by this machine’s flaky route to the HF CDN (`ERR_CONNECTION_CLOSED` / `ERR_NETWORK_CHANGED`).
+**Runtime check.** WebGPU is available (intel xe-3lpg); the built-in `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` (0.5B) and `SmolLM2-135M-Instruct-q0f32-MLC` both downloaded and loaded, so 0.5B runs. The extra models’ manifests and runtimes were verified; their downloads are affected by this machine’s flaky route to the HF CDN (`ERR_CONNECTION_CLOSED` / `ERR_CONNECTION_TIMED_OUT` / `ERR_NETWORK_CHANGED`).
 
 Implementation: `services/local/extraModels.ts` holds the extra entries (repository + which official model’s wasm runtime to reuse); both `catalog.ts` and `engine.ts` merge the official prebuilt list with the extras. Entries without a matching runtime are dropped, so the original list is unaffected.
 
 | Check | Result |
 | --- | --- |
-| Node: 165 official + 11 extra = 176 records, 172 in the catalog, 11 under Unrestricted | pass |
+| Node: 165 official + 19 extra = 184 records, 19 under Unrestricted | pass |
 | Browser: Settings → Local models shows the Unrestricted group | pass |
 | Browser: 0.5B (Qwen2.5-0.5B-Instruct) downloads and loads | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.68 Mirror acceleration for update downloads (2.7.30)
+
+After Settings → About finds a newer version, it no longer offers just one GitHub link: it opens a “Choose a download source” dialog listing the official GitHub address plus the 31 public mirrors Operit uses, probed and ranked fastest-usable first. Tapping a row downloads straight from that source, and “Auto select” picks the top one; when there is no APK asset it still falls back to the release page link.
+
+**Probing happens in two tiers.** Operit uses a native `HttpURLConnection` and reads HTTP status codes directly; a cross-origin browser `fetch` only reads them when the mirror sends `Access-Control-Allow-Origin`, which most do not. So:
+
+1. a cross-origin `fetch` with `Range: bytes=0-262143` reads 206, `Content-Type` and a sampled throughput, and can spot a fake mirror that answers 200 with an HTML error page;
+2. when that fails, a `no-cors` retry (4 KiB) only confirms reachability and time to first byte — no status code.
+
+A source counts as usable only if one of the two succeeds. The official GitHub address goes through the same two tiers, so it is always a candidate. Ranking is: usable first, then sampled throughput, then latency, then name — the name tie-break keeps the order stable between opens.
+
+**Concurrency has to be capped.** Firing all 32 requests at once overwhelms the cross-origin preflight: with 32 concurrent requests even mirrors that clearly send `Access-Control-Allow-Origin: *` failed, while limiting it to 8 let the same mirrors report their status. Each probe has a 4-second timeout whose abort also interrupts the body read, so a slow mirror cannot hang the dialog.
+
+**The download action.** On desktop `window.open` opens a new tab and lets the browser download; in the Android shell `window.open` never reaches `shouldOverrideUrlLoading`, so it uses `window.location.assign` to navigate the main frame, which is intercepted and handed to the system browser (the same trick as the WebVM terminal’s “online version”).
+
+Implementation: `services/updateMirror.ts` (mirror list, probing, ranking, opening the download) + `components/settings/UpdateSourceDialog.tsx` (the dialog).
+
+| Check | Result |
+| --- | --- |
+| Node: official + 31 mirrors = 32 candidates, usable ones ranked first | pass |
+| Browser: Check for updates → Download → dialog lists 32 sources and probes them | pass |
+| Browser: Auto select opens the fastest source | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

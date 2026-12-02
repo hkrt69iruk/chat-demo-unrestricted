@@ -27,7 +27,7 @@ export type ExtraWebllmModel = {
 }
 
 export const EXTRA_WEBLLM_MODELS: ExtraWebllmModel[] = [
-  // ---- Unrestricted 官方无审查模型（HauhauCS 系列）----
+  // ---- Unrestricted 官方无审查模型（HauhauCS / Heretic 系列）----
   {
     model_id: 'Qwen3.5-2B-Uncensored-q4f16_1-MLC',
     repo: 'emb1ter/Qwen3.5-2B-Uncensored-HauhauCS-Aggressive-Safetensor-Benchmark-q4f16_1-MLC',
@@ -37,6 +37,12 @@ export const EXTRA_WEBLLM_MODELS: ExtraWebllmModel[] = [
   {
     model_id: 'Qwen3.5-4B-Uncensored-q4f16_1-MLC',
     repo: 'emb1ter/Qwen3.5-4B-Uncensored-Aggressive-q4f16_1-MLC',
+    libFrom: 'Qwen3.5-4B-q4f16_1-MLC',
+    overrides: { context_window_size: 4096 },
+  },
+  {
+    model_id: 'Qwen3.5-4B-Heretic-Uncensored-q4f16_1-MLC',
+    repo: 'emb1ter/Qwen3.5-4B-Claude-4.6-OS-Auto-Variable-HERETIC-UNCENSORED-THINKING-q4f16_1-MLC',
     libFrom: 'Qwen3.5-4B-q4f16_1-MLC',
     overrides: { context_window_size: 4096 },
   },
@@ -64,15 +70,40 @@ export const EXTRA_WEBLLM_MODELS: ExtraWebllmModel[] = [
     libFrom: 'Llama-3.2-3B-Instruct-q4f16_1-MLC',
   },
   {
+    model_id: 'Qwen3-0.6B-abliterated-q4f16_1-MLC',
+    repo: 'Jay0628/Qwen3-0.6B-abliterated-MLC-q4f16_1',
+    libFrom: 'Qwen3-0.6B-q4f16_1-MLC',
+  },
+  {
     model_id: 'Phi-4-mini-instruct-abliterated-q4f16_1-MLC',
     repo: 'aipster/Phi-4-mini-instruct-abliterated-q4f16_1-MLC',
     libFrom: 'Phi-4-mini-instruct-q4f16_1-MLC',
   },
   // ---- Dolphin 无审查系列 ----
   {
+    model_id: 'Dolphin3.0-Qwen2.5-0.5B-q4f16_1-MLC',
+    repo: 'Jay0628/Dolphin3.0-Qwen2.5-0.5B-MLC-q4f16_1',
+    libFrom: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
+  },
+  {
+    model_id: 'Dolphin3.0-Qwen2.5-1.5B-q4f16_1-MLC',
+    repo: 'Jay0628/Dolphin3.0-Qwen2.5-1.5B-MLC-q4f16_1',
+    libFrom: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
+  },
+  {
+    model_id: 'Dolphin3.0-Qwen2.5-3B-q4f16_1-MLC',
+    repo: 'Jay0628/Dolphin3.0-Qwen2.5-3B-MLC-q4f16_1',
+    libFrom: 'Qwen2.5-3B-Instruct-q4f16_1-MLC',
+  },
+  {
     model_id: 'Dolphin3.0-Llama-3.2-1B-q4f16_1-MLC',
     repo: 'RickyRoscoe/Dolphin3.0-Llama3.2-1B-q4f16_1-MLC',
     libFrom: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+  },
+  {
+    model_id: 'Dolphin3.0-Llama-3.2-3B-q4f16_1-MLC',
+    repo: 'RickyRoscoe/Dolphin3.0-Llama3.2-3B-q4f16_1-MLC',
+    libFrom: 'Llama-3.2-3B-Instruct-q4f16_1-MLC',
   },
   {
     model_id: 'Dolphin3.0-Llama-3.1-8B-q4f16_1-MLC',
@@ -83,6 +114,16 @@ export const EXTRA_WEBLLM_MODELS: ExtraWebllmModel[] = [
     model_id: 'Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC',
     repo: 'hrishioa/Dolphin-2.2.1-Mistral-7B-q4f32_1-MLC',
     libFrom: 'Mistral-7B-Instruct-v0.3-q4f32_1-MLC',
+  },
+  {
+    model_id: 'Dolphin-2.6-Mistral-7B-q4f16_1-MLC',
+    repo: 'Leyten/dolphin-2.6-mistral-7b-q4f16_1-MLC',
+    libFrom: 'Mistral-7B-Instruct-v0.3-q4f16_1-MLC',
+  },
+  {
+    model_id: 'Dolphin-2.9.2-Qwen2-7B-q4f16_1-MLC',
+    repo: 'Leyten/dolphin-2.9.2-qwen2-7b-q4f16_1-MLC',
+    libFrom: 'Qwen2-7B-Instruct-q4f16_1-MLC',
   },
   // ---- 其它无审查小模型 ----
   {

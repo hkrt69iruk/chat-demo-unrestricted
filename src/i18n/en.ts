@@ -437,6 +437,17 @@ export const en = {
     'On Android download the APK and install it over the current app; settings and chats stay',
   updateNotes: 'Release notes',
   updatePublishedAt: 'Published {date}',
+  updateSourceTitle: 'Choose a download source',
+  updateSourceDesc:
+    'The official GitHub address can be slow or time out in some regions. Common mirrors are listed below and probed one by one: tap a row to download from that source, or use “Auto select” for the fastest one.',
+  updateSourceAuto: 'Auto select',
+  updateSourceGithub: 'GitHub official',
+  updateSourceGithubDesc: 'Official address, may be slow in some regions',
+  updateSourceMirror: '{name} mirror',
+  updateSourceSummary: '{ok} / {total} sources usable',
+  updateSourceProbing: 'Probing…',
+  updateSourceLatency: '{ms} ms',
+  updateSourceFailed: 'Unavailable',
   workspacePersistNative: 'App storage (managed by Android; not cleared with browser data)',
   workspacePersistGranted: 'granted (the browser will not evict it automatically)',
   workspacePersistNotGranted: 'not granted (may be evicted when space runs low)',
@@ -821,13 +832,16 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2730Title: 'v2.7.30 · 2026-12',
+  changelogV2730Mirror:
+    'The Settings → About update download gains mirror acceleration: porting Operit’s GitHub mirror list, the download-source dialog probes the official address and 31 public mirrors in parallel, ranks the usable ones fastest first, and lets you tap a row to download from that source or use “Auto select” for the fastest. When a cross-origin probe cannot read the status, it falls back to a no-cors reachability check; on Android the system browser takes over the download.',
   changelogV2729Title: 'v2.7.29 · 2026-12',
   changelogV2729Clipboard:
     'Fixes the browser tool clipboard read: the read now starts inside the Allow click gesture so the browser shows its clipboard permission prompt; Settings → Browser tools shows the clipboard permission state with a “Request clipboard permission” button, and denials now return an actionable message.',
   changelogV2729CotCollapse:
     'Settings → Chain of thought gains “Auto-collapse injected chain”: once enabled, the injected chain collapses when the reply ends (historical messages start collapsed); it stays expanded while generating and a manual toggle is never overridden.',
   changelogV2729LocalModels:
-    'Local models → WebLLM gains an Unrestricted group: 11 uncensored-model MLC builds sourced from HuggingFace (Unrestricted Qwen3.5-2B / 4B, Huihui Qwen3.5-2B / 4B, R1-Distill-Qwen-1.5B, GPT-5-Distill-Llama-3.2-3B, Phi-4-mini, Dolphin3.0 1B / 8B / Mistral-7B, SmolLM2-360M), reusing the matching official wasm runtime; only repositories shipping tensor-cache.json are included.',
+    'Local models → WebLLM gains an Unrestricted group: 19 uncensored-model MLC builds sourced from HuggingFace (0.5B / 0.6B / 1B / 1.5B / 2B / 3B / 4B / 7B / 8B, covering Unrestricted, Huihui, Dolphin and abliterated / heretic series), reusing the matching official wasm runtime; only repositories shipping tensor-cache.json are included (required by web-llm 0.2.87).',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width:
     'The sidebar is widened to 300px so the app name deepseek unrestricted is no longer clipped to unrestri….',

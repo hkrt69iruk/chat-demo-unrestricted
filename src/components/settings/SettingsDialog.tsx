@@ -841,6 +841,10 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2730Title',
+      items: ['changelogV2730Mirror'],
+    },
+    {
       title: 'changelogV2729Title',
       items: ['changelogV2729Clipboard', 'changelogV2729CotCollapse', 'changelogV2729LocalModels'],
     },

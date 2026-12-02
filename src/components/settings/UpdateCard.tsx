@@ -8,6 +8,7 @@ import {
   type UpdateInfo,
 } from '../../services/update.js'
 import { useSettings } from '../../services/settings.js'
+import { UpdateSourceDialog } from './UpdateSourceDialog.js'
 import styles from './UpdateCard.module.css'
 
 /** GitHub 的 ISO 时间转成本地可读时间 */
@@ -31,6 +32,7 @@ export const UpdateCard = () => {
   const [checking, setChecking] = useState(false)
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sourcesOpen, setSourcesOpen] = useState(false)
 
   const check = async () => {
     setChecking(true)
@@ -46,8 +48,6 @@ export const UpdateCard = () => {
   }
 
   const notes = info?.notes?.trim() ?? ''
-  // 优先给 APK 直链，没有产物就退回 Release 页面
-  const downloadUrl = info ? info.apkUrl || info.pageUrl : ''
 
   return (
     <div className={styles.card} data-section="update">
@@ -72,9 +72,16 @@ export const UpdateCard = () => {
           {info.hasUpdate ? (
             <>
               {isAndroidApp() ? <div className={styles.hint}>{t('updateAndroidHint')}</div> : null}
-              <a className={styles.download} href={downloadUrl} target="_blank" rel="noreferrer">
-                {t('updateDownload')}
-              </a>
+              {/* 有 APK 产物时挑下载源（官方 + 镜像加速）；没有产物只能给 Release 页面 */}
+              {info.apkUrl ? (
+                <Button size="s" onClick={() => setSourcesOpen(true)}>
+                  {t('updateDownload')}
+                </Button>
+              ) : (
+                <a className={styles.download} href={info.pageUrl} target="_blank" rel="noreferrer">
+                  {t('updateDownload')}
+                </a>
+              )}
             </>
           ) : null}
           {info.publishedAt ? (
@@ -89,6 +96,9 @@ export const UpdateCard = () => {
             </details>
           ) : null}
         </div>
+      ) : null}
+      {info?.apkUrl && sourcesOpen ? (
+        <UpdateSourceDialog url={info.apkUrl} onClose={() => setSourcesOpen(false)} />
       ) : null}
     </div>
   )

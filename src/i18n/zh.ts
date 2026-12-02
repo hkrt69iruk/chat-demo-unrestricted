@@ -378,6 +378,17 @@ export const zh = {
   updateAndroidHint: '安卓端下载 APK 覆盖安装即可，设置与对话都会保留',
   updateNotes: '更新内容',
   updatePublishedAt: '发布于 {date}',
+  updateSourceTitle: '选择下载源',
+  updateSourceDesc:
+    '官方 GitHub 地址在国内可能较慢或超时。下面列出常用镜像并逐个探测：点一行直接从该源下载，或点「自动选择」用最快的那一个。',
+  updateSourceAuto: '自动选择',
+  updateSourceGithub: 'GitHub 官方',
+  updateSourceGithubDesc: '官方地址，国内可能较慢',
+  updateSourceMirror: '{name} 镜像',
+  updateSourceSummary: '可用 {ok} / {total} 个源',
+  updateSourceProbing: '正在探测…',
+  updateSourceLatency: '{ms} ms',
+  updateSourceFailed: '不可用',
   workspacePersistNative: '应用存储（Android 管理，不会随浏览器数据清理）',
   workspacePersistGranted: '已获授权（浏览器不会自动清理）',
   workspacePersistNotGranted: '未获授权（存储不足时可能被清理）',
@@ -743,13 +754,16 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2730Title: 'v2.7.30 · 2026-12',
+  changelogV2730Mirror:
+    '设置 → 关于的更新下载支持镜像加速：移植 Operit 的 GitHub 镜像列表，打开下载源弹窗后并行探测官方地址与 31 个公共镜像，按「能用的最快在前」排序，点一行直接从该源下载，或点「自动选择」用最快的那一个。浏览器跨域探测读不到状态码时改用 no-cors 确认可达性；安卓壳里交给系统浏览器下载。',
   changelogV2729Title: 'v2.7.29 · 2026-12',
   changelogV2729Clipboard:
     '修复浏览器工具读剪贴板：点「允许」时在点击手势里发起读取，浏览器才会弹出剪贴板权限申请；设置 → 浏览器工具新增剪贴板权限状态与「申请剪贴板权限」按钮，被拒绝时给出可操作的提示。',
   changelogV2729CotCollapse:
     '设置 → 思维链新增「注入内容自动折叠」：开启后回复结束时把「已注入思维链」自动收起，历史消息默认收起；生成过程中仍展开，手动点开后不再自动折叠。',
   changelogV2729LocalModels:
-    '本地模型 → WebLLM 新增「Unrestricted」分组：从 HuggingFace 搜索并接入 11 个无审查模型的 MLC 构建（Unrestricted Qwen3.5-2B / 4B、Huihui Qwen3.5-2B / 4B、R1-Distill-Qwen-1.5B、GPT-5-Distill-Llama-3.2-3B、Phi-4-mini、Dolphin3.0 1B / 8B / Mistral-7B、SmolLM2-360M），复用同架构官方 wasm 运行库；只收带 tensor-cache.json 的仓库。',
+    '本地模型 → WebLLM 新增「Unrestricted」分组：从 HuggingFace 搜索并接入 19 个无审查模型的 MLC 构建（含 0.5B / 0.6B / 1B / 1.5B / 2B / 3B / 4B / 7B / 8B，覆盖 Unrestricted、Huihui、Dolphin、abliterated / heretic 系列），复用同架构官方 wasm 运行库；只收带 tensor-cache.json 的仓库（web-llm 0.2.87 的要求）。',
   changelogV2728Title: 'v2.7.28 · 2026-11',
   changelogV2728Width: '侧边栏加宽到 300px：应用名 deepseek unrestricted 不再被截成 unrestri…。',
   changelogV2728RoundCost:
