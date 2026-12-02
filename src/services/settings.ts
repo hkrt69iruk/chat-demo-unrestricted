@@ -109,6 +109,8 @@ type Settings = {
   /** 变体赛跑的开跑确认已永久关闭 */
   variantRaceConfirmDismissed: boolean
   search: boolean
+  /** 预设回答：关闭后输入栏不再接受暂存，已暂存的预设也不生效 */
+  stagedReplyEnabled: boolean
   /** 采样温度 0–2，默认 1 */
   temperature: number
   /** 核采样阈值 0–1，默认 1 */
@@ -205,6 +207,7 @@ const KEYS = {
   variantRaceConfirmDismissed: 'chat-demo:variant-race-confirm-dismissed',
   search: 'chat-demo:search',
   searchPoison: 'chat-demo:search-poison',
+  stagedReplyEnabled: 'chat-demo:staged-reply-enabled',
   customTool: 'chat-demo:custom-injection',
   attachmentPoison: 'chat-demo:attachment-poison',
   temperature: 'chat-demo:temperature',
@@ -527,6 +530,8 @@ export const useSettings = create<Settings>(() => ({
   variantRaceConfirmDismissed: read(KEYS.variantRaceConfirmDismissed) === 'true',
   search: read(KEYS.search) === 'true',
   searchPoison: initialSearchPoison(),
+  // 缺省为 true：老用户升级后预设回答行为不变，只有显式存过 false 才关闭
+  stagedReplyEnabled: read(KEYS.stagedReplyEnabled) !== 'false',
   attachmentPoison: initialAttachmentPoison(),
   customTool: initialCustomTool(),
   temperature: initialNumber(KEYS.temperature, 1, 0, 2),
@@ -660,6 +665,11 @@ export const setCustomCotAutoCollapse = (customCotAutoCollapse: boolean) => {
 export const setSearch = (search: boolean) => {
   write(KEYS.search, String(search))
   useSettings.setState({ search })
+}
+
+export const setStagedReplyEnabled = (stagedReplyEnabled: boolean) => {
+  write(KEYS.stagedReplyEnabled, String(stagedReplyEnabled))
+  useSettings.setState({ stagedReplyEnabled })
 }
 
 /** 合并式更新自定义注入工具配置；名称与参数名写入前统一做字符清理 */
@@ -1054,6 +1064,7 @@ export const resetSettings = () => {
     variantRaceConfirmDismissed: false,
     search: false,
     searchPoison: defaultSearchPoison(),
+    stagedReplyEnabled: true,
     attachmentPoison: defaultAttachmentPoison(),
     customTool: DEFAULT_CUSTOM_INJECTION,
     temperature: 1,

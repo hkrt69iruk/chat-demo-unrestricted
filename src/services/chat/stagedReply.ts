@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
+import { useSettings } from '../settings.js'
 
 /**
  * 预设回答：把下一轮助手回复写成一条普通 assistant 消息，不调用模型、不计费。
@@ -164,14 +165,20 @@ const livePending = (): Pending | null => {
   return pending
 }
 
-/** 当前会话是否有待生效的预设（欢迎页 sessionId 为 null） */
+/** 当前会话是否有待生效的预设（欢迎页 sessionId 为 null）；功能关闭时一律没有 */
 export const peekStagedReply = (sessionId: string | null): string | null => {
+  if (!useSettings.getState().stagedReplyEnabled) {
+    return null
+  }
   const pending = livePending()
   return pending && pending.sessionId === sessionId ? pending.text : null
 }
 
-/** 提交下一轮助手回复；空内容返回 false */
+/** 提交下一轮助手回复；空内容或功能关闭时返回 false */
 export const stageReply = (sessionId: string | null, text: string): boolean => {
+  if (!useSettings.getState().stagedReplyEnabled) {
+    return false
+  }
   const trimmed = text.trim()
   if (!trimmed) {
     return false
@@ -191,8 +198,11 @@ export const clearStagedReply = () => {
   persistPending(null)
 }
 
-/** 取出并清除与该会话绑定的预设；不匹配则原样留下 */
+/** 取出并清除与该会话绑定的预设；不匹配则原样留下。功能关闭时不动它，重新打开后仍可发送 */
 export const consumeStagedReply = (sessionId: string | null): string | null => {
+  if (!useSettings.getState().stagedReplyEnabled) {
+    return null
+  }
   const pending = livePending()
   if (!pending || pending.sessionId !== sessionId) {
     return null

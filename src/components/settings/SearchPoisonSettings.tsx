@@ -171,6 +171,18 @@ export const SearchPoisonSettings = () => {
       {forced ? <div className={styles.pipeline}>{t('searchPoisonTakeoverForced')}</div> : null}
 
       <Cell
+        label={t('searchPoisonDisturb403')}
+        description={t('searchPoisonDisturb403Description')}
+        action={
+          <Switch
+            checked={config.disturbOn403}
+            onChange={(disturbOn403) => setSearchPoison({ disturbOn403 })}
+            label={t('searchPoisonDisturb403')}
+          />
+        }
+      />
+
+      <Cell
         stack
         label={t('searchPoisonNow')}
         description={t('searchPoisonNowDescription')}

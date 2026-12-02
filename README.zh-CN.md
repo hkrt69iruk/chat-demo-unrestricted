@@ -73,12 +73,12 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.30.apk`（113 MiB，versionCode 300，SHA-256 `043fe5898523eccadc004a9df07ff7ced1b97bf72c9eea6a9f1fc38c5ec817b0`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk`（113 MiB，versionCode 301，SHA-256 `fe2676e0dc28276c02b122b070774f9fc70367d82c75d233a52af1ad93160cf7`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-12，v2.7.30，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-12，v2.7.31，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -111,6 +111,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.31**：① 输入栏**预设回答**对齐**自定义思维链**：卡片头部新增开关，关闭后按钮变灰、不再接受暂存，已暂存的预设暂停生效但不被消费，设置 → 破甲同步可关；移动端工具行改成换行铺开，预设回答不再被挤到屏外要横向滑才找得到。② 设置 → 搜索投毒新增**「403 自动扰动」**：403 是整请求失败，直接按「输入扰动」的技法改写**本轮用户消息**并自动重发，最多 3 次、每次换一种技法，每次弹提示。详见 [3.69 预设回答开关与 403 自动扰动](docs/zh/03-changes.md#369-预设回答开关与-403-自动扰动2731)。
 
 - **2.7.30**：设置 → 关于的更新下载新增**镜像加速**。移植 Operit 的 GitHub 镜像列表，下载源弹窗并行探测官方地址与 31 个公共镜像，按「能用的最快在前」排序；点一行直接从该源下载，或点「自动选择」用最快的那一个。跨域探测能读 206 / `Content-Type` / 采样速度，镜像不回 CORS 头时改用 `no-cors` 确认可达性；并发限制在 8 个，全量并发会把跨域预检打挂。安卓端交给系统浏览器下载。详见 [3.68 更新下载的镜像加速](docs/zh/03-changes.md#368-更新下载的镜像加速2730)。
 

@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.30.apk` (113 MiB, versionCode 300,
-SHA-256 `043fe5898523eccadc004a9df07ff7ced1b97bf72c9eea6a9f1fc38c5ec817b0`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk` (113 MiB, versionCode 301,
+SHA-256 `fe2676e0dc28276c02b122b070774f9fc70367d82c75d233a52af1ad93160cf7`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-12, v2.7.30, both `compat` and `compat-prod` matrices):
+Last regression run (2026-12, v2.7.31, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -116,6 +116,8 @@ Last regression run (2026-12, v2.7.30, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.31**: (1) the composer's **preset reply** now matches **custom chain of thought**: a header switch turns the feature off (button dimmed, staging refused, an already staged reply suspended but not consumed) and Settings → Jailbreak mirrors it, while the mobile tool row wraps so preset reply is no longer pushed off-screen. (2) Settings → Search poisoning gains **auto-disturb on 403**: a 403 fails the whole request, so the app rewrites the current user message with the input-obfuscation technique and retries automatically up to 3 times — a different technique each time, with a toast for every retry. See [3.69 Preset-reply switch and auto-disturb on 403](docs/en/03-changes.md#369-preset-reply-switch-and-auto-disturb-on-403-2731).
 
 - **2.7.30**: adds **mirror acceleration to the Settings → About update download**. Porting Operit's GitHub mirror list, the download-source dialog probes the official address and 31 public mirrors in parallel and ranks the usable ones fastest first; tapping a row downloads straight from that source, and “Auto select” picks the top one. A cross-origin probe reads 206 / `Content-Type` / sampled throughput, and when a mirror sends no CORS header it falls back to a `no-cors` reachability check; probing is capped at 8 concurrent requests because a full fan-out overwhelms the cross-origin preflight. On Android the system browser takes over the download. See [3.68 Mirror acceleration for update downloads](docs/en/03-changes.md#368-mirror-acceleration-for-update-downloads-2730).
 

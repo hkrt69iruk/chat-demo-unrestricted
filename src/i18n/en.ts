@@ -806,6 +806,8 @@ export const en = {
   stagedReplyTitle: 'Stage the next reply',
   stagedReplyHint:
     'Send any message after this; the assistant will answer with your text. No model call, no billing.',
+  stagedReplyDisabled: 'Preset replies are off; turn them on to stage a reply.',
+  stagedReplyDisabledHint: 'Disabled — turn on to stage a reply and send it on the next turn.',
   stagedReplyPlaceholder: 'Type what the assistant should reply…',
   stagedReplyStage: 'Stage',
   stagedReplyClear: 'Clear',
@@ -832,6 +834,11 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2731Title: 'v2.7.31 · 2026-12',
+  changelogV2731StagedReply:
+    'The composer’s “Preset reply” now matches “Custom chain of thought”: the card header gains a switch (off dims the button, refuses new stages and suspends an already staged reply; Settings → Jailbreak mirrors it), and the mobile tool row wraps so Preset reply is no longer pushed off-screen behind a horizontal scroll.',
+  changelogV2731Disturb403:
+    'Settings → Search poisoning gains “Auto-disturb on 403”: when the server answers 403 (the whole request fails), the current user message is rewritten with the input-obfuscation technique and the request is retried automatically up to 3 times with a different technique each time, with a toast on every retry.',
   changelogV2730Title: 'v2.7.30 · 2026-12',
   changelogV2730Mirror:
     'The Settings → About update download gains mirror acceleration: porting Operit’s GitHub mirror list, the download-source dialog probes the official address and 31 public mirrors in parallel, ranks the usable ones fastest first, and lets you tap a row to download from that source or use “Auto select” for the fastest. When a cross-origin probe cannot read the status, it falls back to a no-cors reachability check; on Android the system browser takes over the download.',
@@ -1105,6 +1112,10 @@ export const en = {
     'When custom results are configured, turning this on withholds the server-side search tool so the model only sees the filtered results below. When off, real search stays; replacements affect the client display only and cannot retract results the server already consumed. The blacklist / whitelist forces takeover.',
   searchPoisonTakeoverForced:
     'The blacklist or whitelist is active, so takeover is forced (no real search this turn); otherwise results cannot be guaranteed to stay out of the model context.',
+  searchPoisonDisturb403: 'Auto-disturb search terms on 403',
+  searchPoisonDisturb403Description:
+    'When the server answers 403, the current user message is rewritten with the input-obfuscation technique and the request is retried up to 3 times, a different technique each time, with a toast for each retry. It does not guarantee success.',
+  search403Disturbed: '403: rewrote the message and retried ({attempt} / {max})',
   searchPoisonNow: 'Custom current time',
   searchPoisonNowDescription:
     'Leave empty for the real time. When set, it changes the latest_reminder date/weekday and the injected search context; UI time and billing stay real.',

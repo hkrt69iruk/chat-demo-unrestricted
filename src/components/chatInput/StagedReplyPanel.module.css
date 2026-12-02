@@ -92,6 +92,11 @@
   border-color: var(--dsw-alias-brand-primary);
 }
 
+.textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .textarea::placeholder {
   color: var(--dsw-alias-label-tertiary);
 }
@@ -186,4 +191,9 @@
   background-color: var(--dsw-alias-button-ghost-active-fill);
   color: var(--dsw-alias-brand-text);
   border-color: var(--dsw-alias-button-ghost-active-border);
+}
+
+/* 功能关闭：输入栏按钮变灰，和未开启的思维链开关一致 */
+.off {
+  opacity: 0.45;
 }

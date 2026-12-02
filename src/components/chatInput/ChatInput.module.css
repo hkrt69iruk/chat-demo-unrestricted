@@ -534,20 +534,16 @@
     flex: 1 0 100%;
   }
 
-  /* 第二排：三个带文字的开关，放不下就自己占一整行 */
+  /* 第二排：带文字的开关（自动越狱 / 扰动 / 思维链 / 智能搜索 / 深度思考 / 预设回答）。
+     窄屏一律换行铺开，不再横向滚动——否则排在最后面的预设回答会被挤到屏外，要滑才找得到。 */
   .advanced {
     display: flex;
     flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     order: 2;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .advanced::-webkit-scrollbar {
-    display: none;
   }
 
   .advanced > * {

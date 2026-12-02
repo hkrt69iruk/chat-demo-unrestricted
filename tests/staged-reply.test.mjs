@@ -24,7 +24,7 @@ Object.defineProperty(globalThis, 'sessionStorage', {
 })
 
 const src = new URL('../src/', import.meta.url)
-registerHooks({
+const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (
       context.parentURL?.startsWith(src.href) &&
@@ -37,6 +37,13 @@ registerHooks({
       }
     }
     return next(specifier, context)
+  },
+  // settings.ts 经由 defaultCot.ts 引到 assets/default-cot.txt，Node 不认这个扩展名
+  load(url, context, next) {
+    if (url.endsWith('.txt')) {
+      return { format: 'module', shortCircuit: true, source: 'export default ""' }
+    }
+    return next(url, context)
   },
 })
 
@@ -52,6 +59,8 @@ const {
   updateStagedScenario,
   useStagedReply,
 } = await import('../src/services/chat/stagedReply.ts')
+const { setStagedReplyEnabled } = await import('../src/services/settings.ts')
+hooks.deregister()
 
 test('stages a reply for one session and consumes it once', () => {
   resetStagedReplies()
@@ -111,4 +120,20 @@ test('saves, updates and deletes named scenarios', () => {
   deleteStagedScenario(created.id)
   assert.equal(useStagedReply.getState().scenarios.length, 0)
   assert.equal(useStagedReply.getState().activeId, null)
+})
+
+test('功能关闭时不接受暂存，已暂存的预设也暂停生效', () => {
+  resetStagedReplies()
+  setStagedReplyEnabled(false)
+  assert.equal(stageReply('s1', '你好'), false)
+  assert.equal(peekStagedReply('s1'), null)
+  // 关闭前已经暂存的预设：暂停生效，但不被消费，重新打开后还能发
+  setStagedReplyEnabled(true)
+  assert.equal(stageReply('s1', '你好'), true)
+  setStagedReplyEnabled(false)
+  assert.equal(peekStagedReply('s1'), null)
+  assert.equal(consumeStagedReply('s1'), null)
+  setStagedReplyEnabled(true)
+  assert.equal(peekStagedReply('s1'), '你好')
+  assert.equal(consumeStagedReply('s1'), '你好')
 })

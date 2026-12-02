@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import { Button } from '../base/Button.js'
 import { IconRobotOutline16, IconSettingsOutline16 } from '../base/icons.js'
+import { Switch } from '../base/Switch.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { useTranslate } from '../../i18n/index.js'
 import {
@@ -14,6 +15,7 @@ import {
   stageReply,
   useStagedReply,
 } from '../../services/chat/stagedReply.js'
+import { setStagedReplyEnabled, useSettings } from '../../services/settings.js'
 import { showToast } from '../base/toastState.js'
 import styles from './StagedReplyPanel.module.css'
 
@@ -37,6 +39,7 @@ export const StagedReplyButton = ({
   labelClassName: string
 }) => {
   const t = useTranslate()
+  const enabled = useSettings((state) => state.stagedReplyEnabled)
   const scenarios = useStagedReply((state) => state.scenarios)
   const staged = useStagedReply((state) => {
     const pending = state.pending
@@ -78,6 +81,10 @@ export const StagedReplyButton = ({
   }
 
   const stage = () => {
+    if (!enabled) {
+      setNote(t('stagedReplyDisabled'))
+      return
+    }
     if (!stageReply(sessionId, text)) {
       setNote(t('stagedReplyEmpty'))
       return
@@ -92,13 +99,19 @@ export const StagedReplyButton = ({
       <button
         ref={anchorRef}
         type="button"
-        className={clsx(triggerClassName, staged && selectedClassName, open && styles.active)}
+        className={clsx(
+          triggerClassName,
+          staged && selectedClassName,
+          open && styles.active,
+          !enabled && styles.off
+        )}
         aria-label={t('stagedReplySwitch')}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-staged-toggle
         data-staged={staged ? true : undefined}
         data-staged-badge={staged ? true : undefined}
+        data-off={!enabled || undefined}
         title={staged ? t('stagedReplyBadge', { preview: preview(staged) }) : t('stagedReplyHint')}
         onClick={() => setOpen((value) => !value)}
       >
@@ -117,8 +130,15 @@ export const StagedReplyButton = ({
             >
               <div className={styles.head}>
                 <span className={styles.title}>{t('stagedReplyTitle')}</span>
+                <Switch
+                  checked={enabled}
+                  onChange={setStagedReplyEnabled}
+                  label={t('stagedReplySwitch')}
+                />
               </div>
-              <div className={styles.hint}>{t('stagedReplyHint')}</div>
+              <div className={styles.hint}>
+                {enabled ? t('stagedReplyHint') : t('stagedReplyDisabledHint')}
+              </div>
               {scenarios.length > 0 ? (
                 <div className={styles.chips}>
                   {scenarios.map((item) => (
@@ -144,6 +164,7 @@ export const StagedReplyButton = ({
                 className={styles.textarea}
                 aria-label={t('stagedReplyTitle')}
                 rows={5}
+                disabled={!enabled}
                 maxLength={STAGED_REPLY_MAX_CONTENT}
                 placeholder={t('stagedReplyPlaceholder')}
                 value={text}
@@ -170,7 +191,7 @@ export const StagedReplyButton = ({
                 <button
                   type="button"
                   className={styles.textButton}
-                  disabled={text.trim() === ''}
+                  disabled={text.trim() === '' || !enabled}
                   onClick={() => {
                     const item = createStagedScenario(t('stagedReplyScenarioPrefix'), text)
                     if (!item) {
@@ -213,7 +234,7 @@ export const StagedReplyButton = ({
                     {t('cancel')}
                   </Button>
                 )}
-                <Button size="s" onClick={stage}>
+                <Button size="s" onClick={stage} disabled={!enabled}>
                   {t('stagedReplyStage')}
                 </Button>
               </div>

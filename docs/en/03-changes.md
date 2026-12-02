@@ -1548,3 +1548,31 @@ Implementation: `services/updateMirror.ts` (mirror list, probing, ranking, openi
 | Browser: Check for updates → Download → dialog lists 32 sources and probes them | pass |
 | Browser: Auto select opens the fastest source | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.69 Preset-reply switch and auto-disturb on 403 (2.7.31)
+
+**Preset reply now matches Custom chain of thought.** The composer's “Preset reply” card gains a header switch, just like “Custom chain of thought”:
+
+- when off, the composer button is dimmed (`data-off`) and the textarea plus “Stage” / “Save as scenario” are disabled;
+- `stageReply` / `peekStagedReply` / `consumeStagedReply` all check the switch first: nothing new can be staged, and an already staged reply is **suspended but not consumed**, so it still works after turning the feature back on;
+- Settings → Jailbreak shows the same switch next to the “Preset reply” title, so both places stay in sync.
+
+**Mobile tool row.** On phones the second row (auto-jailbreak / obfuscation / chain of thought / smart search / deep thinking / preset reply) used to scroll horizontally, pushing the last item off-screen (at 390px the container's `scrollWidth` is 515 and the button sits at x=454). It now wraps, so all six chips are visible at 390px and 320px.
+
+**Auto-disturb on 403.** Settings → Search poisoning gains a switch (off by default). A 403 fails the whole request, so there are no search terms yet — the app rewrites **the current user message** instead:
+
+- the user's text is rewritten with the current input-obfuscation technique and intensity and replaces the user message of that request (history and the session still store what the user actually typed);
+- the request is retried automatically, up to 3 times, with a different obfuscation technique each time (leetspeak → unicode → zero-width → mixed case → full-width → spacing → phonetic → random) so the retries are not identical sends;
+- every retry raises a toast: “403: rewrote the message and retried (N / 3)”;
+- when not a single trigger word matches, the whole message is rewritten word by word (`obfuscateText`) so each retry really differs from the last;
+- local models are excluded (there is no server-side safety policy).
+
+Implementation: the three gates in `services/chat/stagedReply.ts` plus the header switch in `components/chatInput/StagedReplyPanel.tsx`; the 403 retry lives in the retry loop of `services/chat/store.ts`, with the rewriting and technique rotation in `services/searchPoison.ts` and `services/unrestricted/parseltongue.ts`.
+
+| Check | Result |
+| --- | --- |
+| Node: off refuses staging; a staged reply is suspended, not consumed | pass |
+| Node: 403 disturb defaults off and parses; technique rotates per attempt; rewrites even without trigger words | pass |
+| Browser: preset-reply button on screen at 390 / 320, switch works | pass |
+| Browser: three retries after 403, each rewrite different, with a toast | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

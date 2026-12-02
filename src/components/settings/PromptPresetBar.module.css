@@ -25,6 +25,16 @@
   font-weight: 600;
 }
 
+/* 功能开关：和标题同排，靠右 */
+.enabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

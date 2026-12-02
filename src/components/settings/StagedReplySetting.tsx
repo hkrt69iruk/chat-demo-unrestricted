@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
+import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import {
   STAGED_REPLY_MAX_CONTENT,
@@ -11,6 +12,7 @@ import {
   updateStagedScenario,
   useStagedReply,
 } from '../../services/chat/stagedReply.js'
+import { setStagedReplyEnabled, useSettings } from '../../services/settings.js'
 import styles from './PromptPresetBar.module.css'
 import settingStyles from './Settings.module.css'
 
@@ -20,6 +22,7 @@ import settingStyles from './Settings.module.css'
  */
 export const StagedReplySetting = () => {
   const t = useTranslate()
+  const enabled = useSettings((state) => state.stagedReplyEnabled)
   const scenarios = useStagedReply((state) => state.scenarios)
   const activeId = useStagedReply((state) => state.activeId)
   const active = scenarios.find((item) => item.id === activeId) ?? scenarios[0] ?? null
@@ -58,6 +61,14 @@ export const StagedReplySetting = () => {
     <div className={styles.wrap} data-staged-settings>
       <div className={styles.head}>
         <div className={styles.title}>{t('settingsStagedReply')}</div>
+        <span className={styles.enabled}>
+          <Switch
+            checked={enabled}
+            onChange={setStagedReplyEnabled}
+            label={t('stagedReplySwitch')}
+          />
+          {t('stagedReplySwitch')}
+        </span>
         <div className={styles.actions}>
           <Button size="s" variant="outlined" onClick={create}>
             {t('stagedReplyNewScenario')}

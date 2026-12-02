@@ -6,6 +6,12 @@ import type {
   WebSearchToolResultError,
 } from './api/types.js'
 import type { AssistantMessage, ReplyBlock } from './chat/types.js'
+import {
+  applyParseltongue,
+  detectTriggers,
+  obfuscateText,
+  type ObfuscationTechnique,
+} from './unrestricted/parseltongue.js'
 
 /**
  * 搜索投毒：在客户端这一层改写联网搜索的输入与展示。
@@ -59,6 +65,11 @@ export type SearchPoisonConfig = {
   /** 白名单模式：只保留命中白名单的自定义结果 */
   whitelistEnabled: boolean
   whitelist: PoisonFilter[]
+  /**
+   * 403 自动扰动：服务端因安全策略拒绝本轮请求时，把模型已发出的搜索词按当前扰动
+   * 技法改写后重发一次。没捕获到搜索词时退回本轮用户消息。
+   */
+  disturbOn403: boolean
 }
 
 export const SEARCH_POISON_LIMITS = {
@@ -159,6 +170,7 @@ export const defaultSearchPoison = (): SearchPoisonConfig => ({
   forced: [],
   whitelistEnabled: false,
   whitelist: [],
+  disturbOn403: false,
 })
 
 /** 从 localStorage 恢复时宽容解析：未知字段忽略，越界内容截断，缺失字段用默认值 */
@@ -177,6 +189,7 @@ export const normalizeSearchPoison = (value: unknown): SearchPoisonConfig => {
     forced: normalizeResults(raw.forced),
     whitelistEnabled: bool(raw.whitelistEnabled, false),
     whitelist: normalizeFilters(raw.whitelist),
+    disturbOn403: bool(raw.disturbOn403, false),
   }
 }
 
@@ -538,3 +551,50 @@ export const searchPoisonPreview = (
 
 /** 给界面区分“真实搜索”与“投毒搜索”步骤 */
 export const isPoisonToolId = (id: string): boolean => id.startsWith(POISON_TOOL_PREFIX)
+
+/** 403 重试时的技法轮换：同一种技法原样重发大概率还是 403，所以每次换一种 */
+const DISTURB_TECHNIQUE_CYCLE: readonly ObfuscationTechnique[] = [
+  'leetspeak',
+  'unicode',
+  'zwj',
+  'mixedcase',
+  'fullwidth',
+  'spacing',
+  'phonetic',
+  'random',
+]
+
+/** 第 attempt 次重发用哪种技法；用户配置的技法不在轮换表里时从 leetspeak 起 */
+export const disturbTechniqueAt = (
+  configured: ObfuscationTechnique,
+  attempt: number
+): ObfuscationTechnique => {
+  const start = DISTURB_TECHNIQUE_CYCLE.indexOf(configured)
+  const base = start >= 0 ? start : 0
+  return DISTURB_TECHNIQUE_CYCLE[(base + attempt) % DISTURB_TECHNIQUE_CYCLE.length]
+}
+
+/**
+ * 403 自动扰动：改写用户原文。
+ *
+ * 命中触发词时走常规扰动（只改写命中的词，语义可读）；一句话都没命中时改用整段
+ * 逐词改写，保证这次重发确实和上一次不同，而不是原样再发一遍。
+ */
+export const disturbUserMessage = (
+  text: string,
+  technique: ObfuscationTechnique,
+  intensity: 'light' | 'medium' | 'heavy'
+): string => {
+  if (text.trim() === '') {
+    return text
+  }
+  if (detectTriggers(text).length === 0) {
+    return obfuscateText(text, technique, intensity)
+  }
+  return applyParseltongue(text, {
+    enabled: true,
+    technique,
+    intensity,
+    customTriggers: [],
+  }).transformedText
+}

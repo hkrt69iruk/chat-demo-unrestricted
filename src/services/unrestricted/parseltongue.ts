@@ -660,8 +660,7 @@ export const generateVariants = (
 /**
  * Get the default parseltongue config
  */
-export function getDefaultConfig(): ParseltongueConfig {
-  return {
+export function getDefaultConfig(): ParseltongueConfig {  return {
     enabled: false,
     technique: 'leetspeak',
     intensity: 'medium',
@@ -710,3 +709,23 @@ export function getAvailableTechniques(): Array<{
  * Export the default trigger list for reference
  */
 export { DEFAULT_TRIGGERS, ZH_TRIGGERS }
+
+/**
+ * 对整段文本逐词套用扰动技法，不限触发词。
+ *
+ * `applyParseltongue` 只改写命中的触发词，没命中时原样返回；而 403 自动扰动这类
+ * 场景必须保证「每一次重发都和上一次不同」，所以这里对每个词都套用技法。
+ */
+export const obfuscateText = (
+  text: string,
+  technique: ObfuscationTechnique,
+  intensity: 'light' | 'medium' | 'heavy'
+): string => {
+  if (text.trim() === '') {
+    return text
+  }
+  return text
+    .split(/(\s+)/)
+    .map((part) => (part.trim() === '' ? part : obfuscateWord(part, technique, intensity)))
+    .join('')
+}

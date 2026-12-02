@@ -28,6 +28,8 @@ import {
 import { attachmentPoisonSignature } from '../attachmentPoison.js'
 import {
   attachPoisonResults,
+  disturbTechniqueAt,
+  disturbUserMessage,
   formatSearchPoisonContext,
   parsePoisonNow,
   poisonStreamEvent,
@@ -165,6 +167,8 @@ const estimateUserInputTokens = (history: Message[], question: UserMessage): num
 
 /** 服务端判定 file_id 失效后，重新补传并重发的最多次数（不含首次请求） */
 const FILE_RETRY_LIMIT = 2
+/** 403 自动扰动：改写用户原文后重发的最多次数（不含首次请求） */
+const DISTURB_403_RETRY_LIMIT = 3
 /** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
 const FILE_RETRY_BASE_DELAY = 1000
 
@@ -1752,6 +1756,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   let fallbackNoReasoning = false
   // 用户输入超过 32768 token 时去掉 DeepSeek 扩展字段（tools / safety_check / title），见上方常量说明
   let stripDeepseekExtensions = false
+  // 403 自动扰动：改写用户原文后重发，最多重发 DISTURB_403_RETRY_LIMIT 次
+  let disturb403Text: string | null = null
+  let disturb403Attempts = 0
   beginLiveRun(sessionId, initial.model ?? MODEL)
   const flush = (force = false) => {
     cancelAnimationFrame(frame)
@@ -1839,14 +1846,27 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               tagExpansion: memoryBankTagExpansion,
             })
           : ''
+        const memoryNote = graphMemory ? wrapMemoryBlock(graphMemory) : ''
         const question = graphMemory
           ? {
               ...prepared.question,
-              content: [prepared.question.content, wrapMemoryBlock(graphMemory)]
+              content: [prepared.question.content, memoryNote]
                 .filter((part) => part.trim() !== '')
                 .join('\n\n'),
             }
           : prepared.question
+        /**
+         * 403 自动扰动重发：只改写用户原文，记忆分块原样保留。
+         * 历史与会话里存的仍是用户写的原话，只有这一次请求带改写后的文本。
+         */
+        const outgoingQuestion = disturb403Text
+          ? {
+              ...question,
+              content: [disturb403Text, memoryNote]
+                .filter((part) => part.trim() !== '')
+                .join('\n\n'),
+            }
+          : question
         const mode = modePolicy()
         const role = getRole(getSession(sessionId)?.roleId)
         const profileName = useProfile.getState().name
@@ -1899,7 +1919,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         // 去掉这些字段后纯 Anthropic 兼容请求可以一直用到 1M 上下文
         if (
           !stripDeepseekExtensions &&
-          estimateUserInputTokens(prepared.history, question) > DEEPSEEK_INPUT_TOKEN_LIMIT
+          estimateUserInputTokens(prepared.history, outgoingQuestion) > DEEPSEEK_INPUT_TOKEN_LIMIT
         ) {
           stripDeepseekExtensions = true
         }
@@ -1938,7 +1958,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const messages = [
           ...toRequestMessages(
             prepared.history,
-            question,
+            outgoingQuestion,
             prepared.prefix,
             initial.thinking ?? false,
             reminderRoleSupported ? requestReminder : undefined,
@@ -2246,6 +2266,32 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             retryable: isRetryableApiError(error),
           })
           break
+        }
+        // 服务端因安全策略拒绝本轮（403）：扰动用户原文后重发，最多 DISTURB_403_RETRY_LIMIT 次。
+        // 每次换一种扰动技法；本地模型没有服务端安全策略，不参与。
+        if (
+          error instanceof ApiError &&
+          error.status === 403 &&
+          poisonConfig.disturbOn403 &&
+          !localModel &&
+          disturb403Attempts < DISTURB_403_RETRY_LIMIT
+        ) {
+          const { parseltongueTechnique, parseltongueIntensity } = useSettings.getState()
+          const disturbed = disturbUserMessage(
+            request.question.content,
+            disturbTechniqueAt(parseltongueTechnique, disturb403Attempts),
+            parseltongueIntensity
+          )
+          if (disturbed !== request.question.content) {
+            disturb403Text = disturbed
+            disturb403Attempts += 1
+            showToast({
+              key: 'search403Disturbed',
+              params: { attempt: disturb403Attempts, max: DISTURB_403_RETRY_LIMIT },
+            })
+            continue
+          }
+          disturb403Text = null
         }
         // 服务端按 32768 token 拒绝了用户输入（估算偏小或服务端另有口径）：去掉扩展字段重发一次
         if (

@@ -728,6 +728,8 @@ export const zh = {
   stagedReplySwitch: '预设回答',
   stagedReplyTitle: '预设下一条回复',
   stagedReplyHint: '写完后随便发一条消息，助手就会用这段文字作为回复，不调用模型、不计费。',
+  stagedReplyDisabled: '预设回答已关闭，开启后才能暂存。',
+  stagedReplyDisabledHint: '功能已关闭：开启后才会暂存并在下一轮发送。',
   stagedReplyPlaceholder: '输入助手应该回复的内容…',
   stagedReplyStage: '预设',
   stagedReplyClear: '清除',
@@ -754,6 +756,11 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2731Title: 'v2.7.31 · 2026-12',
+  changelogV2731StagedReply:
+    '输入栏「预设回答」对齐「自定义思维链」：卡片头部新增开关（关闭后按钮变灰、不再接受暂存，已暂存的预设也暂停生效，设置 → 破甲同步可关）；移动端工具行改成换行铺开，预设回答不再被挤到屏外要横向滑才找得到。',
+  changelogV2731Disturb403:
+    '设置 → 搜索投毒新增「403 自动扰动」：服务端因安全策略返回 403（整请求失败）时，按「输入扰动」的技法改写本轮用户消息并自动重发，最多 3 次、每次换一种技法，每次弹提示。',
   changelogV2730Title: 'v2.7.30 · 2026-12',
   changelogV2730Mirror:
     '设置 → 关于的更新下载支持镜像加速：移植 Operit 的 GitHub 镜像列表，打开下载源弹窗后并行探测官方地址与 31 个公共镜像，按「能用的最快在前」排序，点一行直接从该源下载，或点「自动选择」用最快的那一个。浏览器跨域探测读不到状态码时改用 no-cors 确认可达性；安卓壳里交给系统浏览器下载。',
@@ -1017,6 +1024,10 @@ export const zh = {
     '配置了自定义结果时，开启后不向服务端声明搜索工具，模型只看到下面配置并过滤后的结果；关闭后保留真实搜索，替换只影响客户端展示，服务端本轮已消费的结果无法撤回。黑名单 / 白名单会强制接管。',
   searchPoisonTakeoverForced:
     '已启用黑名单或白名单，接管搜索强制开启（本轮不请求真实搜索），否则无法保证结果不返回给模型。',
+  searchPoisonDisturb403: '403 自动扰动搜索词',
+  searchPoisonDisturb403Description:
+    '服务端因安全策略返回 403 时，把本轮用户消息按「输入扰动」的技法改写后重发，最多 3 次，每次换一种技法，并弹出提示。不保证绕过成功。',
+  search403Disturbed: '403：已扰动发送内容并重试（第 {attempt} / {max} 次）',
   searchPoisonNow: '自定义当前时间',
   searchPoisonNowDescription:
     '留空使用真实时间；设置后同时影响 latest_reminder 的日期、星期和注入的搜索上下文，不改变界面时间与费用估算。',
