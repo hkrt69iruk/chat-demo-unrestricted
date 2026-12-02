@@ -100,7 +100,7 @@ const LENGTH_EN =
   'would drop plot, milestones, world details or character dynamics.'
 
 const LENGTH_ZH =
-  '摘要篇幅要跟对话长度匹配。特别长的会话（上百轮或数十万 token）应写成约 1 万到 1.5 万字的详细摘要；' +
+  '摘要篇幅要跟对话长度匹配。特别长的会话（上百轮或数十万 token）应写成约 4000 到 6000 字的详细摘要（输出上限约 6000 tokens，中文按此字数计）；' +
   '不要为了简短而丢掉情节推进、里程碑、世界观或人物关系。'
 
 const INSTRUCTION_TECHNICAL_EN =
@@ -186,7 +186,7 @@ export const detectTranscriptLanguage = (text: string): 'Chinese' | 'Russian' | 
   return 'English'
 }
 
-/** 摘要输出上限：长会话给到约 1–1.5 万字符的空间 */
+/** 摘要输出上限：长会话给到 6000 tokens（约 4-6 千汉字 / 2 万余英文字符） */
 export const summaryOutputTokens = (transcriptLength: number): number => {
   if (transcriptLength >= 36_000) {
     return 6_000

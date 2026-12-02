@@ -33,6 +33,11 @@ export type LocalGenerateParams = {
   frequencyPenalty?: number
   /** Qwen3 系列：是否开启  thinking 模式 */
   enableThinking?: boolean
+  /**
+   * 指定要用的 webllm 选择串（`webllm/<model_id>`）。云端对话用「记住的本地模型」
+   * 提炼记忆时由调用方传入；不传则跟随当前设置里的模型。
+   */
+  model?: string
   signal?: AbortSignal
   onDelta?: (chunk: string) => void
 }
@@ -212,6 +217,29 @@ export const ensureModelLoaded = async (modelId: string): Promise<void> => {
   await loadModel(modelId)
 }
 
+/**
+ * 给可能永挂的 worker RPC 加超时。
+ *
+ * web-llm 的 WebWorkerMLCEngine 只接了 worker.onmessage，没有 onerror/onmessageerror：
+ * worker 崩溃或被回收后，在途 RPC 的 promise 永不 settle。`engine.unload()` 若赶上这种
+ * worker，await 会永久挂住，disposeEngine / 设置页随之冻死。这里用超时兜底，到点放弃等待
+ * 继续往下清理内存态（引擎对象随后被丢弃，不会再用到那个死 worker）。
+ */
+const withDeadline = async <T>(task: Promise<T>, ms: number): Promise<T | null> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms)
+  })
+  try {
+    // task 自身 reject 时向上传播（由调用方 catch）；只有「永不 settle」才会被 deadline 兜住
+    return await Promise.race([task, deadline])
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer)
+    }
+  }
+}
+
 /** 卸载显存里的模型，权重缓存保留，下次加载不用重新下载 */
 export const unloadModel = async (): Promise<void> => {
   if (!engine) {
@@ -219,7 +247,7 @@ export const unloadModel = async (): Promise<void> => {
     return
   }
   try {
-    await engine.unload()
+    await withDeadline(engine.unload(), 8_000)
   } catch {
     // Worker 已经被回收时 unload 会失败，忽略即可
   }
@@ -254,7 +282,7 @@ export const generate = async (params: LocalGenerateParams): Promise<LocalGenera
   if (params.signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')
   }
-  const modelId = webllmModelId(useSettings.getState().model)
+  const modelId = webllmModelId(params.model ?? useSettings.getState().model)
   await ensureModelLoaded(modelId)
   if (params.signal?.aborted) {
     throw new DOMException('Aborted', 'AbortError')

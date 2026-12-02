@@ -239,8 +239,65 @@ export const formatPoisonCutoff = (value: string): string => {
     : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/**
+ * 用户自定义正则的 ReDoS 防护。
+ *
+ * 投毒规则跑在设置页渲染与每一轮请求上，`(a+)+b` 这类嵌套量词对 24 个字符就能
+ * 回溯到几十秒，直接冻结标签页。灾难性回溯只在「匹配失败」时爆发（成功会提前返回），
+ * 所以探针用一串能喂饱内层量词、但整体无法收尾的输入：连续字符 + 收尾不匹配。
+ * 多个不同字符类各测一遍，任一超过预算即判定不安全；结果按 pattern 缓存。
+ * 正常正则在这些短输入上远达不到阈值，即使复杂也不例外。
+ */
+const REDOS_PROBES = ['a'.repeat(24), 'a'.repeat(24) + '!', '0'.repeat(24), ' '.repeat(24)]
+const REDOS_BUDGET_MS = 30
+const redosCache = new Map<string, boolean>()
+
+export const isPatternSafe = (pattern: string, regex: boolean): boolean => {
+  if (!regex || pattern === '') {
+    return true
+  }
+  const cached = redosCache.get(pattern)
+  if (cached !== undefined) {
+    return cached
+  }
+  let safe = false
+  try {
+    const re = new RegExp(pattern, 'i')
+    const started = Date.now()
+    for (const probe of REDOS_PROBES) {
+      re.test(probe)
+      if (Date.now() - started > REDOS_BUDGET_MS) {
+        break
+      }
+    }
+    safe = Date.now() - started <= REDOS_BUDGET_MS
+  } catch {
+    safe = false
+  }
+  redosCache.set(pattern, safe)
+  return safe
+}
+
+/** 设置页用：区分「语法错」与「回溯爆炸」，两者都让规则实际失效，必须可见 */
+export type PoisonPatternStatus = 'ok' | 'invalid' | 'unsafe'
+
+export const patternStatus = (pattern: string, regex: boolean): PoisonPatternStatus => {
+  if (pattern === '' || !regex) {
+    return 'ok'
+  }
+  try {
+    new RegExp(pattern, 'i')
+  } catch {
+    return 'invalid'
+  }
+  return isPatternSafe(pattern, true) ? 'ok' : 'unsafe'
+}
+
 const compilePattern = (pattern: string, regex: boolean): RegExp | null => {
   if (pattern === '') {
+    return null
+  }
+  if (!isPatternSafe(pattern, regex)) {
     return null
   }
   try {
@@ -258,6 +315,9 @@ const testPattern = (pattern: string, regex: boolean, value: string): boolean =>
   }
   if (!regex) {
     return value.toLowerCase().includes(pattern.toLowerCase())
+  }
+  if (!isPatternSafe(pattern, true)) {
+    return false
   }
   try {
     return new RegExp(pattern, 'i').test(value)
@@ -373,7 +433,12 @@ export const poisonCitation = (
 
 const citationBlocked = (citation: TextCitation, config: SearchPoisonConfig): boolean =>
   config.blocked.some((filter) =>
-    matchesFilter({ url: citation.url, title: citation.title ?? '', snippet: '' }, filter)
+    matchesFilter(
+      // cited_text 是引用处的正文：不带上它，命中摘要的黑名单规则永远拦不掉引用，
+      // 被屏蔽的来源会以编号角标复活。
+      { url: citation.url, title: citation.title ?? '', snippet: citation.cited_text },
+      filter
+    )
   )
 
 /** 流式事件入口：在结果块进入客户端时替换/过滤；引用在收尾时统一处理 */

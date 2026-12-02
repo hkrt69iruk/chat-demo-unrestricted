@@ -2,11 +2,14 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (C) 2026 Pooya Parsa <pooya@pi0.io> -->
 <!--
-  /reset.html: clear what the page keeps in this browser (service worker
-  registrations, the Cache API, IndexedDB, localStorage, sessionStorage),
+  /reset.html: clear what this page keeps in this browser (its service
+  worker, the Cache API and its own kwdisk:/kwsnap: IndexedDB stores),
   for a page that is stuck on stale state. The persistent data disk
   (IndexedDB kwdisk:kwdata-v1) is kept unless its box is ticked.
-  Close other tabs of the page first: an open tab holds its databases.
+  Scoped to /unkernel/ on purpose: the host app shares this origin and
+  keeps chats, settings and workspaces in other stores — those must
+  never be swept. Close other tabs of the page first: an open tab
+  holds its databases.
 -->
 <html lang="en">
 <head>
@@ -30,7 +33,7 @@
 <body>
 <main>
 	<h1>Reset unkernel in this browser</h1>
-	<p>Unregisters the service workers and deletes the caches, the saved session, the settings and other site data. Close the page's other tabs first.</p>
+	<p>Unregisters this page's service worker, clears its caches and deletes its own databases (kwdisk:*, kwsnap:*). Host-app data (chats, settings, other storage) is never touched. Close the page's other tabs first.</p>
 	<label><input type="checkbox" id="disk"> <span class="warn">Also delete the persistent data disk (<code>/data</code>, IndexedDB <code>kwdisk:kwdata-v1</code>). This cannot be undone.</span></label>
 	<button id="go">Reset</button>
 	<pre id="log"></pre>
@@ -61,9 +64,15 @@ async function reset(wipeDisk) {
 	out.textContent = "";
 	await step("service workers", async () => {
 		if (!("serviceWorker" in navigator)) return log("service workers: not available here");
-		const regs = await navigator.serviceWorker.getRegistrations();
+		// Only the page's own worker (vm-sw.js). The host app may run its own
+		// service workers on this origin (e.g. the cross-origin-isolation shim);
+		// unregistering those would silently break other features.
+		const all = await navigator.serviceWorker.getRegistrations();
+		const regs = all.filter((r) => (r.scope || "").includes("/unkernel/"));
 		for (const r of regs) log(`service worker ${new URL(r.scope).pathname}: ${await r.unregister() ? "unregistered" : "not unregistered"}`);
-		if (!regs.length) log("service workers: none");
+		const foreign = all.length - regs.length;
+		if (foreign > 0) log(`service workers: kept ${foreign} registration(s) outside /unkernel/`);
+		if (!all.length) log("service workers: none");
 	});
 	await step("caches", async () => {
 		if (typeof caches === "undefined") return log("caches: not available here");
@@ -73,7 +82,12 @@ async function reset(wipeDisk) {
 	});
 	await step("IndexedDB", async () => {
 		if (typeof indexedDB === "undefined") return log("IndexedDB: not available here");
-		const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : KNOWN_DBS;
+		// Never sweep the whole origin: the host app keeps chats, settings and
+		// workspaces in other databases here. Only touch this page's own stores
+		// (kwdisk:* / kwsnap:*, plus the legacy names in KNOWN_DBS).
+		const own = (name) => typeof name === "string" && (/^kw(disk|snap):/.test(name) || KNOWN_DBS.includes(name));
+		const found = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : KNOWN_DBS;
+		const names = Array.from(new Set([...found.filter(own), ...KNOWN_DBS.filter(own)]));
 		let n = 0;
 		for (const name of names) {
 			if (name === DATA_DISK && !wipeDisk) { log(`IndexedDB ${name}: kept (the data disk)`); continue; }
@@ -82,8 +96,10 @@ async function reset(wipeDisk) {
 		}
 		if (!n && !names.includes(DATA_DISK)) log("IndexedDB: none");
 	});
-	await step("localStorage", async () => { log(`localStorage: ${localStorage.length} keys cleared`); localStorage.clear(); });
-	await step("sessionStorage", async () => { sessionStorage.clear(); log("sessionStorage: cleared"); });
+	// localStorage / sessionStorage are host-app territory on this origin and are
+	// deliberately left alone; the page keeps no state there.
+	log("localStorage: kept (host app data, not touched)");
+	log("sessionStorage: kept (host app data, not touched)");
 	log("\nDone.");
 }
 

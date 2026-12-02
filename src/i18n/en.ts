@@ -447,6 +447,7 @@ export const en = {
   updateSourceSummary: '{ok} / {total} sources usable',
   updateSourceProbing: 'Probing…',
   updateSourceLatency: '{ms} ms',
+  updateSourceReachOnly: 'reachable only (content unverified)',
   updateSourceFailed: 'Unavailable',
   workspacePersistNative: 'App storage (managed by Android; not cleared with browser data)',
   workspacePersistGranted: 'granted (the browser will not evict it automatically)',
@@ -833,6 +834,11 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2733Title: 'v2.7.33 · 2026-12',
+  changelogV2733Security:
+    'Security maintenance: the Unkernel reset page no longer wipes all chats / settings / service workers on the origin, only its own stores; user regexes in search poisoning get a ReDoS probe (catastrophic patterns disabled and flagged red in settings); the NanoVM proxy and fetch tool close SSRF gaps (empty custom proxy, per-hop redirects, nip.io / hex IPv6); workspace ZIP import pre-checks declared sizes against bombs; APK large exports (>128 MB) and proxy truncation (>4 MB body / >8 MB response) now fail loudly instead of crashing or writing corrupt files.',
+  changelogV2733Consistency:
+    'Consistency / deadlock maintenance: pressing Stop with a tool-approval dialog open no longer wedges the session forever, and "remember this session" now works; the keyword-refusal gate covers regenerate and edit; a first turn without a server title no longer drops the whole session from the ledger / memory extraction; the first 403 retry uses the next technique; auto-jailbreak retries are keyed per session; file re-upload uses its own counter; a crashed WebLLM worker no longer freezes the settings page (unload timeout); local-model memory extraction is fixed; WebVM boot gains a generation guard against double instances/mounts; download sources now show verified vs reachable-only confidence; restore-defaults fills three missing keys.',
   changelogV2732Title: 'v2.7.32 · 2026-12',
   changelogV2732ModelPicker:
     'Model picker: local models (3 or more) no longer push the cloud models out of view. The local group used max-height: 42%, but the panel is auto-height with an inline max-height so that percentage resolved to no cap — the cloud list collapsed to 17px with 3 local models and vanished entirely with 5. Both groups now shrink via flex and scroll internally, each with a pixel-based minimum height, so the DeepSeek cloud models always keep two rows no matter how many local models there are (and local models stay visible when there are many cloud models).',
@@ -1134,6 +1140,9 @@ export const en = {
     'Replace matching search-result URL, title or snippet fields; regex mode supports capture groups such as $1. Invalid patterns are skipped.',
   searchPoisonNoRules: 'No rules yet',
   searchPoisonPatternPlaceholder: 'Keyword or regex',
+  searchPoisonPatternInvalid: 'Invalid regex; this rule will not match.',
+  searchPoisonPatternUnsafe:
+    'This regex risks catastrophic backtracking (ReDoS) and is disabled; avoid nested quantifiers like (a+)+.',
   searchPoisonReplacementPlaceholder: 'Replace with',
   searchPoisonField: 'Field',
   searchPoisonFieldAll: 'All',

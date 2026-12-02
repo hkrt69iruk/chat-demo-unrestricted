@@ -90,10 +90,25 @@ test('pendingProbe 的形状与不可用一致', () => {
   assert.deepEqual(pendingProbe('X'), {
     key: 'X',
     ok: false,
+    tier: null,
     latencyMs: null,
     bytesPerSec: null,
     error: null,
   })
+})
+
+test('同为可用时，跨域已验证排在仅可达前面', () => {
+  const sources = getDownloadSources(RELEASE_URL).slice(0, 3)
+  const probes = new Map([
+    // sources[0] 只有 no-cors 可达（无速度、latency 很小）
+    [sources[0].key, { key: sources[0].key, ok: true, tier: 'reach', latencyMs: 50, bytesPerSec: null, error: null }],
+    // sources[1] 跨域已验证（有速度）
+    [sources[1].key, { key: sources[1].key, ok: true, tier: 'cors', latencyMs: 300, bytesPerSec: 1000, error: null }],
+  ])
+  const ranked = rankSources(sources, probes)
+  // 已验证的 sources[1] 必须排在仅可达的 sources[0] 前面，即使后者延迟更低
+  assert.equal(ranked[0].key, sources[1].key)
+  assert.equal(ranked[1].key, sources[0].key)
 })
 
 test('probeSources 把每个源都报告一次，连不上的源给出原因', async () => {

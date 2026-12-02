@@ -1617,3 +1617,44 @@ if (toolUse) { ... } else {
 | Node：技法幂等时扰动仍保证改出不同结果（连续多次都变） | 通过 |
 | Node：403 扰动配置与技法轮换不变 | 通过 |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | 通过 |
+
+### 3.72 一轮安全与一致性维护（2.7.33）
+
+对全项目做了一轮审计并修掉发现的问题，全部保持现有功能不变。
+
+**安全**
+
+- **Unkernel reset 页不再销毁宿主数据**（`public/unkernel/reset.html`）：原来它删光本源的**所有 IndexedDB**（含 `chat-demo` 全部对话/附件）、`localStorage.clear()`（API Key 与设置）、并注销**所有** service worker（含 WebVM 的跨源隔离 shim）。现在只圈定 unkernel 自己的 `kwdisk:*` / `kwsnap:*` 库与 `/unkernel/` 作用域的 worker，其余一律不碰。
+- **搜索投毒 ReDoS 防护**（`searchPoison.ts`）：用户正则原样编译，`(a+)+b` 对 24 字符就能回溯几十秒，卡死设置页且配置持久化后每次发消息再卡。现在用对抗性探针实测（多输入、30ms 预算、按 pattern 缓存），灾难性回溯的正则直接停用；设置页对「语法错」与「ReDoS 风险」分别给出红色提示（`patternStatus`）。
+- **SSRF 防御补洞**（`netProxy.ts` / `url.ts` / `agent/tools.ts`）：① custom 模式但没填代理地址时，请求落到未检查的直连/内置代理——现在只要不是真的走自定义代理就一律按本机地址拦截；② 直连与 `fetch_webpage` 原来用 `redirect:'follow'`，公共站点 302 到内网会绕过入口检查——改为手动逐跳复查（≤5 跳）；③ `isBlockedWebHost` 补上 nip.io/sslip.io 这类「把 IP 拼进域名首段」与 `::ffff:7f00:1` 十六进制映射形式。
+- **工作区 ZIP 导入解压上限**（`workspace/archive.ts`）：原来 `unzipSync` 无上限，100KB 声明几 GB 的包就能在主线程同步撑爆。现在先扫中央目录，按声明总大小 / 单文件 / 条目数预检拒绝，超限绝不进解压。
+- **APK 大文件导出守卫**（`MainActivity.java`）：base64 桥接把整文件变成一条 JS 字符串再传 Java，几百 MB 会 OOM 崩进程。现在 >128MB 直接拒绝并提示「请用浏览器下载」。
+- **APK 代理截断显式报错**（`LocalServer.java`）：POST body >4MB 回 413，响应 >8MB 不再静默截断（原来 curl 写出短文件却报成功），改为 502。
+
+**一致性 / 死锁**
+
+- **工具确认弹窗停止解套**（`runTool.ts` / `approval.ts`）：`await requestToolApproval` 原本在 abort 监听接线之前，弹窗开着点停止 → await 永不结算 → 会话永久卡在 streaming（停止失效、删除会话与导入历史一起挂死）。现在 await 前先挂 abort 监听，停止即按拒绝结算；`cancelAllToolApprovals` 也接进 `replaceHistory` 的全局拆除。「记住本次会话授权」勾选此前无人传 `rememberKey` 而完全失效，现已接线（需要点击手势的剪贴板工具除外，每次仍需现取）。
+- **拒答门覆盖所有发送路径**（`store.ts`）：抽出 `perturbAndCheckRefusal`，`sendMessage` / `regenerateReply` / `editMessage` 共用——此前对命中关键词的提问点「重新生成」或编辑成新文本再发，会把承诺不出本机的内容发到 API 并计费；编辑路径此前也不施加输入扰动。
+- **标题记账反转修正**（`store.ts`）：首轮没拿到服务端标题时 `titleRequests` 不清，导致该轮用量不入账、且每轮重贴使整个会话可能从账本与每日预算消失；记忆提炼也被同一标志跳过。现在用量始终入账，记忆提炼不再被标题标志门控。
+- **扰动重试起点**（`store.ts`）：403 重发的首个技法改为轮换表里的下一个（`attempt+1`），不再复用很可能正是触发 403 的配置技法。
+- **自动越狱重试按会话分键**（`store.ts`）：`autoRetryOverride` 由全局单槽改为 `Map<sessionId, string>`，并发会话不再互抢/覆盖越狱组合。
+- **文件补传独立计数**（`store.ts`）：补传重试不再与工具轮、403 重试共用 `attempt` 计数器，避免预算被提前耗尽。
+- **WebLLM worker 永挂兜底**（`engine.ts`）：web-llm 的 worker 只接 `onmessage`、无 `onerror`，崩溃后 `engine.unload()` 的 await 永挂、设置页冻死。`unloadModel` 加 8s 超时兜底。
+- **本地模型记忆提炼修复**（`engine.ts` / `stream.ts`）：`generate()` 此前无视调用方传入的 model 覆盖、改读 `settings.model`，云端对话用「记住的本地模型」提炼记忆时把云端模型名切前缀得到乱码 id 而恒静默失败。现在 `generate` 接受 `model` 参数并透传。
+- **WebVM 启动代际守卫**（`webvm/session.ts`）：旧 boot 在 stop/新 boot 之后仍会把设备写进模块全局、甚至把新实例置 null，`bootPromise` 也被提前清空导致去重失效（可能双 CloudDevice + 同一磁盘双挂载）。现在设备先建到局部、仅最新代才发布，catch/finally 都加代际判断。
+- **下载源置信度分档**（`updateMirror.ts` / `UpdateSourceDialog.tsx`）：`no-cors` 只能确认「连得上」、读不到状态码，此前把 404/错误页也标成「可用」。现在探测带 `tier`（cors 已验证 / reach 仅可达），已验证排在仅可达前面，UI 对仅可达标注「仅可达（未验证内容）」。
+
+**其它**
+
+- **恢复默认补三键**（`settings.ts`）：`resetSettings` 此前漏重置 `memoryBankTagExpansion`、`attachmentLargeText`、`attachmentLargeTextInline`，导致内存与存储不一致、刷新后行为又变。
+- **镜像探测 TIMEOUT 标签**（`updateMirror.ts`）：abort reason 是 `TimeoutError` 而非 `AbortError`，原判定分支永不命中、UI 显示原始 "Request timed out"，现一并识别为 TIMEOUT。
+- **中文长会话摘要不再恒截断**（`summaryPrompt.ts`）：提示词要求「1–1.5 万字」但输出上限 6000 tokens（约 4–6 千汉字），改为与上限匹配的表述。
+
+| 检查 | 结果 |
+| --- | --- |
+| Node：nip.io/sslip.io 与十六进制映射 IPv6 被拦、公共地址不误伤 | 通过 |
+| Node：ReDoS 正则判不安全并停用、语法错判 invalid、正常正则放行 | 通过 |
+| Node：工作区 ZIP 往返不回归、声明超大包解压前拒绝 | 通过 |
+| Node：下载源已验证档排在仅可达档前面 | 通过 |
+| 浏览器：发送 / 编辑 / 重生成三条路径正常、无 pageerror | 通过 |
+| `pnpm type` / `pnpm lint` / `pnpm test`（87 项）/ `pnpm build` | 通过 |

@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.32.apk` (113 MiB, versionCode 302,
-SHA-256 `79def941d184e66c7880126f3919636f6264369453d7a5fb1eaf7ed7a8357e29`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.33.apk` (113 MiB, versionCode 303,
+SHA-256 `01486d6667945dfe797eff4b1019bdbfc6c5e60993ed43660f9ed58f4b20cd61`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-12, v2.7.32, both `compat` and `compat-prod` matrices):
+Last regression run (2026-12, v2.7.33, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -116,6 +116,8 @@ Last regression run (2026-12, v2.7.32, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.33**: a security and consistency maintenance round from a full-project audit, with no behaviour changes. Security: the Unkernel reset page no longer wipes the host app's chats/settings/service workers (scoped to its own stores); search-poisoning user regexes get a ReDoS probe (catastrophic patterns disabled and flagged in settings); SSRF gaps closed (empty custom proxy, per-hop redirects, nip.io / hex-mapped IPv6); workspace ZIP import pre-checks declared sizes against bombs; APK large exports and proxy truncation now fail loudly instead of crashing or writing corrupt files. Consistency: tool-approval Stop no longer deadlocks the session and "remember this session" works; the refusal gate covers regenerate/edit; first-turn title no longer drops a session from the ledger; auto-jailbreak retries keyed per session; WebLLM unload timeout; local-model memory extraction fixed; WebVM boot generation guard; download sources show verified vs reachable-only. See [3.72 A security and consistency maintenance round](docs/en/03-changes.md#372-a-security-and-consistency-maintenance-round-2733).
 
 - **2.7.32**: (1) in the model picker, **three or more local models no longer push the cloud models out of view**. The local group used `max-height: 42%`, but the panel is auto-height with an inline max-height so the percentage resolved to no cap — the cloud list collapsed to 17px with 3 local models and vanished with 5. Both groups now shrink via flex and scroll internally with a pixel-based minimum height, so the DeepSeek cloud models always keep two rows. (2) Also fixed several hidden bugs: the preset-reply "staged" badge now follows the feature switch and clears on 10-minute expiry; the 403 auto-disturb inserts zero-width spaces when a technique is idempotent so all three retries differ, and only fires on fresh requests. See [3.70 Model picker no longer squeezes out cloud models](docs/en/03-changes.md#370-model-picker-no-longer-squeezes-out-cloud-models-2732) and [3.71 Fixing a few hidden bugs](docs/en/03-changes.md#371-fixing-a-few-hidden-bugs-2732).
 

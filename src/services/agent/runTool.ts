@@ -1,7 +1,7 @@
 import { agentToolGroup, isAgentToolEnabled, modeAllowsTool } from './agentToolSettings.js'
 import { modePolicy } from '../chat/mode.js'
-import { requestToolApproval } from './approval.js'
-import { agentToolById, type ToolContext } from './tools.js'
+import { resolveToolApproval, requestToolApproval, type ApprovalDecision } from './approval.js'
+import { agentToolById, type AgentTool, type ToolContext } from './tools.js'
 import type { ChatToolCall } from './types.js'
 
 /**
@@ -13,6 +13,39 @@ import type { ChatToolCall } from './types.js'
 
 /** 单个工具的执行上限；定位、抓网页可能慢，给足时间但不能无限挂住回复 */
 const TOOL_TIMEOUT_MS = 60_000
+
+/**
+ * 等待一次工具确认，但保证「停止生成」能解套。
+ *
+ * 之前 `await requestToolApproval(...)` 发生在 abort 监听接线之前：弹窗开着时点停止，
+ * signal 触发却没人监听，这个 await 永不结算，整条回复永久卡在 streaming（停止按钮失效、
+ * 该会话不能再发、删除会话与导入历史一起挂死）。这里在 await 之前先挂 abort 监听，
+ * 停止时按拒绝结算同一个请求（顺带清掉队列与 resolver）。
+ * 需要点击手势的工具不查 remembered：每次都要在「允许」手势里现取数据。
+ */
+const awaitApproval = (
+  request: { id: string; toolId: string; label: string; input: unknown },
+  tool: AgentTool,
+  signal: AbortSignal
+): Promise<ApprovalDecision> =>
+  new Promise((resolve) => {
+    let settled = false
+    const finish = (decision: ApprovalDecision) => {
+      if (settled) {
+        return
+      }
+      settled = true
+      signal.removeEventListener('abort', onAbort)
+      resolve(decision)
+    }
+    const onAbort = () => {
+      // 让 requestToolApproval 的 promise 经 resolveToolApproval 结算为拒绝
+      resolveToolApproval(request.id, false)
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    // requestToolApproval 只会 resolve（允许 / 拒绝 / 取消），不会 reject
+    requestToolApproval(request, tool.needsGesture ? {} : { rememberKey: tool.id }).then(finish)
+  })
 
 export const createToolCall = (id: string, name: string, input: unknown): ChatToolCall => ({
   id,
@@ -71,12 +104,11 @@ export const runAgentToolCall = async (
 
   if (tool.requiresApproval && !autoApproved) {
     onUpdate?.({ detail: '等待确认…' })
-    const decision = await requestToolApproval({
-      id: call.id,
-      toolId: tool.id,
-      label: tool.label,
-      input: call.input,
-    })
+    const decision = await awaitApproval(
+      { id: call.id, toolId: tool.id, label: tool.label, input: call.input },
+      tool,
+      signal
+    )
     if (!decision.allowed) {
       return { ...call, status: 'rejected', content: '用户拒绝执行该工具', endedAt: Date.now() }
     }
@@ -95,12 +127,11 @@ export const runAgentToolCall = async (
     progress: (text) => onUpdate?.({ detail: text }),
     requestApproval: async () =>
       (
-        await requestToolApproval({
-          id: `${call.id}-inner`,
-          toolId: tool.id,
-          label: tool.label,
-          input: call.input,
-        })
+        await awaitApproval(
+          { id: `${call.id}-inner`, toolId: tool.id, label: tool.label, input: call.input },
+          tool,
+          signal
+        )
       ).allowed,
     gestureData,
   }

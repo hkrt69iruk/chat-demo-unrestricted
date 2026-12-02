@@ -8,6 +8,7 @@ import { Switch } from '../base/Switch.js'
 import { useTranslate } from '../../i18n/index.js'
 import {
   newPoisonId,
+  patternStatus,
   searchPoisonPreview,
   type PoisonField,
   type PoisonFilter,
@@ -120,6 +121,7 @@ export const SearchPoisonSettings = () => {
                 onChange={(value) => updateFilter(key, filter.id, { field: value })}
               />
             </div>
+            <PatternWarning pattern={filter.pattern} regex={filter.regex} />
             <div className={styles.poisonRuleFoot}>
               <span className={styles.poisonRegex}>
                 <Switch
@@ -276,6 +278,7 @@ export const SearchPoisonSettings = () => {
                     }}
                   />
                 </div>
+                <PatternWarning pattern={rule.pattern} regex={rule.regex} />
                 <div className={styles.poisonRuleFoot}>
                   <Select<PoisonField>
                     ariaLabel={t('searchPoisonField')}
@@ -422,8 +425,24 @@ export const SearchPoisonSettings = () => {
   )
 }
 
-const Cell = ({
-  label,
+/**
+ * 正则规则的健康提示：语法错与回溯爆炸（ReDoS）都会让规则静默失效，
+ * 屏蔽类功能的失败模式恰恰最不该没有信号，所以在规则行下直接标出来。
+ */
+const PatternWarning = ({ pattern, regex }: { pattern: string; regex: boolean }) => {
+  const t = useTranslate()
+  const status = patternStatus(pattern, regex)
+  if (status === 'ok') {
+    return null
+  }
+  return (
+    <div className={styles.poisonPatternWarn} data-status={status}>
+      {t(status === 'invalid' ? 'searchPoisonPatternInvalid' : 'searchPoisonPatternUnsafe')}
+    </div>
+  )
+}
+
+const Cell = ({  label,
   description,
   action,
   stack = false,

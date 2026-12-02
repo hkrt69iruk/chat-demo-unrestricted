@@ -323,6 +323,12 @@ public final class MainActivity extends Activity {
             + "window.__androidDownloadHooked=true;"
             + "function save(href,name){"
             + "fetch(href).then(function(response){return response.blob();}).then(function(blob){"
+            // base64 桥接会把整个文件变成一条 JS UTF-16 字符串再传给 Java，几百 MB 会 OOM 崩进程。
+            // 超过上限直接拒绝并提示用浏览器下载，不再尝试 base64。
+            + "if(blob.size>134217728){"
+            + "AndroidDownload.tooLarge(name||'download.bin',blob.size);"
+            + "return;"
+            + "}"
             + "var reader=new FileReader();"
             + "reader.onload=function(){"
             + "var data=String(reader.result||'');"
@@ -354,6 +360,22 @@ public final class MainActivity extends Activity {
     }
 
     public class DownloadBridge {
+        /** 文件过大，base64 桥接会撑爆内存：拒绝并提示改用浏览器下载。 */
+        @JavascriptInterface
+        public void tooLarge(final String name, final long size) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    long mb = Math.max(1, size / (1024 * 1024));
+                    Toast.makeText(
+                        MainActivity.this,
+                        "文件过大（" + mb + " MB），无法在应用内保存，请用浏览器下载",
+                        Toast.LENGTH_LONG
+                    ).show();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void saveBase64(String name, String mime, String base64) {
             try {

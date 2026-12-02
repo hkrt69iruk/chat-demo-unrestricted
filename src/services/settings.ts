@@ -1056,6 +1056,7 @@ export const resetSettings = () => {
     memoryBankTagWeight: 0.5,
     memoryBankVectorWeight: 0.8,
     memoryBankEdgeWeight: 0.4,
+    memoryBankTagExpansion: false,
     dailyLimitEnabled: false,
     serverSearchFree: true,
     dailyTokenLimit: 1_000_000,
@@ -1090,6 +1091,8 @@ export const resetSettings = () => {
     attachmentMaxMB: null,
     attachmentMaxCount: null,
     attachmentExts: null,
+    attachmentLargeText: false,
+    attachmentLargeTextInline: false,
     siderCollapsed: false,
   })
 }

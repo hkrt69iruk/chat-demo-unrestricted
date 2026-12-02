@@ -136,6 +136,12 @@ final class LocalServer implements Closeable {
             // 代理请求可能带 body（curl -d / POST），其余路由只处理 GET/HEAD
             byte[] requestBody = new byte[0];
             if ("POST".equals(method) && contentLength > 0) {
+                // 超过 4 MB 直接拒绝：原来会静默截断 body，让上传悄悄丢数据
+                if (contentLength > 4 * 1024 * 1024) {
+                    sendText(client.getOutputStream(), 413, "Payload Too Large",
+                        "请求体超过代理上限 4 MB");
+                    return;
+                }
                 requestBody = new byte[Math.min(contentLength, 4 * 1024 * 1024)];
                 int offset = 0;
                 while (offset < requestBody.length) {
@@ -554,15 +560,24 @@ final class LocalServer implements Closeable {
         byte[] chunk = new byte[8192];
         int total = 0;
         int read;
-        while ((read = input.read(chunk)) != -1) {
-            int allowed = Math.min(read, limit - total);
-            if (allowed <= 0) {
-                break;
+        try {
+            while (total < limit && (read = input.read(chunk)) != -1) {
+                int allowed = Math.min(read, limit - total);
+                buffer.write(chunk, 0, allowed);
+                total += allowed;
+                // 单个分片就已超过上限：继续读会静默截断，让 curl 写出短文件却报成功，
+                // 所以这里显式失败，交给上层转成 502。
+                if (read > allowed) {
+                    throw new IOException("响应超过代理上限 " + (limit / (1024 * 1024)) + " MB");
+                }
             }
-            buffer.write(chunk, 0, allowed);
-            total += allowed;
+            // 刚好读满上限后再探一字节：仍有数据即截断
+            if (total >= limit && input.read() != -1) {
+                throw new IOException("响应超过代理上限 " + (limit / (1024 * 1024)) + " MB");
+            }
+        } finally {
+            input.close();
         }
-        input.close();
         return buffer.toByteArray();
     }
 

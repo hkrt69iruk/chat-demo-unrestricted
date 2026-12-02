@@ -137,6 +137,52 @@ const fetchWithTimeout = async (
   }
 }
 
+/**
+ * 抓取用户/模型给定 URL 并逐跳复查 SSRF：默认 `follow` 会让公共站点 302 到
+ * 127.0.0.1 / 内网地址时绕过入口检查，所以这里手动跟随，每一跳都重新判定协议
+ * 与主机。最多 5 跳，超出报错。
+ */
+const fetchGuardedRedirect = async (
+  startUrl: string,
+  signal: AbortSignal,
+  timeoutMs: number,
+  init: RequestInit = {}
+): Promise<{ response: Response; finalUrl: string }> => {
+  let currentUrl = startUrl
+  const maxHops = 5
+  for (let hop = 0; ; hop += 1) {
+    let parsed: URL
+    try {
+      parsed = new URL(currentUrl)
+    } catch {
+      throw new Error(`无效的 URL：${currentUrl}`)
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      throw new Error('只支持 http/https 链接')
+    }
+    if (isBlockedWebHost(parsed.hostname)) {
+      throw new Error('禁止访问本地或私有网络地址（SSRF 防御）')
+    }
+    const response = await fetchWithTimeout(parsed.href, signal, timeoutMs, {
+      ...init,
+      redirect: 'manual',
+    })
+    const location =
+      response.status >= 301 && response.status <= 308 ? response.headers.get('location') : null
+    if (!location) {
+      return { response, finalUrl: parsed.href }
+    }
+    if (hop >= maxHops) {
+      throw new Error(`重定向次数超过 ${maxHops} 跳`)
+    }
+    try {
+      currentUrl = new URL(location, parsed.href).href
+    } catch {
+      throw new Error(`无效的重定向地址：${location}`)
+    }
+  }
+}
+
 // ---------- 时间日期 ----------
 
 const WEEKDAYS_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -686,7 +732,7 @@ const fetchPageTool: AgentTool = {
     }
     context.progress(context.locale.startsWith('zh') ? '正在请求…' : 'Requesting…')
     try {
-      const response = await fetchWithTimeout(parsed.href, context.signal, 20_000, {
+      const { response, finalUrl } = await fetchGuardedRedirect(parsed.href, context.signal, 20_000, {
         headers: { Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8' },
       })
       if (!response.ok) {
@@ -696,9 +742,9 @@ const fetchPageTool: AgentTool = {
       const raw = await response.text()
       const { title, text } =
         type.includes('html') || raw.trimStart().startsWith('<')
-          ? extractReadable(raw, parsed.href)
-          : { title: parsed.href, text: raw }
-      return ok([`标题：${title}`, `链接：${parsed.href}`, '', clip(text, max)].join('\n'))
+          ? extractReadable(raw, finalUrl)
+          : { title: finalUrl, text: raw }
+      return ok([`标题：${title}`, `链接：${finalUrl}`, '', clip(text, max)].join('\n'))
     } catch (error) {
       return fail(
         `抓取失败：${error instanceof Error ? error.message : String(error)}。可能是目标站点未开放跨域（CORS），安装浏览器扩展后可由扩展代抓。`

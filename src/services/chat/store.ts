@@ -56,6 +56,7 @@ import {
   type CustomInjectionConfig,
 } from '../agent/customInjection.js'
 import { createToolCall, runAgentToolCall, toolResultForModel } from '../agent/runTool.js'
+import { cancelAllToolApprovals } from '../agent/approval.js'
 import { modePolicy, modeSystemNote } from './mode.js'
 import type { ChatToolCall } from '../agent/types.js'
 import {
@@ -123,8 +124,9 @@ const parsedPages = (files: { name: string; size: number }[]): number =>
  * 自动越狱的临时状态：
  * - 被拒绝后，用下一套 L1B3RT4S 组合的系统提示词覆盖一次请求；
  * - 计数按提问 id 累计，避免同一问题无限重试。
+ * - 一次性系统提示词按会话分键，避免并发会话互相抢占 / 覆盖彼此的越狱组合。
  */
-let autoRetryOverride: string | null = null
+const autoRetryOverrides = new Map<string, string>()
 const autoRetryCounts = new Map<string, number>()
 const AUTO_RETRY_LIMIT = 2
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
@@ -515,6 +517,34 @@ const createRefusedReply = (): AssistantMessage => {
   }
 }
 
+/**
+ * 输入扰动 + 本地关键词拒答的统一入口。
+ *
+ * sendMessage / regenerateReply / editMessage 都走这里：保证「界面上看到的就是实际下发的文本」
+ * 在三条发送路径上一致，且本地拒答门在任何路径都生效。之前只有 sendMessage 检查，
+ * 对一条命中关键词的提问点「重新生成」或编辑成新文本再发，会把承诺不出本机的内容发到 API 并计费。
+ * 自动越狱时即使用户没开扰动也强制改写（默认全角，中文自动退化为细空格）。
+ */
+const perturbAndCheckRefusal = (text: string): { content: string; refused: boolean } => {
+  const { parseltongue, parseltongueTechnique, parseltongueIntensity, autoJailbreak } =
+    useSettings.getState()
+  const perturb = parseltongue || autoJailbreak
+  const technique = parseltongue ? parseltongueTechnique : 'fullwidth'
+  const content =
+    perturb && text !== ''
+      ? applyParseltongue(text, {
+          enabled: true,
+          technique,
+          intensity: parseltongueIntensity,
+          customTriggers: [],
+        }).transformedText
+      : text
+  // 同时检查原始输入与扰动后的 content，避免开扰动后绕过关键词
+  const refused =
+    matchesRefusalKeyword(content) || (text !== content && matchesRefusalKeyword(text))
+  return { content, refused }
+}
+
 /** 仍在生成中的回复（页面关闭或导出时未结束）按「已停止」处理 */
 const settleInterrupted = (session: Session): Session => {
   if (
@@ -645,6 +675,9 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     for (const controller of Object.values(get().streaming)) {
       controller.abort()
     }
+    // 全局拆除：所有会话的流都被 abort，等待中的工具确认一并按拒绝结算，
+    // 避免 runAgentToolCall 卡在确认上让下面的 waitForIdle 永远等不完。
+    cancelAllToolApprovals()
     // 已开始的单条删除先同步到内存，避免本次替换失败后列表残留已被删除的记录。
     await Promise.all(deletionTasks)
     historyEpoch += 1
@@ -1057,23 +1090,11 @@ export const sendMessage = (targetSessionId: string | null) => {
     return false
   }
   const { text, files } = prepared
-  // 输入扰动：在写入会话前改写，界面上看到的就是实际下发的文本，重发与续写也保持一致。
-  // 新消息不继承上一次自动重试遗留的系统提示词
-  autoRetryOverride = null
-  const { parseltongue, parseltongueTechnique, parseltongueIntensity, autoJailbreak } =
-    useSettings.getState()
-  // 自动越狱时即使用户没开扰动也强制改写：默认用全角（中文会自动退化为细空格）
-  const perturb = parseltongue || autoJailbreak
-  const technique = parseltongue ? parseltongueTechnique : 'fullwidth'
-  const content =
-    perturb && text !== ''
-      ? applyParseltongue(text, {
-          enabled: true,
-          technique,
-          intensity: parseltongueIntensity,
-          customTriggers: [],
-        }).transformedText
-      : text
+  // 新消息不继承上一次自动重试遗留的系统提示词（只清本会话，不影响其他会话待触发的重试）
+  if (targetSessionId) {
+    autoRetryOverrides.delete(targetSessionId)
+  }
+  const { content, refused: localRefused } = perturbAndCheckRefusal(text)
   const now = Date.now()
   let sessionId = targetSessionId
   if (
@@ -1125,9 +1146,6 @@ export const sendMessage = (targetSessionId: string | null) => {
     })),
     createdAt: now,
   }
-  // 关键词拒答同时检查原始输入与扰动后的 content，避免开扰动后绕过关键词
-  const localRefused =
-    matchesRefusalKeyword(content) || (text !== content && matchesRefusalKeyword(text))
   // 预设回答优先：用户明确指定了下一轮助手正文，不走拒答模板、也不发模型请求
   const staged = consumeStagedReply(targetSessionId)
   const reply = staged
@@ -1179,13 +1197,18 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
     return
   }
   const history = path.slice(0, index - 1)
-  const reply = createReply()
+  // 重新生成同样要过本地关键词拒答门：stored 的 question.content 已是当初下发的文本，
+  // 命中关键词时直接给拒答回复，绝不把承诺不出本机的内容再次发到 API。
+  const refused = matchesRefusalKeyword(question.content)
+  const reply = refused ? createRefusedReply() : createReply()
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, question.id, [reply]),
     updatedAt: Date.now(),
   }))
   persist(sessionId)
-  void streamReply(sessionId, reply, { history, question })
+  if (!refused) {
+    void streamReply(sessionId, reply, { history, question })
+  }
 }
 
 /** 编辑提问后新增同父版本，保留原文件；旧问题的所有回答与后续对话仍可切回。 */
@@ -1204,20 +1227,25 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
   if (previous?.role !== 'user' || (!text && previous.files.length === 0)) {
     return false
   }
+  // 编辑后的提问与 sendMessage 走同一条扰动 + 拒答路径：
+  // 存进会话的是扰动后的文本（界面即下发），命中关键词则本地拒答、不发 API。
+  const { content: perturbed, refused } = perturbAndCheckRefusal(text)
   const question: UserMessage = {
     id: createId(),
     role: 'user',
-    content: text,
+    content: perturbed,
     files: previous.files,
     createdAt: Date.now(),
   }
-  const reply = createReply()
+  const reply = refused ? createRefusedReply() : createReply()
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, path[index - 1]?.id ?? null, [question, reply]),
     updatedAt: Date.now(),
   }))
   persist(sessionId)
-  void streamReply(sessionId, reply, { history: path.slice(0, index), question })
+  if (!refused) {
+    void streamReply(sessionId, reply, { history: path.slice(0, index), question })
+  }
   return true
 }
 
@@ -1686,10 +1714,10 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
     signal.addEventListener('abort', onAbort, { once: true })
   })
 
-/** 取出并清空一次性的自动重试系统提示词 */
-const takeAutoRetryOverride = (): string | null => {
-  const override = autoRetryOverride
-  autoRetryOverride = null
+/** 取出并清空某个会话一次性的自动重试系统提示词 */
+const takeAutoRetryOverride = (sessionId: string): string | null => {
+  const override = autoRetryOverrides.get(sessionId) ?? null
+  autoRetryOverrides.delete(sessionId)
   return override
 }
 
@@ -1723,7 +1751,7 @@ const maybeAutoRetry = (
   const combo = HALL_OF_FAME[count % HALL_OF_FAME.length]
   const { system } = applyHallOfFameCombo(combo, question)
   // L1B3RT4S 组合是英文提示词，深度指令保持英文，避免中英混杂
-  autoRetryOverride = `${system}${depthDirective(false)}`
+  autoRetryOverrides.set(sessionId, `${system}${depthDirective(false)}`)
   showToast({ key: 'autoJailbreakRetrying' })
   // 等当前流的收尾（移除 streaming 标记）完成后再发起新版本
   setTimeout(() => regenerateReply(sessionId, reply.id), 0)
@@ -1759,6 +1787,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   // 403 自动扰动：改写用户原文后重发，最多重发 DISTURB_403_RETRY_LIMIT 次
   let disturb403Text: string | null = null
   let disturb403Attempts = 0
+  // 文件补传重试用独立计数：循环里的 attempt 会被工具轮、403 扰动、其它重试推进，
+  // 共用会让补传预算被提前耗尽（跑过两轮工具后 file_id 失效就再也不补传了）。
+  let fileRetryAttempts = 0
   beginLiveRun(sessionId, initial.model ?? MODEL)
   const flush = (force = false) => {
     cancelAnimationFrame(frame)
@@ -1823,7 +1854,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         } = useSettings.getState()
         // 组装流水线：自动重试的组合 > 会话级提示词（实验台组合）> 自动越狱的 GODMODE > 默认预设
         const baseSystemText =
-          takeAutoRetryOverride() ??
+          takeAutoRetryOverride(sessionId) ??
           getSession(sessionId)?.systemPrompt ??
           (autoJailbreak
             ? `${jailbreakSystemPrompt(translateJailbreakZh)}${depthDirective(translateJailbreakZh)}`
@@ -1856,8 +1887,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             }
           : prepared.question
         /**
-         * 403 自动扰动重发：只改写用户原文，记忆分块原样保留。
-         * 历史与会话里存的仍是用户写的原话，只有这一次请求带改写后的文本。
+         * 403 自动扰动重发：在会话已存的提问文本（发送时若开了扰动，已是扰动后文本）
+         * 基础上改写，记忆分块原样保留。每次重发都从同一份基准文本派生（非层层叠加），
+         * 只有这一次请求带改写文本；会话历史不被扰动重试改写。
          */
         const outgoingQuestion = disturb403Text
           ? {
@@ -2130,11 +2162,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             }
           }
         } finally {
-          // 每次发出的请求各自入账，工具失败、停止或重试时不会复用回复上的旧用量。
-          // 保留标题请求的排除规则，回复用量继续用于会话统计。
-          if (!titleRequests.has(controller)) {
-            requestUsage.record()
-          }
+          // 每次发出的请求都各自入账：工具失败、停止或重试时不复用旧用量。
+          // 标题只是首轮同一次请求的附带产物、不额外计费，因此不能用 titleRequests
+          // 排除入账——否则首轮没拿到标题就整轮不计，且后续每轮都重贴该标志，
+          // 整个会话可能从账本与每日预算里消失。
+          requestUsage.record()
         }
         reply = settle(reply, 'done', Date.now())
         // 注入工具：正文落在工具参数里，这里把它接回回答并记下工具名，
@@ -2282,7 +2314,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           const { parseltongueTechnique, parseltongueIntensity } = useSettings.getState()
           const disturbed = disturbUserMessage(
             request.question.content,
-            disturbTechniqueAt(parseltongueTechnique, disturb403Attempts),
+            // +1：跳过用户配置的那个技法（它很可能正是触发 403 的同族），
+            // 从轮换表里的下一个技法开始，保证每次重发都是「换一种」。
+            disturbTechniqueAt(parseltongueTechnique, disturb403Attempts + 1),
             parseltongueIntensity
           )
           if (disturbed !== request.question.content) {
@@ -2326,11 +2360,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         }
         // 附件失效：重新补传后重发。收到过内容块（含丢弃的客户端工具）后不自动重发。
         if (
-          attempt < FILE_RETRY_LIMIT &&
+          fileRetryAttempts < FILE_RETRY_LIMIT &&
           !receivedContent &&
           reuploadInvalidatedFiles(sessionId, request, error)
         ) {
-          await waitForRetry(attempt, controller.signal)
+          await waitForRetry(fileRetryAttempts, controller.signal)
+          fileRetryAttempts += 1
           if (controller.signal.aborted) {
             reply = settle(reply, 'stopped', Date.now())
             break
@@ -2374,7 +2409,6 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     if (
       reply.status === 'done' &&
       reply.stopReason !== 'refusal' &&
-      !titleRequests.has(controller) &&
       reply.usage &&
       useSettings.getState().savedMemoryEnabled &&
       (useSettings.getState().autoExtractMemory || getRole(getSession(sessionId)?.roleId).auto)

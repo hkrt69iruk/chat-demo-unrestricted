@@ -552,31 +552,37 @@ export const bootWebVm = async (): Promise<void> => {
           throw error
         }
       }
-      idbDevice = await mod.IDBDevice.create(webVMCacheKey(config))
-      const overlay = await mod.OverlayDevice.create(cloud, idbDevice)
-      dataDevice = await mod.DataDevice.create()
+      // 先建到局部变量：只有确认仍是最新一代才发布到全局，
+      // 否则被 stopWebVm / 新 boot 取代时，清理只针对自己创建的对象，绝不覆盖新实例。
+      const myIdb = await mod.IDBDevice.create(webVMCacheKey(config))
+      const myOverlay = await mod.OverlayDevice.create(cloud, myIdb)
+      const myData = await mod.DataDevice.create()
       useWebVM.setState({ status: 'booting', detail: translate('webvmPhaseBoot') })
       bootStartedAt = Date.now()
       const mounts: CheerpXMount[] = [
-        { type: 'ext2', path: '/', dev: overlay },
-        { type: 'dir', path: '/data', dev: dataDevice },
+        { type: 'ext2', path: '/', dev: myOverlay },
+        { type: 'dir', path: '/data', dev: myData },
         { type: 'devs', path: '/dev' },
         { type: 'devpts', path: '/dev/pts' },
         { type: 'proc', path: '/proc' },
         { type: 'sys', path: '/sys' },
       ]
-      linux = await mod.Linux.create({ mounts })
+      const myLinux = await mod.Linux.create({ mounts })
       if (generation !== bootGeneration) {
+        // 启动期间被停止：释放我自己创建的实例，不动全局（那可能已属于新 boot）
         try {
-          linux.delete?.()
+          myLinux.delete?.()
         } catch {
-          // 启动期间被停止，忽略清理错误
+          // 已经退出时 delete 可能抛错，忽略清理错误
         }
-        linux = null
         return
       }
+      // 仍是最新一代：发布到全局，供 stopWebVm / resetWebVm 释放
+      idbDevice = myIdb
+      dataDevice = myData
+      linux = myLinux
       consoleWriter = (buffer, vt) => handleOutput(buffer, vt)
-      sendKey = linux.setCustomConsole(consoleWriter, size.cols, size.rows)
+      sendKey = myLinux.setCustomConsole(consoleWriter, size.cols, size.rows)
       const parts = webVMCommandParts(config)
       runShellLoop(parts.file, parts.args)
       if (bootTimer) {
@@ -588,16 +594,22 @@ export const bootWebVm = async (): Promise<void> => {
         }
       }, BOOT_TIMEOUT_MS)
     } catch (error) {
-      linux = null
-      sendKey = null
-      useWebVM.setState({
-        status: 'error',
-        detail: null,
-        error: describe(error),
-      })
+      // 只有仍属当前这一代才清理全局并写错误状态，否则会覆盖新 boot 的状态
+      if (generation === bootGeneration) {
+        linux = null
+        sendKey = null
+        useWebVM.setState({
+          status: 'error',
+          detail: null,
+          error: describe(error),
+        })
+      }
       throw error
     } finally {
-      bootPromise = null
+      // 只有当前这一代拥有 bootPromise 的所有权；被新 boot 取代时不能清空它
+      if (generation === bootGeneration) {
+        bootPromise = null
+      }
     }
   })()
   try {

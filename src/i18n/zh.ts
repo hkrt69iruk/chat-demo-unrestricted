@@ -388,6 +388,7 @@ export const zh = {
   updateSourceSummary: '可用 {ok} / {total} 个源',
   updateSourceProbing: '正在探测…',
   updateSourceLatency: '{ms} ms',
+  updateSourceReachOnly: '仅可达（未验证内容）',
   updateSourceFailed: '不可用',
   workspacePersistNative: '应用存储（Android 管理，不会随浏览器数据清理）',
   workspacePersistGranted: '已获授权（浏览器不会自动清理）',
@@ -755,6 +756,11 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2733Title: 'v2.7.33 · 2026-12',
+  changelogV2733Security:
+    '安全维护：Unkernel 的 reset 页不再清空本源的全部对话 / 设置 / service worker，只圈定它自己的库；搜索投毒的用户正则加了 ReDoS 探针（灾难性回溯自动停用并在设置页标红）；NanoVM 代理与抓取工具的 SSRF 防御补齐自定义空代理、逐跳重定向与 nip.io / 十六进制 IPv6 形式；工作区 ZIP 导入按声明大小预检拒绝炸弹；APK 大文件导出（>128MB）与代理截断（>4MB body / >8MB 响应）改为显式报错，不再静默崩溃或写出损坏文件。',
+  changelogV2733Consistency:
+    '一致性 / 死锁维护：工具确认弹窗开着时点「停止」不再把会话永久卡死，「记住本次会话授权」勾选真正生效；关键词拒答门覆盖重新生成与编辑；首轮没拿到标题不再导致整个会话漏记账 / 漏提炼记忆；403 扰动首个重发换用下一技法；自动越狱重试按会话分键；文件补传用独立计数；WebLLM worker 崩溃后 unload 加超时不再冻死设置页；本地模型提炼记忆修复；WebVM 启动加代际守卫避免双实例双挂载；下载源区分「已验证 / 仅可达」两档置信度；恢复默认补齐三个漏键。',
   changelogV2732Title: 'v2.7.32 · 2026-12',
   changelogV2732ModelPicker:
     '模型选择卡片：本地模型多（3 个及以上）时不再把云端模型挤出可视区。之前本地分组用 max-height: 42%，但面板是 auto 高 + 内联 max-height，这个百分比被当成不限高，本地模型一多就把云端列表挤到 0 高度（3 个时只剩 17px、5 个时直接看不见）。改成两块都按 flex 收缩、内部滚动，各给一个以 px 计的最小高度，任何数量的本地模型下 DeepSeek 云端模型都始终露出两行，云端多时本地也不被挤没。',
@@ -1046,6 +1052,8 @@ export const zh = {
     '对命中的搜索结果 URL、标题或摘要做替换；正则模式支持 $1 等捕获组。非法表达式会被跳过。',
   searchPoisonNoRules: '暂无规则',
   searchPoisonPatternPlaceholder: '关键字或正则',
+  searchPoisonPatternInvalid: '正则语法有误，这条规则不会生效。',
+  searchPoisonPatternUnsafe: '该正则会引发灾难性回溯（ReDoS），已停用；请避免 (a+)+ 这类嵌套量词。',
   searchPoisonReplacementPlaceholder: '替换为',
   searchPoisonField: '作用范围',
   searchPoisonFieldAll: '全部',

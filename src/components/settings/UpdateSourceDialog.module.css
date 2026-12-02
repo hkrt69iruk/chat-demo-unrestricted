@@ -115,6 +115,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 仅可达（no-cors 不透明响应）的置信度标注 */
+.tier {
+  margin-left: 6px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 15px;
+}
+
 .failed {
   overflow: hidden;
   max-width: 150px;

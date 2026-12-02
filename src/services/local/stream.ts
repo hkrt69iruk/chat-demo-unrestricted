@@ -141,6 +141,9 @@ export const generateLocalText = async ({
   if (isWebllmModel(selection)) {
     const result = await generate({
       messages,
+      // 把本次要用的 webllm 选择串透传下去：云端对话用「记住的本地模型」提炼记忆时，
+      // generate 不能再去读 settings.model（那是云端模型，切前缀会得到乱码 id）。
+      model: selection,
       temperature: 0,
       topP: 1,
       maxTokens,

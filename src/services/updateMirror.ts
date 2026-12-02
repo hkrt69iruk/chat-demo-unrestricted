@@ -68,10 +68,15 @@ export type DownloadSource = {
   mirror: boolean
 }
 
+/** 探测置信度：cors = 读到状态码/类型/速度；reach = 仅 no-cors 确认连得上 */
+export type ProbeTier = 'cors' | 'reach'
+
 export type SourceProbe = {
   key: string
   /** 是否可用 */
   ok: boolean
+  /** 置信度档位；不可用时为 null */
+  tier: ProbeTier | null
   /** 首包延迟（毫秒） */
   latencyMs: number | null
   /** 采样速度（字节/秒）；只在能读响应体（跨域探测）时测到 */
@@ -106,7 +111,7 @@ export const getDownloadSources = (url: string): DownloadSource[] => {
 }
 
 const describeFailure = (error: unknown): string => {
-  if (error instanceof DOMException && error.name === 'AbortError') {
+  if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
     return 'TIMEOUT'
   }
   const message = error instanceof Error ? error.message.trim() : ''
@@ -223,6 +228,7 @@ export const probeSource = async (source: DownloadSource): Promise<SourceProbe> 
     return {
       key: source.key,
       ok: true,
+      tier: 'cors',
       latencyMs: cors.latencyMs,
       bytesPerSec: cors.bytesPerSec,
       error: null,
@@ -230,14 +236,29 @@ export const probeSource = async (source: DownloadSource): Promise<SourceProbe> 
   }
   const reach = await probeReach(source.url)
   if (reach.ok) {
-    return { key: source.key, ok: true, latencyMs: reach.latencyMs, bytesPerSec: null, error: null }
+    return {
+      key: source.key,
+      ok: true,
+      tier: 'reach',
+      latencyMs: reach.latencyMs,
+      bytesPerSec: null,
+      error: null,
+    }
   }
-  return { key: source.key, ok: false, latencyMs: null, bytesPerSec: null, error: cors.error }
+  return {
+    key: source.key,
+    ok: false,
+    tier: null,
+    latencyMs: null,
+    bytesPerSec: null,
+    error: cors.error,
+  }
 }
 
 export const pendingProbe = (key: string): SourceProbe => ({
   key,
   ok: false,
+  tier: null,
   latencyMs: null,
   bytesPerSec: null,
   error: null,
@@ -269,8 +290,9 @@ export const probeSources = async (
 export type RankedSource = DownloadSource & { probe: SourceProbe }
 
 /**
- * 排序：能用的在前（有采样速度的按速度，只有延迟的按延迟），不能用的按名字收尾。
- * 名字作为最后的排序键，保证两次打开弹窗的顺序稳定，不会自己重排。
+ * 排序：能用的在前；同为可用时，先按置信度（跨域已验证 > 仅 no-cors 可达），
+ * 再按采样速度，再按首包延迟；不能用的按名字收尾。名字作为最后的排序键，
+ * 保证两次打开弹窗的顺序稳定，不会自己重排。
  */
 export const rankSources = (
   sources: DownloadSource[],
@@ -288,6 +310,12 @@ export const rankSources = (
     }
     if (!left.probe.ok) {
       return left.key.localeCompare(right.key)
+    }
+    // 已验证（能读到状态码/类型/速度）优先于仅可达（no-cors 不透明响应）
+    const leftVerified = left.probe.tier === 'cors' ? 1 : 0
+    const rightVerified = right.probe.tier === 'cors' ? 1 : 0
+    if (leftVerified !== rightVerified) {
+      return rightVerified - leftVerified
     }
     const leftSpeed = left.probe.bytesPerSec ?? -1
     const rightSpeed = right.probe.bytesPerSec ?? -1

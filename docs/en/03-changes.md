@@ -1617,3 +1617,44 @@ Three hidden bugs were found and fixed along the way:
 | Node: idempotent technique still yields a changed result every call | pass |
 | Node: 403 disturb config and technique rotation unchanged | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.72 A security and consistency maintenance round (2.7.33)
+
+A full-project audit was run and the findings fixed, all without changing existing behaviour.
+
+**Security**
+
+- **Unkernel reset page no longer destroys host data** (`public/unkernel/reset.html`): it used to delete **every IndexedDB on the origin** (including `chat-demo` — all chats/attachments), `localStorage.clear()` (API key + settings) and unregister **all** service workers (including WebVM's cross-origin-isolation shim). It now only touches unkernel's own `kwdisk:*` / `kwsnap:*` stores and the `/unkernel/`-scoped worker.
+- **Search-poisoning ReDoS guard** (`searchPoison.ts`): user regexes were compiled as-is; `(a+)+b` backtracks for tens of seconds on 24 chars, freezing the settings dialog and re-freezing every send since the config persists. An adversarial probe (multiple inputs, 30 ms budget, cached per pattern) now disables catastrophic patterns, and the settings page flags "invalid regex" vs "ReDoS risk" in red (`patternStatus`).
+- **SSRF gaps closed** (`netProxy.ts` / `url.ts` / `agent/tools.ts`): (1) custom mode with an empty proxy URL fell through to unchecked direct/native — now every non-custom-proxy route is checked; (2) direct and `fetch_webpage` used `redirect:'follow'`, so a public host 302-ing to a private address bypassed the entry check — now redirects are followed manually and each hop re-checked (≤5); (3) `isBlockedWebHost` now catches nip.io/sslip.io-style "IP in the first label" hosts and the `::ffff:7f00:1` hex-mapped IPv6 form.
+- **Workspace ZIP import expansion cap** (`workspace/archive.ts`): `unzipSync` had no limit, so a 100 KB archive declaring gigabytes blew up the main thread. A central-directory pre-scan now rejects by declared total / per-file / count before inflating.
+- **APK large-export guard** (`MainActivity.java`): the base64 bridge turned the whole file into one JS string then a Java String; hundreds of MB OOM-crashed the process. Over 128 MB is now refused with a "use a browser" toast.
+- **APK proxy truncation now explicit** (`LocalServer.java`): POST body >4 MB returns 413; a response >8 MB no longer silently truncates (curl used to write a short file and report success) — it returns 502.
+
+**Consistency / deadlock**
+
+- **Tool-approval stop un-deadlocks** (`runTool.ts` / `approval.ts`): `await requestToolApproval` ran before the abort listener was wired, so pressing Stop with the dialog open left the await unsettled and the session stuck in streaming forever (Stop dead, delete/import hung). The abort listener is now attached before the await, resolving the request as rejected on stop; `cancelAllToolApprovals` is also wired into `replaceHistory`'s global teardown. The "remember this session" checkbox was inert (no caller passed `rememberKey`) and is now wired (except gesture-required clipboard tools, which must re-read each click).
+- **Refusal gate covers every send path** (`store.ts`): a shared `perturbAndCheckRefusal` is now used by `sendMessage` / `regenerateReply` / `editMessage` — regenerating or editing a keyword-matched question used to send content the app promised never to transmit, and the edit path never applied input perturbation.
+- **Title accounting inverted fix** (`store.ts`): when the first turn never received a server title, `titleRequests` stayed set, so that turn's usage was never recorded and every later turn re-flagged it — a whole session could vanish from the ledger and daily budget; memory extraction was gated on the same flag. Usage is now always recorded and extraction no longer gated by the title flag.
+- **Disturb retry start** (`store.ts`): the first 403 retry now uses the next technique in the rotation (`attempt+1`) instead of the configured one that likely produced the 403.
+- **Auto-jailbreak retry keyed per session** (`store.ts`): `autoRetryOverride` became a `Map<sessionId,string>` so concurrent sessions no longer steal/overwrite each other's combo.
+- **File re-upload counter separated** (`store.ts`): re-upload retries no longer share `attempt` with tool rounds / 403 retries, which could exhaust the budget early.
+- **WebLLM worker hang guard** (`engine.ts`): web-llm's worker only wires `onmessage`, no `onerror`, so `engine.unload()` could await forever after a crash and freeze the settings page; `unloadModel` now has an 8 s deadline.
+- **Local-model memory extraction fixed** (`engine.ts` / `stream.ts`): `generate()` ignored the caller's model override and read `settings.model`, so cloud-chat extraction with the remembered local model sliced a cloud model name into a garbage id and silently failed; `generate` now accepts and honours `model`.
+- **WebVM boot generation guard** (`webvm/session.ts`): a stale boot wrote devices into module globals after stop/new-boot, could null the live instance, and cleared `bootPromise` early (defeating dedupe → possible double CloudDevice + double mount). Devices are now built locally and published only by the latest generation, with catch/finally generation-checked.
+- **Download-source confidence tiers** (`updateMirror.ts` / `UpdateSourceDialog.tsx`): `no-cors` only proves reachability and used to mark 404/error pages "usable"; probes now carry a `tier` (cors-verified vs reach-only), verified sources rank first, and reach-only rows are labelled "reachable only (content unverified)".
+
+**Other**
+
+- **Restore-defaults fills 3 keys** (`settings.ts`): `resetSettings` omitted `memoryBankTagExpansion`, `attachmentLargeText`, `attachmentLargeTextInline`, leaving memory and storage inconsistent until reload.
+- **Mirror probe TIMEOUT label** (`updateMirror.ts`): the abort reason is `TimeoutError`, not `AbortError`, so the old branch never hit and the UI showed the raw "Request timed out"; both are now labelled TIMEOUT.
+- **CJK long-transcript summaries no longer always truncated** (`summaryPrompt.ts`): the prompt demanded 10–15k characters but output was capped at 6000 tokens (~4–6k Chinese chars); the wording now matches the cap.
+
+| Check | Result |
+| --- | --- |
+| Node: nip.io/sslip.io and hex-mapped IPv6 blocked, public addresses not | pass |
+| Node: ReDoS regex disabled, invalid flagged, normal regex passes | pass |
+| Node: workspace ZIP round-trips, declared-oversize rejected before inflate | pass |
+| Node: verified sources rank above reach-only | pass |
+| Browser: send / edit / regenerate all work, no pageerror | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` (87) / `pnpm build` | pass |

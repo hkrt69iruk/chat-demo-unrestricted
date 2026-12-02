@@ -112,6 +112,9 @@ export const UpdateSourceDialog = ({ url, onClose }: { url: string; onClose: () 
                     {probe.bytesPerSec !== null
                       ? formatSpeed(probe.bytesPerSec)
                       : t('updateSourceLatency', { ms: probe.latencyMs ?? 0 })}
+                    {probe.tier === 'reach' ? (
+                      <span className={styles.tier}>{t('updateSourceReachOnly')}</span>
+                    ) : null}
                   </span>
                 ) : (
                   <span className={styles.failed}>{probe.error ?? t('updateSourceFailed')}</span>

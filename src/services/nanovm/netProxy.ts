@@ -180,19 +180,56 @@ const fetchNative = async (url: string, options: NetRequest): Promise<NetResult>
 }
 
 /** 直连：只有目标允许跨域才拿得到内容 */
-const fetchDirect = async (url: string, options: NetRequest): Promise<NetResult> => {
-  const response = await withTimeout(
-    (signal) =>
-      fetch(url, {
-        method: options.method ?? 'GET',
-        headers: options.headers,
-        body: options.body,
-        signal,
-        redirect: 'follow',
-        cache: 'no-store',
-      }),
-    options.timeoutMs ?? NATIVE_TIMEOUT_MS
-  )
+const fetchDirect = async (
+  url: string,
+  options: NetRequest,
+  /** 传入时逐跳复查重定向目标；不传则交给浏览器默认跟随 */
+  assertAllowed?: (target: string) => void
+): Promise<NetResult> => {
+  // 手动跟随重定向：公共站点 302 到 127.0.0.1 / 内网地址是典型 SSRF 跳板，
+  // 默认 `follow` 不会回头复查每一跳，这里逐跳交给 assertAllowed 判定。
+  let currentUrl = url
+  let response: Response
+  const maxHops = 5
+  for (let hop = 0; ; hop += 1) {
+    assertAllowed?.(currentUrl)
+    response = await withTimeout(
+      (signal) =>
+        fetch(currentUrl, {
+          method: options.method ?? 'GET',
+          headers: options.headers,
+          body: hop === 0 ? options.body : undefined,
+          signal,
+          redirect: 'manual',
+          cache: 'no-store',
+        }),
+      options.timeoutMs ?? NATIVE_TIMEOUT_MS
+    )
+    const location = response.status >= 301 && response.status <= 308
+      ? response.headers.get('location')
+      : null
+    if (!location) {
+      break
+    }
+    if (hop >= maxHops) {
+      throw new NetError('network', `重定向次数超过 ${maxHops} 跳：${url}`)
+    }
+    let next: URL
+    try {
+      next = new URL(location, currentUrl)
+    } catch {
+      throw new NetError('network', `无效的重定向地址：${location}`)
+    }
+    if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+      throw new NetError('badurl', `重定向到非 HTTP(S) 协议：${next.href}`)
+    }
+    // 301/302/303 把 POST 降级为 GET（与浏览器一致）
+    if ((response.status === 301 || response.status === 302 || response.status === 303) &&
+        (options.method ?? 'GET').toUpperCase() === 'POST') {
+      options = { ...options, method: 'GET', body: undefined }
+    }
+    currentUrl = next.href
+  }
   const { bytes, text } = await readBody(response)
   const headers: Record<string, string> = {}
   response.headers.forEach((value, name) => {
@@ -239,6 +276,19 @@ const CORS_HINT =
 const PROXY_HINT =
   '自定义代理请求失败：检查代理地址是否可用、是否允许跨域，以及是否支持 {url} 占位。'
 
+/** 直连路径的 SSRF 逐跳复查：入口地址与每一跳重定向都过一遍黑名单 */
+const guardDirectTarget = (target: string): void => {
+  let hostname = ''
+  try {
+    hostname = new URL(target).hostname
+  } catch {
+    throw new NetError('badurl', `无效的地址：${target}`)
+  }
+  if (isBlockedWebHost(hostname)) {
+    throw new NetError('badurl', `禁止访问本地或私有网络地址（SSRF 防御）：${target}`)
+  }
+}
+
 /**
  * 统一联网入口：按配置与环境自动选路线。
  * 直连抛 TypeError（网络 / CORS）且有自定义代理时自动重试一次。
@@ -250,10 +300,14 @@ export const fetchNet = async (input: string, options: NetRequest = {}): Promise
   }
   const config = nanoVMConfig()
   const mode: NetMode = config.netMode
+  // 只有请求真的经自定义代理转发时，SSRF 才由代理那一侧承担；
+  // custom 模式但没填代理地址时，请求会落到下面的 native / direct，
+  // 必须和 direct 一样按本机地址拦截。
+  const usesCustomProxy = mode === 'custom' && config.proxyUrl.trim() !== ''
 
   try {
     const parsed = new URL(url)
-    if (mode !== 'custom' && isBlockedWebHost(parsed.hostname)) {
+    if (!usesCustomProxy && isBlockedWebHost(parsed.hostname)) {
       throw new NetError('badurl', `禁止访问本地或私有网络地址（SSRF 防御）：${url}`)
     }
   } catch (err) {
@@ -280,7 +334,7 @@ export const fetchNet = async (input: string, options: NetRequest = {}): Promise
   }
 
   try {
-    return await fetchDirect(url, options)
+    return await fetchDirect(url, options, guardDirectTarget)
   } catch (error) {
     const aborted = error instanceof Error && error.name === 'AbortError'
     if (aborted) {
