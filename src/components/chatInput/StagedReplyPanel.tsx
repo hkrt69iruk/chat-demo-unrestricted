@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import { Button } from '../base/Button.js'
@@ -26,6 +26,9 @@ const preview = (text: string) => {
 
 /**
  * 输入栏「预设回答」：写好下一轮助手回复，发送任意消息后作为普通 assistant 消息入库，不调用模型。
+ *
+ * 卡片结构与交互直接对齐「自定义思维链」：头部开关、输入区、计数与状态、说明、底部操作，
+ * 尺寸、圆角、配色共用同一套样式；打开时**不聚焦输入框**，避免手机上一点开就弹输入法。
  */
 export const StagedReplyButton = ({
   sessionId,
@@ -55,7 +58,6 @@ export const StagedReplyButton = ({
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<
     HTMLButtonElement,
     HTMLDivElement
@@ -68,12 +70,6 @@ export const StagedReplyButton = ({
     measureKey: text,
   })
   useDismiss(open, [anchorRef, floatingRef], () => setOpen(false), { captureEscape: true })
-
-  useEffect(() => {
-    if (open) {
-      inputRef.current?.focus()
-    }
-  }, [open])
 
   const close = () => {
     setOpen(false)
@@ -99,19 +95,13 @@ export const StagedReplyButton = ({
       <button
         ref={anchorRef}
         type="button"
-        className={clsx(
-          triggerClassName,
-          staged && selectedClassName,
-          open && styles.active,
-          !enabled && styles.off
-        )}
+        className={clsx(triggerClassName, staged && selectedClassName, open && styles.active)}
         aria-label={t('stagedReplySwitch')}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-staged-toggle
         data-staged={staged ? true : undefined}
         data-staged-badge={staged ? true : undefined}
-        data-off={!enabled || undefined}
         title={staged ? t('stagedReplyBadge', { preview: preview(staged) }) : t('stagedReplyHint')}
         onClick={() => setOpen((value) => !value)}
       >
@@ -136,9 +126,6 @@ export const StagedReplyButton = ({
                   label={t('stagedReplySwitch')}
                 />
               </div>
-              <div className={styles.hint}>
-                {enabled ? t('stagedReplyHint') : t('stagedReplyDisabledHint')}
-              </div>
               {scenarios.length > 0 ? (
                 <div className={styles.chips}>
                   {scenarios.map((item) => (
@@ -160,11 +147,9 @@ export const StagedReplyButton = ({
                 </div>
               ) : null}
               <textarea
-                ref={inputRef}
                 className={styles.textarea}
                 aria-label={t('stagedReplyTitle')}
-                rows={5}
-                disabled={!enabled}
+                rows={6}
                 maxLength={STAGED_REPLY_MAX_CONTENT}
                 placeholder={t('stagedReplyPlaceholder')}
                 value={text}
@@ -184,14 +169,21 @@ export const StagedReplyButton = ({
                 <span>
                   {t('stagedReplyCount', { count: text.length, max: STAGED_REPLY_MAX_CONTENT })}
                 </span>
-                {staged ? <span>{t('stagedReplyPendingHint')}</span> : null}
+                <span className={styles.status} data-off={!enabled || undefined}>
+                  {!enabled
+                    ? t('stagedReplyDisabled')
+                    : staged
+                      ? t('stagedReplyPendingHint')
+                      : ''}
+                </span>
               </div>
+              <div className={styles.hint}>{t('stagedReplyHint')}</div>
               {note ? <div className={styles.note}>{note}</div> : null}
               <div className={styles.actions}>
                 <button
                   type="button"
                   className={styles.textButton}
-                  disabled={text.trim() === '' || !enabled}
+                  disabled={text.trim() === ''}
                   onClick={() => {
                     const item = createStagedScenario(t('stagedReplyScenarioPrefix'), text)
                     if (!item) {
@@ -204,39 +196,37 @@ export const StagedReplyButton = ({
                 >
                   {t('stagedReplySaveScenario')}
                 </button>
-                <Button
-                  variant="outlined"
-                  size="s"
-                  className={styles.settingsButton}
+                <button
+                  type="button"
+                  className={styles.textButton}
                   onClick={() => {
-                    close()
-                    openSettings('prompt')
-                  }}
-                >
-                  <IconSettingsOutline16 />
-                  {t('stagedReplyOpenSettings')}
-                </Button>
-              </div>
-              <div className={styles.row}>
-                {staged ? (
-                  <Button
-                    size="s"
-                    variant="outlined"
-                    onClick={() => {
+                    if (staged) {
                       clearStagedReply()
                       showToast({ key: 'stagedReplyCleared' })
+                      return
+                    }
+                    close()
+                  }}
+                >
+                  {staged ? t('stagedReplyClear') : t('cancel')}
+                </button>
+                <div className={styles.endActions}>
+                  <Button size="s" onClick={stage}>
+                    {t('stagedReplyStage')}
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    size="s"
+                    className={styles.settingsButton}
+                    onClick={() => {
+                      close()
+                      openSettings('prompt')
                     }}
                   >
-                    {t('stagedReplyClear')}
+                    <IconSettingsOutline16 />
+                    {t('stagedReplyOpenSettings')}
                   </Button>
-                ) : (
-                  <Button size="s" variant="outlined" onClick={close}>
-                    {t('cancel')}
-                  </Button>
-                )}
-                <Button size="s" onClick={stage} disabled={!enabled}>
-                  {t('stagedReplyStage')}
-                </Button>
+                </div>
               </div>
             </div>,
             document.body

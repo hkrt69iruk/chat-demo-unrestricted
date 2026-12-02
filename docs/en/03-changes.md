@@ -1551,9 +1551,10 @@ Implementation: `services/updateMirror.ts` (mirror list, probing, ranking, openi
 
 ### 3.69 Preset-reply switch and auto-disturb on 403 (2.7.31)
 
-**Preset reply now matches Custom chain of thought.** The composer's “Preset reply” card gains a header switch, just like “Custom chain of thought”:
+**Preset reply is copied straight from the Custom chain of thought card.** The composer's “Preset reply” card now uses that whole layout: 380px panel / 16px radius / 14px padding, a 24px header (title + switch), a textarea with min-height 112px / 10px radius / 13px font, and the same action row of text buttons plus a right-aligned button group — all from the same tokens. Measured at 1280 and 390 wide, both cards have identical panel, header and textarea geometry.
 
-- when off, the composer button is dimmed (`data-off`) and the textarea plus “Stage” / “Save as scenario” are disabled;
+- Opening the card **does not focus the textarea**, so tapping it on a phone no longer pops the IME (`document.activeElement` stays on the trigger);
+- turning the switch off **does not dim** the composer button; the card's status line reads “Preset replies are off; turn them on to stage a reply.”, the textarea stays editable, and pressing “Stage” is refused with that message;
 - `stageReply` / `peekStagedReply` / `consumeStagedReply` all check the switch first: nothing new can be staged, and an already staged reply is **suspended but not consumed**, so it still works after turning the feature back on;
 - Settings → Jailbreak shows the same switch next to the “Preset reply” title, so both places stay in sync.
 
@@ -1573,6 +1574,8 @@ Implementation: the three gates in `services/chat/stagedReply.ts` plus the heade
 | --- | --- |
 | Node: off refuses staging; a staged reply is suspended, not consumed | pass |
 | Node: 403 disturb defaults off and parses; technique rotates per attempt; rewrites even without trigger words | pass |
+| Browser: both cards match in panel / header / textarea geometry (1280 and 390) | pass |
+| Browser: opening the card does not focus the textarea; the trigger keeps its opacity when off | pass |
 | Browser: preset-reply button on screen at 390 / 320, switch works | pass |
 | Browser: three retries after 403, each rewrite different, with a toast | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

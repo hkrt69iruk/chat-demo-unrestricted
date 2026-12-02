@@ -1,3 +1,4 @@
+/* 预设回答卡片：与「自定义思维链」卡片同一套位置、尺寸与外观 */
 .panel {
   position: fixed;
   z-index: 1050;
@@ -5,7 +6,7 @@
   flex-direction: column;
   box-sizing: border-box;
   gap: 8px;
-  width: 400px;
+  width: 380px;
   max-width: calc(100vw - 16px);
   padding: 14px;
   border: 1px solid var(--dsw-alias-border-inverted);
@@ -32,12 +33,6 @@
   font-weight: 600;
 }
 
-.hint {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
-  line-height: 18px;
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -58,24 +53,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-}
 
-.chip:hover {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
 
-.chip[data-active] {
-  border-color: var(--dsw-alias-brand-primary);
-  background-color: var(--dsw-alias-button-ghost-active-fill);
-  color: var(--dsw-alias-brand-text);
-  font-weight: 600;
+  &[data-active] {
+    border-color: var(--dsw-alias-brand-primary);
+    background-color: var(--dsw-alias-button-ghost-active-fill);
+    color: var(--dsw-alias-brand-text);
+    font-weight: 600;
+  }
 }
 
 .textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 96px;
-  max-height: 200px;
+  min-height: 112px;
+  max-height: 220px;
   padding: 9px 10px;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 10px;
@@ -86,33 +81,44 @@
   line-height: 20px;
   resize: vertical;
   outline: none;
-}
 
-.textarea:focus-visible {
-  border-color: var(--dsw-alias-brand-primary);
-}
+  &:focus-visible {
+    border-color: var(--dsw-alias-brand-primary);
+  }
 
-.textarea:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.textarea::placeholder {
-  color: var(--dsw-alias-label-tertiary);
-}
-
-.note {
-  color: var(--dsw-alias-state-error-primary);
-  font-size: 11px;
-  line-height: 16px;
+  &::placeholder {
+    color: var(--dsw-alias-label-tertiary);
+  }
 }
 
 .meta {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.status {
+  flex: 1;
+  text-align: right;
+  overflow-wrap: anywhere;
+
+  &[data-off] {
+    color: var(--dsw-alias-label-tertiary);
+  }
+}
+
+.hint {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.note {
+  color: var(--dsw-alias-state-error-primary);
   font-size: 11px;
   line-height: 16px;
 }
@@ -122,6 +128,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding-top: 2px;
 }
 
 .textButton {
@@ -134,66 +141,39 @@
   font-size: 11px;
   line-height: 20px;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
 }
 
-.textButton:hover:not(:disabled) {
-  background-color: var(--dsw-alias-interactive-bg-hover);
-}
-
-.textButton:disabled {
-  opacity: 0.4;
-  cursor: default;
+/* 右侧成组：预设 + 打开设置 */
+.endActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .settingsButton {
-  margin-left: auto;
   gap: 4px;
 }
 
-.row {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 2px 8px 2px 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 999px;
-  color: var(--dsw-alias-brand-text);
-  font-size: 11px;
-  line-height: 18px;
-  background-color: var(--dsw-alias-button-ghost-active-fill);
-}
-
-.badgeText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.badgeClear {
-  flex-shrink: 0;
-  padding: 0 2px;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
+/* 桌面端齿轮略偏右，往左收一点，避免贴住「打开设置」文案 */
+@media (min-width: 768px) {
+  .settingsButton svg {
+    margin-left: -3px;
+    margin-right: 1px;
+  }
 }
 
 .active {
   background-color: var(--dsw-alias-button-ghost-active-fill);
   color: var(--dsw-alias-brand-text);
   border-color: var(--dsw-alias-button-ghost-active-border);
-}
-
-/* 功能关闭：输入栏按钮变灰，和未开启的思维链开关一致 */
-.off {
-  opacity: 0.45;
 }

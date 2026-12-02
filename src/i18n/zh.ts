@@ -729,7 +729,6 @@ export const zh = {
   stagedReplyTitle: '预设下一条回复',
   stagedReplyHint: '写完后随便发一条消息，助手就会用这段文字作为回复，不调用模型、不计费。',
   stagedReplyDisabled: '预设回答已关闭，开启后才能暂存。',
-  stagedReplyDisabledHint: '功能已关闭：开启后才会暂存并在下一轮发送。',
   stagedReplyPlaceholder: '输入助手应该回复的内容…',
   stagedReplyStage: '预设',
   stagedReplyClear: '清除',
@@ -758,7 +757,7 @@ export const zh = {
   sessionSearching: '正在搜索…',
   changelogV2731Title: 'v2.7.31 · 2026-12',
   changelogV2731StagedReply:
-    '输入栏「预设回答」对齐「自定义思维链」：卡片头部新增开关（关闭后按钮变灰、不再接受暂存，已暂存的预设也暂停生效，设置 → 破甲同步可关）；移动端工具行改成换行铺开，预设回答不再被挤到屏外要横向滑才找得到。',
+    '输入栏「预设回答」卡片直接抄「自定义思维链」卡片：同一套面板尺寸 / 圆角 / 配色 / 头部开关 / 输入区 / 计数状态 / 底部操作；打开时不再自动聚焦输入框（手机不会弹输入法），关闭开关也不会把按钮变灰，只在卡片里提示。移动端工具行改成换行铺开，预设回答不再被挤到屏外。',
   changelogV2731Disturb403:
     '设置 → 搜索投毒新增「403 自动扰动」：服务端因安全策略返回 403（整请求失败）时，按「输入扰动」的技法改写本轮用户消息并自动重发，最多 3 次、每次换一种技法，每次弹提示。',
   changelogV2730Title: 'v2.7.30 · 2026-12',

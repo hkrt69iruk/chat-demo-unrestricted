@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk`（113 MiB，versionCode 301，SHA-256 `fe2676e0dc28276c02b122b070774f9fc70367d82c75d233a52af1ad93160cf7`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk`（113 MiB，versionCode 301，SHA-256 `79def941d184e66c7880126f3919636f6264369453d7a5fb1eaf7ed7a8357e29`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -112,7 +112,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
-- **2.7.31**：① 输入栏**预设回答**对齐**自定义思维链**：卡片头部新增开关，关闭后按钮变灰、不再接受暂存，已暂存的预设暂停生效但不被消费，设置 → 破甲同步可关；移动端工具行改成换行铺开，预设回答不再被挤到屏外要横向滑才找得到。② 设置 → 搜索投毒新增**「403 自动扰动」**：403 是整请求失败，直接按「输入扰动」的技法改写**本轮用户消息**并自动重发，最多 3 次、每次换一种技法，每次弹提示。详见 [3.69 预设回答开关与 403 自动扰动](docs/zh/03-changes.md#369-预设回答开关与-403-自动扰动2731)。
+- **2.7.31**：① 输入栏**预设回答**卡片直接抄「**自定义思维链**」卡片：同一套面板尺寸 / 圆角 / 配色 / 头部开关 / 输入区 / 计数状态 / 底部操作；打开时不再自动聚焦输入框（手机不会弹输入法），关闭开关也不会把按钮变灰，只在卡片里提示；移动端工具行改成换行铺开，预设回答不再被挤到屏外。② 设置 → 搜索投毒新增**「403 自动扰动」**：403 是整请求失败，直接按「输入扰动」的技法改写**本轮用户消息**并自动重发，最多 3 次、每次换一种技法，每次弹提示。详见 [3.69 预设回答开关与 403 自动扰动](docs/zh/03-changes.md#369-预设回答开关与-403-自动扰动2731)。
 
 - **2.7.30**：设置 → 关于的更新下载新增**镜像加速**。移植 Operit 的 GitHub 镜像列表，下载源弹窗并行探测官方地址与 31 个公共镜像，按「能用的最快在前」排序；点一行直接从该源下载，或点「自动选择」用最快的那一个。跨域探测能读 206 / `Content-Type` / 采样速度，镜像不回 CORS 头时改用 `no-cors` 确认可达性；并发限制在 8 个，全量并发会把跨域预检打挂。安卓端交给系统浏览器下载。详见 [3.68 更新下载的镜像加速](docs/zh/03-changes.md#368-更新下载的镜像加速2730)。
 

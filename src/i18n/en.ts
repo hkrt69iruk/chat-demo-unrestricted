@@ -807,7 +807,6 @@ export const en = {
   stagedReplyHint:
     'Send any message after this; the assistant will answer with your text. No model call, no billing.',
   stagedReplyDisabled: 'Preset replies are off; turn them on to stage a reply.',
-  stagedReplyDisabledHint: 'Disabled — turn on to stage a reply and send it on the next turn.',
   stagedReplyPlaceholder: 'Type what the assistant should reply…',
   stagedReplyStage: 'Stage',
   stagedReplyClear: 'Clear',
@@ -836,7 +835,7 @@ export const en = {
   sessionSearching: 'Searching…',
   changelogV2731Title: 'v2.7.31 · 2026-12',
   changelogV2731StagedReply:
-    'The composer’s “Preset reply” now matches “Custom chain of thought”: the card header gains a switch (off dims the button, refuses new stages and suspends an already staged reply; Settings → Jailbreak mirrors it), and the mobile tool row wraps so Preset reply is no longer pushed off-screen behind a horizontal scroll.',
+    'The composer’s “Preset reply” card is copied straight from the “Custom chain of thought” card: same panel size / radius / colours / header switch / textarea / counter and status / action row. Opening it no longer focuses the textarea (no IME on phones), and turning the switch off does not dim the button — the card shows the state instead. The mobile tool row wraps so Preset reply is no longer pushed off-screen.',
   changelogV2731Disturb403:
     'Settings → Search poisoning gains “Auto-disturb on 403”: when the server answers 403 (the whole request fails), the current user message is rewritten with the input-obfuscation technique and the request is retried automatically up to 3 times with a different technique each time, with a toast on every retry.',
   changelogV2730Title: 'v2.7.30 · 2026-12',
