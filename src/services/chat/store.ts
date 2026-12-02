@@ -2269,11 +2269,14 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         }
         // 服务端因安全策略拒绝本轮（403）：扰动用户原文后重发，最多 DISTURB_403_RETRY_LIMIT 次。
         // 每次换一种扰动技法；本地模型没有服务端安全策略，不参与。
+        // 只在「全新请求」（还没跑过客户端工具轮）时扰动：一旦有 toolMessages，
+        // 说明对话已围绕原文展开，再换问题会让模型看到工具结果与问题对不上。
         if (
           error instanceof ApiError &&
           error.status === 403 &&
           poisonConfig.disturbOn403 &&
           !localModel &&
+          toolMessages.length === 0 &&
           disturb403Attempts < DISTURB_403_RETRY_LIMIT
         ) {
           const { parseltongueTechnique, parseltongueIntensity } = useSettings.getState()

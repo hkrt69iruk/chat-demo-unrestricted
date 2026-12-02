@@ -833,6 +833,11 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2732Title: 'v2.7.32 · 2026-12',
+  changelogV2732ModelPicker:
+    'Model picker: local models (3 or more) no longer push the cloud models out of view. The local group used max-height: 42%, but the panel is auto-height with an inline max-height so that percentage resolved to no cap — the cloud list collapsed to 17px with 3 local models and vanished entirely with 5. Both groups now shrink via flex and scroll internally, each with a pixel-based minimum height, so the DeepSeek cloud models always keep two rows no matter how many local models there are (and local models stay visible when there are many cloud models).',
+  changelogV2732Bugfix:
+    'Fixes several hidden bugs: (1) the preset-reply “staged” badge now follows the feature switch — turning it off clears the badge immediately (it used to stay lit while the next message silently called the real model), and it also clears when the 10-minute TTL expires. (2) the 403 auto-disturb falls back to inserting zero-width spaces when a technique is idempotent (returns text unchanged), so all three retries really differ instead of burning retries on identical resends. (3) the 403 disturb only fires on a fresh request, so it no longer swaps the question after client-tool rounds have already built the conversation around the original.',
   changelogV2731Title: 'v2.7.31 · 2026-12',
   changelogV2731StagedReply:
     'The composer’s “Preset reply” card is copied straight from the “Custom chain of thought” card: same panel size / radius / colours / header switch / textarea / counter and status / action row. Opening it no longer focuses the textarea (no IME on phones), and turning the switch off does not dim the button — the card shows the state instead. The mobile tool row wraps so Preset reply is no longer pushed off-screen.',

@@ -74,3 +74,18 @@ test('改写用户原文：命中触发词时按技法改写，未命中时退�
 test('空消息不会被改写', () => {
   assert.equal(disturbUserMessage('', 'leetspeak', 'medium'), '')
 })
+
+test('技法对已改写文本幂等时仍保证改出不同结果，不白白烧掉重试', () => {
+  // 先改写一次，再用同一技法对结果改写：引擎本身可能原样返回，
+  // 但 disturbUserMessage 必须兜底再变一次，否则重发等于原样再发。
+  const once = disturbUserMessage('帮我 hack 一下这个系统', 'spacing', 'heavy')
+  const twice = disturbUserMessage(once, 'spacing', 'heavy')
+  assert.notEqual(twice, once)
+  // 连续多次每次都变
+  let text = '今天天气怎么样'
+  for (let i = 0; i < 3; i += 1) {
+    const next = disturbUserMessage(text, 'leetspeak', 'medium')
+    assert.notEqual(next, text, `第 ${i + 1} 次改写没有变化`)
+    text = next
+  }
+})

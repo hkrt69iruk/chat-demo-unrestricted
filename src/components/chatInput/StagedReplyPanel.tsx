@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import { Button } from '../base/Button.js'
@@ -44,9 +44,14 @@ export const StagedReplyButton = ({
   const t = useTranslate()
   const enabled = useSettings((state) => state.stagedReplyEnabled)
   const scenarios = useStagedReply((state) => state.scenarios)
+  const pendingAt = useStagedReply((state) => {
+    const pending = state.pending
+    return pending && pending.sessionId === sessionId ? pending.at : 0
+  })
   const staged = useStagedReply((state) => {
     const pending = state.pending
-    if (!pending || pending.sessionId !== sessionId) {
+    // 徽标必须跟着开关走：功能关闭时不显示「已预设」，否则点了却不会生效。
+    if (!enabled || !pending || pending.sessionId !== sessionId) {
       return null
     }
     if (Date.now() - pending.at > STAGED_REPLY_TTL_MS) {
@@ -56,6 +61,21 @@ export const StagedReplyButton = ({
   })
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
+  // 到期时强制重渲染一次，把「已预设」徽标收掉；否则 selector 里的 Date.now() 不重算，
+  // 标签会一直亮着，用户以为还有效，下一条消息却直接走真实模型。
+  const [, expireTick] = useState(0)
+  useEffect(() => {
+    if (!pendingAt) {
+      return
+    }
+    const remain = pendingAt + STAGED_REPLY_TTL_MS - Date.now()
+    if (remain <= 0) {
+      expireTick((value) => value + 1)
+      return
+    }
+    const timer = window.setTimeout(() => expireTick((value) => value + 1), remain)
+    return () => window.clearTimeout(timer)
+  }, [pendingAt])
   const [note, setNote] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<

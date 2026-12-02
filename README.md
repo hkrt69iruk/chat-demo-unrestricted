@@ -73,13 +73,13 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk` (113 MiB, versionCode 301,
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.32.apk` (113 MiB, versionCode 302,
 SHA-256 `79def941d184e66c7880126f3919636f6264369453d7a5fb1eaf7ed7a8357e29`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
 
-Last regression run (2026-12, v2.7.31, both `compat` and `compat-prod` matrices):
+Last regression run (2026-12, v2.7.32, both `compat` and `compat-prod` matrices):
 
 | Area             | Coverage                                                 | Result |
 | ---------------- | -------------------------------------------------------- | ------ |
@@ -116,6 +116,8 @@ Last regression run (2026-12, v2.7.31, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.32**: (1) in the model picker, **three or more local models no longer push the cloud models out of view**. The local group used `max-height: 42%`, but the panel is auto-height with an inline max-height so the percentage resolved to no cap — the cloud list collapsed to 17px with 3 local models and vanished with 5. Both groups now shrink via flex and scroll internally with a pixel-based minimum height, so the DeepSeek cloud models always keep two rows. (2) Also fixed several hidden bugs: the preset-reply "staged" badge now follows the feature switch and clears on 10-minute expiry; the 403 auto-disturb inserts zero-width spaces when a technique is idempotent so all three retries differ, and only fires on fresh requests. See [3.70 Model picker no longer squeezes out cloud models](docs/en/03-changes.md#370-model-picker-no-longer-squeezes-out-cloud-models-2732) and [3.71 Fixing a few hidden bugs](docs/en/03-changes.md#371-fixing-a-few-hidden-bugs-2732).
 
 - **2.7.31**: (1) the composer's **preset reply** card is copied straight from the **custom chain of thought** card (same panel size / radius / colours / header switch / textarea / counter and status / action row): opening it no longer focuses the textarea (no IME on phones), turning the switch off no longer dims the button (the card shows the state instead), and the mobile tool row wraps so preset reply is no longer pushed off-screen. (2) Settings → Search poisoning gains **auto-disturb on 403**: a 403 fails the whole request, so the app rewrites the current user message with the input-obfuscation technique and retries automatically up to 3 times — a different technique each time, with a toast for every retry. See [3.69 Preset-reply switch and auto-disturb on 403](docs/en/03-changes.md#369-preset-reply-switch-and-auto-disturb-on-403-2731).
 

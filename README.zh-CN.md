@@ -73,12 +73,12 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.31.apk`（113 MiB，versionCode 301，SHA-256 `79def941d184e66c7880126f3919636f6264369453d7a5fb1eaf7ed7a8357e29`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.32.apk`（113 MiB，versionCode 302，SHA-256 `b12b8443aa71921d7d3310a06964e246212bb976ac4641fde6ae76fa8aef0c92`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
 
-最近一次兼容性回归（2026-12，v2.7.31，`compat` / `compat-prod` 两套矩阵）：
+最近一次兼容性回归（2026-12，v2.7.32，`compat` / `compat-prod` 两套矩阵）：
 
 | 范围            | 覆盖                                                       | 结果  |
 | --------------- | ---------------------------------------------------------- | ----- |
@@ -111,6 +111,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.32**：① 模型选择卡片里**本地模型多（3 个及以上）时不再把云端模型挤出可视区**。根因是本地分组用了 `max-height: 42%`，但面板是 auto 高 + 内联 max-height，百分比被当成不限高，本地模型一多就把云端列表挤到 0 高度（3 个时只剩 17px、5 个时看不见）。改成两块都按 flex 收缩、内部滚动并各给一个 px 最小高度，任何数量的本地模型下 DeepSeek 云端模型都始终露出两行。② 顺带修了几处隐藏 bug：预设回答「已预设」徽标跟着功能开关走、10 分钟过期自动收起；403 自动扰动在技法幂等时兜底补零宽空格保证三次重发都不同，且只在全新请求时触发。详见 [3.70 模型卡片不再挤掉云端模型](docs/zh/03-changes.md#370-模型卡片不再挤掉云端模型2732) 与 [3.71 修复几处隐藏 bug](docs/zh/03-changes.md#371-修复几处隐藏-bug2732)。
 
 - **2.7.31**：① 输入栏**预设回答**卡片直接抄「**自定义思维链**」卡片：同一套面板尺寸 / 圆角 / 配色 / 头部开关 / 输入区 / 计数状态 / 底部操作；打开时不再自动聚焦输入框（手机不会弹输入法），关闭开关也不会把按钮变灰，只在卡片里提示；移动端工具行改成换行铺开，预设回答不再被挤到屏外。② 设置 → 搜索投毒新增**「403 自动扰动」**：403 是整请求失败，直接按「输入扰动」的技法改写**本轮用户消息**并自动重发，最多 3 次、每次换一种技法，每次弹提示。详见 [3.69 预设回答开关与 403 自动扰动](docs/zh/03-changes.md#369-预设回答开关与-403-自动扰动2731)。
 

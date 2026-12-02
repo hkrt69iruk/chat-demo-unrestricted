@@ -1579,3 +1579,41 @@ Implementation: the three gates in `services/chat/stagedReply.ts` plus the heade
 | Browser: preset-reply button on screen at 390 / 320, switch works | pass |
 | Browser: three retries after 403, each rewrite different, with a toast | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.70 Model picker no longer squeezes out cloud models (2.7.32)
+
+In the composer's model picker, local models are listed first and the DeepSeek cloud models come after. **With three or more local models the cloud models were pushed out of view**, making them hard to select.
+
+**Root cause.** The local group (`.section`) was written as `max-height: 42%`, but the panel is `height: auto` with an inline `max-height`, so that percentage resolves to no cap; the local group then grew to its full content height. It also had `flex-shrink: 0`, so it refused to shrink, while the cloud list (`.list`) had `flex-shrink: 1` and got crushed:
+
+| Local models | Local group height | Cloud list height | Cloud models |
+| --- | --- | --- | --- |
+| 0 | 73px | 130px | both visible |
+| 3 | 231px | **17px** | V4 Pro pushed off-screen |
+| 5 | 363px | **0px** | both invisible |
+
+**Fix.** Drop the dead percentage cap; both groups now use `flex-shrink: 1` + `min-height: 0` and scroll internally, and the cloud list gets a pixel-based minimum height (132px, about two rows) so the DeepSeek cloud models always keep two rows no matter how many local models there are. When the local group's content exceeds the available height it scrolls on its own instead of crushing the cloud list.
+
+Measured with 3 and 5 local models, the cloud list stays at 132px and both `DeepSeek Flash` and `DeepSeek V4 Pro` remain inside the clip; with 0 local models the panel collapses as before, and there is no horizontal overflow at 390 / 320 wide.
+
+| Check | Result |
+| --- | --- |
+| Browser: both cloud rows in view (clip-verified) with 3 / 5 local models | pass |
+| Browser: panel does not overflow with 0 local models, cloud normal | pass |
+| Browser: no horizontal overflow at 1280 / 390 / 320 wide | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.71 Fixing a few hidden bugs (2.7.32)
+
+Three hidden bugs were found and fixed along the way:
+
+- **The preset-reply “staged” badge now follows the feature switch.** Turning the switch off used to leave the button showing the “staged” badge, but `consumeStagedReply` already refuses under the switch, so the next message silently called the real model (billing). The `staged` badge now also checks `stagedReplyEnabled`: turning the switch off clears it immediately and turning it back on lights it up again.
+- **The badge clears when the preset expires after 10 minutes.** The old `staged` check used `Date.now()`, but a zustand selector only re-computes on store change, so the badge stayed lit after expiry and the user thought it was still armed. An expiry timer now forces a re-render so it clears at the same moment `peekStagedReply` stops honouring it.
+- **The 403 auto-disturb no longer burns retries.** Some techniques are idempotent on text already rewritten with the same technique (e.g. inserting thin spaces again), and when `disturbed` equalled the original the whole retry chain aborted (`DISTURB_403_RETRY_LIMIT`'s last two attempts never ran). `disturbUserMessage` now falls back to inserting a zero-width space per character when idempotent, so every resend really differs; the 403 disturb also only fires on a fresh request (before any client-tool round) so it never swaps the question after tool results were built around the original.
+
+| Check | Result |
+| --- | --- |
+| Browser: turning the preset switch off clears the badge immediately, on restores it | pass |
+| Node: idempotent technique still yields a changed result every call | pass |
+| Node: 403 disturb config and technique rotation unchanged | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

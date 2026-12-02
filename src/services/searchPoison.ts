@@ -578,7 +578,9 @@ export const disturbTechniqueAt = (
  * 403 自动扰动：改写用户原文。
  *
  * 命中触发词时走常规扰动（只改写命中的词，语义可读）；一句话都没命中时改用整段
- * 逐词改写，保证这次重发确实和上一次不同，而不是原样再发一遍。
+ * 逐词改写。最后兜一道：某些技法对已被同一技法改写过的文本是幂等的（原样返回，
+ * 例如对已插入细空格的文本再插细空格），这时给每字前补一个零宽空格——语义不变，
+ * 但一定会改变结果，保证每次重发都真的和上一次不同，不会白白烧掉重试次数。
  */
 export const disturbUserMessage = (
   text: string,
@@ -588,13 +590,16 @@ export const disturbUserMessage = (
   if (text.trim() === '') {
     return text
   }
-  if (detectTriggers(text).length === 0) {
-    return obfuscateText(text, technique, intensity)
-  }
-  return applyParseltongue(text, {
-    enabled: true,
-    technique,
-    intensity,
-    customTriggers: [],
-  }).transformedText
+  const transformed =
+    detectTriggers(text).length === 0
+      ? obfuscateText(text, technique, intensity)
+      : applyParseltongue(text, {
+          enabled: true,
+          technique,
+          intensity,
+          customTriggers: [],
+        }).transformedText
+  return transformed === text
+    ? [...text].map((char) => `\u200b${char}`).join('')
+    : transformed
 }
