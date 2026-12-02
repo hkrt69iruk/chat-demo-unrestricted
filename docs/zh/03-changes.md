@@ -1624,6 +1624,7 @@ if (toolUse) { ... } else {
 
 **安全**
 
+- **Unkernel reset 页不再销毁宿主数据**（`public/unkernel/reset.html`）：原来它删光本源的**所有 IndexedDB**（含 `chat-demo` 全部对话/附件）、`localStorage.clear()`（API Key 与设置）、并注销**所有** service worker（含 WebVM 的跨源隔离 shim）。现在只圈定 unkernel 自己的 `kwdisk:*` / `kwsnap:*` 库与 `/unkernel/` 作用域的 worker，其余一律不碰。
 - **搜索投毒 ReDoS 防护**（`searchPoison.ts`）：用户正则原样编译，`(a+)+b` 对 24 字符就能回溯几十秒，卡死设置页且配置持久化后每次发消息再卡。现在用对抗性探针实测（多输入、30ms 预算、按 pattern 缓存），灾难性回溯的正则直接停用；设置页对「语法错」与「ReDoS 风险」分别给出红色提示（`patternStatus`）。
 - **SSRF 防御补洞**（`netProxy.ts` / `url.ts` / `agent/tools.ts`）：① custom 模式但没填代理地址时，请求落到未检查的直连/内置代理——现在只要不是真的走自定义代理就一律按本机地址拦截；② 直连与 `fetch_webpage` 原来用 `redirect:'follow'`，公共站点 302 到内网会绕过入口检查——改为手动逐跳复查（≤5 跳）；③ `isBlockedWebHost` 补上 nip.io/sslip.io 这类「把 IP 拼进域名首段」与 `::ffff:7f00:1` 十六进制映射形式。
 - **工作区 ZIP 导入解压上限**（`workspace/archive.ts`）：原来 `unzipSync` 无上限，100KB 声明几 GB 的包就能在主线程同步撑爆。现在先扫中央目录，按声明总大小 / 单文件 / 条目数预检拒绝，超限绝不进解压。
