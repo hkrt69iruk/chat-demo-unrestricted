@@ -124,22 +124,6 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 - **2.7.26**：三处打磨。① 设置 → 数据管理的 API Key 保存方式默认改为「保存在此浏览器」，只有显式选「仅当前会话」才不持久保存。② 入口页补齐 SEO：`description` / `keywords` / Open Graph / Twitter Card 与 JSON-LD，配图用 `brand_2.jpg`。③ 输入栏「预设回答」的图标换成机器人头像，不再与「扰动」的铅笔重复。详见 [3.61 默认保存 API Key、SEO 与预设回答图标](docs/zh/03-changes.md#361-默认保存-api-keyseo-与预设回答图标2726)。
 
-- **2.7.25**：输入栏深度思考右侧新增「预设回答」，移植自 [dsh-ai-voice](https://github.com/xcm1145/dsh-ai-voice)（MIT）。写好下一轮助手正文并点预设后，随便发一条消息即作为普通回复入库：不调用模型、不计费、没有思维链，但会进入历史。设置 → 破甲 可保存多套情景。详见 [3.60 预设回答](docs/zh/03-changes.md#360-预设回答2725)。
-
-- **2.7.24**：按审查报告做开源规范与安全加固，不改聊天/越狱产品行为。① 入口页补上 CSP（`default-src 'self'`，禁止插件对象与内联事件；`connect-src` 仍允许 `https:`，抓网页、NanoVM 工具链、WebLLM 与自定义接口不受影响）。抓网页、NanoVM 与 Android 代理拦截回环 / RFC1918 / 链路本地 / 云元数据；公开站点的 HTTP 重定向仍跟随，每一跳再校验主机。代理 token 改用 `SecureRandom`。新用户 API Key 默认只放在当前会话，已保存的 Key 仍走 persistent。可视化组件风险标为 `write`，iframe 去掉 `allow-popups`，不额外弹确认以免打断原流程。② `LICENSE` 补上 fork 版权；新增 `NOTICE`、`SECURITY.md`、`CONTRIBUTING.md`；不再跟踪 `.idsig` 与 `.directory`。③ APK 不再打入 EasyJailbreak 与 mcp-server 源码副本；MCP 客户端与服务端版本与应用对齐为 2.7.24。详见 [3.59 开源合规与安全加固](docs/zh/03-changes.md#359-开源合规与安全加固2724)。
-
-- **2.7.23**：修复长对话压缩的三处问题（issue 反馈）。① 消息上方的「已压缩 N 轮较早对话」提示条现在可展开，直接查看摘要全文，并支持复制、就地编辑、重新压缩与清除；编辑后的摘要写回 IndexedDB，下一轮请求立刻使用新内容。② 摘要不再退化成剧情续写：压缩请求改为「对话记录在前、指令在后」并用 `<transcript>` 标出边界，取样改为首尾拼接（675 轮的长对话不再只取开头十几轮）；模型若返回对话续写，会先用更严格的指令重试一次，仍然续写就拒绝保存并提示，而不是把续写当成摘要写进会话。③ 圆环提示与统计弹窗显示实际生效的压缩阈值：设置里选 64K 就显示 64K，不再固定显示窗口 80%。自定义系统提示词与压缩请求无关，无需额外配置。详见 [3.58 压缩摘要可查看与编辑](docs/zh/03-changes.md#358-压缩摘要可查看与编辑修正摘要退化与阈值显示2723)。
-
-- **2.7.22**：修复工具回合用量重复、补计会话压缩用量，增加卡片与页面渲染恢复和键盘菜单，校验 Unkernel 工作区配额，并修复 Windows 静态构建。详见 [3.57 审计修复与兼容性优化](docs/zh/03-changes.md#357-审计修复与兼容性优化2722)。 同版本安全更新增加 API Key 仅会话存储、Mermaid 图表清理、Android 备份与 WebView 加固，以及 NanoVM 有界解压。
-
-- **2.7.21**：修复 Unkernel Linux 的 Vulkan 渲染器加载失败（`can't access lexical declaration 'r' before initialization`）。根因在构建链：`public/unkernel/` 是上游 Vite 构建并已压缩的产物，复制进 `dist/` 时没标 `info.minimized`，生产构建的 SWC 又压了一遍，把 `vk-host` 分块里的调用串折叠成 `for(let[e,t,r]of(a(9,…),a(10,…),…))` —— 循环头遮蔽外层 `r` 并在求值循环头时撞上 TDZ，`prepareVk()` 的动态 import 抛错，guest 的 Vulkan 实例因此拿不到渲染器（unkernel.dev 没有这一步，所以正常）。复制规则补上 `info: { minimized: true }`，`dist/unkernel` 与 `public/unkernel` 54 个文件逐字节一致；新增 `scripts/check-unkernel-assets.mjs` 接在 `pnpm build` 末尾做逐字节校验，被改写直接失败。
-
-- **2.7.20**：两个新功能（另附一次图标修缮）。① 会话列表支持置顶与多选：「…」菜单可逐个置顶（置顶的会话进「置顶」分组并带图钉），「多选」进入勾选模式后头部显示「已选择 N 个对话」、可全选，底部给出「置顶 / 删除」操作条，删除前确认数量；置顶标记随会话保存（刷新与重开浏览器后仍在；导出为 DeepSeek 历史格式不带置顶，导入后需重新置顶）。②「恢复默认设置」改为联动所有 store：设置项、提示词预设、本地模型偏好（并卸载模型）、NanoVM / WebVM / Unkernel 参数一起回默认，API Key、对话、附件、工作区、记忆库与统计保留；确认弹窗明确列出「会重置 / 会保留」。置顶图标换成 Material 的 `push_pin` 标准图钉（原来手绘路径在 16px 下糊成一团色块）。通用设置新增「回复展示 → 思考内容自动折叠」（默认关）：开启后回复结束把推理收进「已思考（用时 N 秒）」标题、历史消息默认收起，生成中仍展开，点过标题后不再自动抢状态。首屏加载动画移植自 deepseek-harness 的 boot page：主包下载与执行期间显示 `DEEPSEEK UNRESTRICTED` 字标与转圈，弧长随真实节点 72°→288° 推进，背景先按本机主题设好（深色不闪白），提示语跟随语言，主包 404 / 断网时换成原样报错与「重新加载」。
-
-- **2.7.19**：两处 Unkernel 修复。① 设置 → Unkernel Linux 去掉「内核内存」滑块：上游页面自己的「设置 → 机器」里就有内存（带按设备算出的自动值），而宿主传的 `?mem=` 会把内存钉死并在每次启动时覆盖页面里的改动，现在内存只由虚拟机自己的设置决定（`kw.settings`），宿主面板保留发行版、数据盘、CPU、设备、Worker、Wisp 与超时。② 修复 Debian 里 `apt-get update` / `apt-get install` 的 403：新版页面默认把 `deb.debian.org` 等纯 HTTP 交给自己的 CORS 镜像 `mirror.unkernel.dev` 代答，而该镜像只接受 `https://unkernel.dev`、`http://localhost:*` 等白名单源，本应用跑在 `127.0.0.1:3080`、局域网地址或 APK 的 `http://127.0.0.1:18765` 上只会拿到 `403 Origin not allowed`（官方站没有这个问题就是因为它的源在白名单里）；现在 iframe 固定带 `routes=0`，guest 的纯 HTTP 也走 Wisp，实测 Debian 的 `apt-get update` 拉完 10.2 MB 索引、`apt-get install bzip2` 正常，Alpine 的 `apk` 与 HTTP 访问也正常。
-
-- **2.7.18**：文档全面修订。README、`docs/zh|en/` 11 篇分册与应用内文档同步到 2.7.17 的实际能力（GenUI、提示词注入工具、记忆节点筛选与就地编辑、新版 Unkernel 桌面页面），修掉过期的版本号（仍写着 2.7.9）、工具数量（十项 / 十个）、章节范围（3.1–3.39）与 APK 体积（112 MB）；设置项速查补齐提示词注入、记忆检索权重与阈值、大文本附件、主题 / 语言 / 位置等 17 个缺失的 localStorage 键；请求体文档补上 `tool_choice`、`latest_reminder` 五段式与各模式的工具往返上限；已知限制扩到 86 条，并修正 Unkernel 许可证路径与隐私章节的外部请求说明。
-
 - 更早的版本见应用内 **设置 → 更新日志**。
 
 ## Star 历史
