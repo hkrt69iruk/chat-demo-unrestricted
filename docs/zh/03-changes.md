@@ -1707,7 +1707,7 @@ if (toolUse) { ... } else {
 ### 3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全（2.7.37）
 
 - **侧栏「开启新对话」双栏**：原单个按钮拆成一行两枚按钮（左「新对话」右「Beta」，`flex 1.4:1` 均分一行、`white-space: nowrap` 保证手机端也不出现省略号）；收起态侧栏补一枚同款烧瓶图标按钮。「Beta」打开模式选择弹窗（两张卡），选定后写入新会话的 `Session.betaMode`（`prefix | fim`，会话级持久，随摘要进侧栏并显示 β 角标，恢复/规范化沿用同一套字段清洗）。
-- **对话前缀续写（`POST /beta/chat/completions`，官方 guides/chat_prefix_completion）**：前缀模式下输入栏在正文下方多一格「回复开头」（`draft.betaPrefix`，**不 trim**，` ```python ` 这类带换行开头原样保留）；请求在 messages 末尾挂 `{role:'assistant', content:开头, prefix:true}`。实测要点已直接反推实现：返回正文**不含前缀**，展示与落库按「开头 + 续写」拼接；`prefix:true` 在非 beta 域名会 400；空前缀合法。思考跟随全局开关（`reasoning_content` 归入思考块），采样参数只在关闭思考时下发；历史按可见路径映射为 OpenAI messages（只回传正文、连续同角色合并）；重新生成沿用旧回答的 `betaPrefix`。系统提示词仅在用户设置了自定义 system 时以 system 消息携带，其余管线（破甲/注入/投毒/记忆/工具）不进 Beta 轮次。
+- **对话前缀续写（`POST /beta/chat/completions`，官方 guides/chat_prefix_completion）**：前缀模式下输入栏在正文下方多一格「回复开头」（`draft.betaPrefix`，**不 trim**，` ```python ` 这类带换行开头原样保留）；请求在 messages 末尾挂 `{role:'assistant', content:开头, prefix:true}`。实测要点已直接反推实现：返回正文**不含前缀**，展示与落库按「开头 + 续写」拼接；`prefix:true` 在非 beta 域名会 400；空前缀合法。思考跟随全局强度滑杆（`reasoning_effort` 映射 low/medium/high/max，0 档显式 `none`，`reasoning_content` 归入思考块），采样参数只在关闭思考时下发；**实测补充**：messages 带 `prefix:true` 时服务端静默关闭思考（`reasoning_tokens=0`，无论传 thinking 还是 effort=max），因此「回复开头」非空即强制 `none`，输入栏同步提示「想要思考就留空开头」；历史按可见路径映射为 OpenAI messages（只回传正文、连续同角色合并）；重新生成沿用旧回答的 `betaPrefix`。系统提示词仅在用户设置了自定义 system 时以 system 消息携带，其余管线（破甲/注入/投毒/记忆/工具）不进 Beta 轮次。
 - **FIM 补全（`POST /beta/completions`，官方 guides/fim_completion）**：输入栏主框即前缀（prompt），下方多一格可选后缀（`draft.fimSuffix → UserMessage.fimSuffix`，同样保留空白），模型填中间、回复即填充内容；`max_tokens` 按官方 4K 上限 `min(settings.maxTokens ?? 4096, 4096)` 钳制；温度/Top P 跟随设置，无思考。
 - **共用与拦截**：两种 Beta 都不支持附件（`sendMessage` 前置拦截 + 粘贴拦截，toast 提示），模型白名单外自动回退 `deepseek-flash`；停止、分支、版本切换、编辑提问（携带后缀/开头）、归档、置顶、搜索、导出、标题（`titleFallback` / 随对话更新）全部沿用；`AbortController` 注册进同一个 `streaming` 表，停止按钮、离开页面收尾与主链路一致。
 - **计费与统计对齐**：新增 `toMessageUsage` 把 OpenAI usage（`prompt_cache_hit/miss`、`completion_tokens`、`prompt_tokens_details.cached_tokens`）映射为应用内 `MessageUsage`（cache_creation 恒 0），`completion_tokens_details.safety_tokens` 沿用 2.7.36 的单列通道；`parseBetaChunk` 把两种流的增量统一成 `text | reasoning | finish` 事件，`[DONE]` 与脏帧安全跳过。映射后直接走 `noteLedgerUsage` / `noteDailyUsage`，账本、每日用量、统计页、单轮费用不分来源。
@@ -1717,5 +1717,5 @@ if (toolUse) { ... } else {
 | 检查 | 结果 |
 | --- | --- |
 | Node：SSE 帧解析（增量/思考/finish+usage/DONE/脏帧）、usage 映射（明细与 cached_tokens 回退、safety）、betaMode 与后缀/开头字段清洗 | 通过 |
-| 浏览器实测：前缀续写（含思考）与 FIM 流式端到端 | 通过（正文续接正确、不含前缀） |
+| 浏览器实测：前缀续写（无开头思考 + 有开头强制 none）与 FIM 流式端到端 | 通过（正文续接正确、不含前缀） |
 | `pnpm type` / `pnpm lint` / `pnpm test`（105 项） | 通过 |

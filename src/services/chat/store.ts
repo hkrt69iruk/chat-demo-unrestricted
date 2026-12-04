@@ -2143,6 +2143,10 @@ const runBetaTurn = async (
   const settings = useSettings.getState()
   const model = betaModel(settings.model)
   const fim = mode === 'fim'
+  // 前缀续写支持深度思考，但实测（2026-12）服务端在 messages 带 prefix:true 时静默关闭思考
+  // （reasoning_tokens=0，无论 thinking/reasoning_effort 传什么）：给了「回复开头」就强制 none，
+  // 没给开头则照常按档位下发；0 档也要显式 none（省略会被服务端默认成开启）。
+  const betaEffort = fim || prefixText !== '' ? 0 : settings.reasoningEffort
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   beginLiveRun(sessionId, model)
   const runStartedAt = Date.now()
@@ -2154,7 +2158,7 @@ const runBetaTurn = async (
   let reply: AssistantMessage = {
     ...initial,
     model,
-    thinking: !fim && settings.thinking,
+    thinking: !fim && betaEffort > 0,
     ...(fim || prefixText === '' ? {} : { betaPrefix: prefixText }),
     status: 'streaming',
   }
@@ -2201,9 +2205,9 @@ const runBetaTurn = async (
               { role: 'user' as const, content: request.question.content },
               { role: 'assistant' as const, content: prefixText, prefix: true },
             ],
-            thinking: { type: settings.thinking ? ('enabled' as const) : ('disabled' as const) },
+            reasoning_effort: betaEffort > 0 ? reasoningEffortValue(betaEffort) : 'none',
             ...(settings.maxTokens ? { max_tokens: settings.maxTokens } : {}),
-            ...(settings.thinking
+            ...(betaEffort > 0
               ? {}
               : {
                   ...(settings.temperature !== 1 ? { temperature: settings.temperature } : {}),

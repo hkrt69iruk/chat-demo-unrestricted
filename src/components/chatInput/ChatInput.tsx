@@ -358,6 +358,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             spellCheck={false}
             onChange={(event) => setDraftBetaPrefix(sessionId, event.target.value)}
           />
+          {betaPrefix.trim() !== '' ? (
+            <span className={styles.betaHint}>{t('betaPrefixNoThinkingHint')}</span>
+          ) : null}
         </div>
       ) : null}
       {betaMode === 'fim' ? (
@@ -398,7 +401,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             </>
           )}
           {/* 桌面端在此换行：下面的模式与三个开关占第二排 */}
-          {isMobile ? null : <span className={styles.toolbarBreak} aria-hidden />}
+          {isMobile || beta ? null : <span className={styles.toolbarBreak} aria-hidden />}
+          {/* 前缀续写支持深度思考（官方 Chat Completions），FIM 无思考参数 */}
+          {betaMode === 'prefix' ? <ThinkingSlider /> : null}
           {beta ? null : (
             <ModePicker
               triggerClassName={styles.toggle}

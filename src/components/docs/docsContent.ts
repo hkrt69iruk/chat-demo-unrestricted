@@ -231,7 +231,7 @@ const zh: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '**对话前缀续写**：输入栏多一格「回复开头」。提问照旧作为 user 发出，messages 末尾以 assistant + prefix:true 挂上开头，模型从开头把这条消息写完；实测返回正文不含前缀，界面与落库按「开头 + 续写」拼接。深度思考跟随全局开关（reasoning_content 归入思考块），重新生成沿用该条回答的开头，多轮历史只回传正文并自动合并连续同角色消息。',
+            '**对话前缀续写**：输入栏多一格「回复开头」。提问照旧作为 user 发出，messages 末尾以 assistant + prefix:true 挂上开头，模型从开头把这条消息写完；实测返回正文不含前缀，界面与落库按「开头 + 续写」拼接。深度思考：输入栏显示强度滑杆，未填开头时按档位下发（reasoning_content 归入思考块）；实测 messages 带 prefix:true 时服务端会静默关闭思考（reasoning_tokens=0），因此开头非空即强制 none 并在输入栏提示。重新生成沿用该条回答的开头，多轮历史只回传正文并自动合并连续同角色消息。',
             '**FIM 补全**：主输入框变成「前缀」（prompt），下方多一格「后缀」（suffix，可选），模型补全中间内容，回复即填充结果。按官方文档单次补全以 4K 为上限，设置的最大输出会被钳到 4096 以内；开头/后缀的空白原样保留，适合代码填充场景。',
             '**与普通会话共用**：消息、分支、版本切换、编辑、归档、置顶、会话搜索、导出照旧；usage 由 OpenAI 形态映射回 Anthropic 形态（cached_tokens → 缓存命中）后照常写入账本与每日用量，统计与单轮费用不分来源；标题在「随对话更新的标题」开启时照常评估，否则取提问前 24 字。',
             '**官方依据**：guides/chat_prefix_completion、guides/fim_completion、api/create-chat-completion、api/create-completion。prefix 字段必须走 /beta，普通域名带 prefix 会 400。',
@@ -1227,7 +1227,7 @@ const en: DocsDoc = {
         {
           type: 'ul',
           items: [
-            '**Conversation prefix continuation**: the composer gains a “reply starts with” field. The question is sent as a normal user message and the request ends with an assistant message carrying prefix:true; the model finishes that message from the opening. Live tests show the response omits the prefix, so the UI and stored blocks join “opening + continuation”. Deep thinking follows the global switch (reasoning_content lands in the thinking block); regeneration reuses the stored opening, and history is replayed text-only with consecutive same-role messages merged.',
+            '**Conversation prefix continuation**: the composer gains a “reply starts with” field. The question is sent as a normal user message and the request ends with an assistant message carrying prefix:true; the model finishes that message from the opening. Live tests show the response omits the prefix, so the UI and stored blocks join “opening + continuation”. Deep thinking: the composer shows the strength slider and honors it whenever the opening is empty (reasoning_content lands in the thinking block); live tests show the server silently disables thinking whenever prefix:true rides along (reasoning_tokens = 0), so a filled opening forces none and the composer says so. Regeneration reuses the stored opening, and history is replayed text-only with consecutive same-role messages merged.',
             '**FIM completion**: the main box becomes the prefix (prompt) and a second field takes an optional suffix; the model fills the middle and the reply is the fill-in. Per the official docs a single call tops out at 4K, so the configured max output is clamped to 4096; whitespace in prefix and suffix is preserved, which suits code fill-in.',
             '**Shared with normal sessions**: messages, branches, version switching, editing, archiving, pinning, search and export keep working. OpenAI-style usage is mapped into the Anthropic-style record (cached_tokens → cache hits) before hitting the ledger and daily counters, so stats and per-round costs do not distinguish sources; titles follow “conversation-following titles” when on, otherwise the first 24 characters of the question.',
             '**Official references**: guides/chat_prefix_completion, guides/fim_completion, api/create-chat-completion, api/create-completion. prefix requires /beta — the normal base URL rejects it with a 400.',

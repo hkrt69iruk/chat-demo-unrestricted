@@ -814,6 +814,8 @@ export const zh = {
   betaSuffixLabel: '后缀',
   betaSuffixPlaceholder: '补全内容之后的文本（可选）',
   betaNoAttachments: 'Beta 会话不支持附件',
+  betaPrefixNoThinkingHint:
+    '填了回复开头时服务端不会深度思考（实测 reasoning 为 0）；想要思考就留空开头。',
   betaNoText: 'Beta 会话需要先输入内容',
   betaModelFallback: 'Beta 模式仅支持 deepseek-flash / deepseek-v4-pro，本轮已用 deepseek-flash',
   betaSessionHint: '侧栏「Beta」新建的会话会一直保持该模式；需要普通聊天请点左侧「新对话」。',

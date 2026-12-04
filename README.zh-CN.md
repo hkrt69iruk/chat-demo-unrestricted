@@ -74,7 +74,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.37.apk`（113.5 MiB，versionCode 307，SHA-256 `a77d82412f7501ca426e55eeec029ae3ccee5bb40a9ae56791edf1bf37daf134`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.37.apk`（113.5 MiB，versionCode 307，SHA-256 `08b42c99aa5ae62a2d383754c97686e23441fc34de0a1202aa999ae7bccaab59`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -113,7 +113,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
-- **2.7.37**：侧栏「开启新对话」拆成两栏（左普通、右 Beta，手机端不出现省略号）。Beta 提供两种官方实验模式，按会话选择并保持：**对话前缀续写**（`/beta/chat/completions`，输入栏多一格「回复开头」；实测返回不含前缀，界面按 开头 + 续写 拼接，思考与历史照常）与 **FIM 补全**（`/beta/completions`，前缀 / 后缀两格、模型补中间，单次上限 4K）。OpenAI 形态 usage 映射并入既有账本与每日用量，统计与单轮费用不分来源；不支持附件（直接拦截提示）；分支、编辑、归档、置顶、搜索、导出、标题全部沿用。详见 [3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全](docs/zh/03-changes.md#376-侧栏新对话拆两栏beta-前缀续写与-fim-补全2737)。
+- **2.7.37**：侧栏「开启新对话」拆成两栏（左普通、右 Beta，手机端不出现省略号）。Beta 提供两种官方实验模式，按会话选择并保持：**对话前缀续写**（`/beta/chat/completions`，输入栏多一格「回复开头」；实测返回不含前缀，界面按 开头 + 续写 拼接；思考滑杆可用，但实测带 prefix:true 时服务端静默关思考，开头非空即强制 none 并提示）与 **FIM 补全**（`/beta/completions`，前缀 / 后缀两格、模型补中间，单次上限 4K）。OpenAI 形态 usage 映射并入既有账本与每日用量，统计与单轮费用不分来源；不支持附件（直接拦截提示）；分支、编辑、归档、置顶、搜索、导出、标题全部沿用。详见 [3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全](docs/zh/03-changes.md#376-侧栏新对话拆两栏beta-前缀续写与-fim-补全2737)。
 
 - **2.7.36**：新增设置 → 遥测分组：伪造每轮 `latest_reminder` 的日期 / 位置 / 语言 / 平台（星期自动推导、一键恢复默认，搜索投毒仍优先）、选择 `safety_check` 风控等级（high/low；破甲或跳过安全审核时字段不下发并压制选择器）、API 请求不带 Referer、删除会话时可选清理其它会话不再引用的云端附件副本。风控审核 Token（`safety_tokens`，官方按输出计费）在会话统计与账户页单列展示，计费口径不变。数据管理新增前往官方开放平台获取 API Key 的引导。详见 [3.75 遥测分区：提醒伪造、风控等级与云端附件清理](docs/zh/03-changes.md#375-遥测分区提醒伪造风控等级与云端附件清理2736)。
 

@@ -24,5 +24,6 @@ declare const styles: {
   readonly betaInput: string
   readonly betaTextarea: string
   readonly betaBadge: string
+  readonly betaHint: string
 }
 export = styles

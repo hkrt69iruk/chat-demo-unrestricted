@@ -349,6 +349,12 @@ export type BetaChatCompletionRequest = {
   messages: { role: 'system' | 'user' | 'assistant'; content: string; prefix?: boolean }[]
   stream: true
   thinking?: { type: 'enabled' | 'disabled' }
+  /**
+   * 官方 Chat Completions：省略 thinking 时模式由 reasoning_effort 决定（都不传默认开启思考）。
+   * thinking 对象若存在会**压制** reasoning_effort，所以带强度就只发 reasoning_effort；
+   * 关闭要显式传 'none'，否则会被默认当成开思考。medium 服务端兼容映射为 high。
+   */
+  reasoning_effort?: 'none' | 'low' | 'medium' | 'high' | 'max'
   max_tokens?: number
   temperature?: number
   top_p?: number

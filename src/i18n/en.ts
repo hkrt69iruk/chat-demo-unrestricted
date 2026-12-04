@@ -894,6 +894,8 @@ export const en = {
   betaSuffixLabel: 'Suffix',
   betaSuffixPlaceholder: 'Text that follows the fill-in (optional)',
   betaNoAttachments: 'Beta sessions do not support attachments',
+  betaPrefixNoThinkingHint:
+    'With a reply opening filled in, the server silently skips deep thinking (measured reasoning = 0); leave the opening empty to think.',
   betaNoText: 'Beta sessions need some input first',
   betaModelFallback:
     'Beta supports only deepseek-flash / deepseek-v4-pro; this turn used deepseek-flash',
