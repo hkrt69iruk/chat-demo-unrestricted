@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.34.apk`（113.4 MiB，versionCode 304，SHA-256 `3acf0c817666086d1dd71f88a56c54916bc362dbdfd7835ef5f0860975d5d979`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.34.apk`（113.4 MiB，versionCode 304，SHA-256 `3cdf03c628192aa2ae2a163df944a71f34ea508b15f6f3b3dd1c7c8c9777e0e4`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -112,7 +112,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
-- **2.7.34**：左侧边栏新增会话归档 / 恢复，归档标记随会话元数据保存并参与备份导入；新增开发者工具，包括本机会话原始数据诊断，以及逐轮 / 逐步的上下文 token、缓存、模型耗时、工具调用数和模型 / 工具费用估算。历史记录没有计时或 usage 时如实显示缺失，不伪造数据。详见 [3.73 侧栏归档与开发者诊断](docs/zh/03-changes.md#373-侧栏归档与开发者诊断2734)。
+- **2.7.34**：左侧边栏新增会话归档 / 恢复，归档标记随会话元数据保存并参与备份导入；新增开发者工具，包括本机会话原始数据诊断，以及逐轮 / 逐步的上下文 token、缓存、模型耗时、工具调用数和模型 / 工具费用估算。历史记录没有计时或 usage 时如实显示缺失，不伪造数据。侧边栏底部文档 / 实验台 / 开发者工具 / 设置改为双行展示（各 VM 入口不变）；开发者工具与预设回答换用独立图标，不再与 NanoVM / 角色重复；修复移动端开发者工具 JSON 出框。详见 [3.73 侧栏归档与开发者诊断](docs/zh/03-changes.md#373-侧栏归档与开发者诊断2734)。
 
 - **2.7.33**：一次基于全项目审计的安全与一致性维护，不改变现有行为。安全：Unkernel reset 页不再清空宿主的全部对话 / 设置 / service worker（只圈定它自己的库）；搜索投毒用户正则加 ReDoS 探针（灾难性回溯自动停用并在设置页标红）；补齐 SSRF 防御（自定义空代理、逐跳重定向、nip.io / 十六进制 IPv6）；工作区 ZIP 导入按声明大小预检拒绝炸弹；APK 大文件导出与代理截断改为显式报错，不再静默崩溃或写出损坏文件。一致性：工具确认弹窗「停止」不再死锁会话、「记住本次授权」生效；拒答门覆盖重新生成 / 编辑；首轮标题不再让会话漏记账；自动越狱重试按会话分键；WebLLM unload 超时；本地模型记忆提炼修复；WebVM 启动代际守卫；下载源区分已验证 / 仅可达两档。详见 [3.72 一轮安全与一致性维护](docs/zh/03-changes.md#372-一轮安全与一致性维护2733)。
 

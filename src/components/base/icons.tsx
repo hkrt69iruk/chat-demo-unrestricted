@@ -888,3 +888,29 @@ export const IconSelectOutline16 = () => (
     />
   </svg>
 )
+
+/** 开发者工具：代码尖括号 </>，与侧栏 NanoVM 的终端图标区分 */
+export const IconCodeOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3.2 7 12.8"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+/** 预设回答：气泡 + 闪电（本地即时回复），与角色的机器人图标区分 */
+export const IconStagedReplyOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M2.6 2.5h10.8c.61 0 1.1.5 1.1 1.1v6.3c0 .61-.5 1.1-1.1 1.1H7.4l-2.9 2.3a.5.5 0 0 1-.8-.4v-1.9h-1.1c-.61 0-1.1-.5-1.1-1.1V3.6c0-.61.5-1.1 1.1-1.1Z"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinejoin="round"
+    />
+    <path d="M9.4 4.4 6.6 8.1h1.9l-.7 2.5 3.1-3.9H9l.4-2.3Z" fill="currentColor" />
+  </svg>
+)

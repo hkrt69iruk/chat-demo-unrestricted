@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import { Button } from '../base/Button.js'
-import { IconRobotOutline16, IconSettingsOutline16 } from '../base/icons.js'
+import { IconSettingsOutline16, IconStagedReplyOutline16 } from '../base/icons.js'
 import { Switch } from '../base/Switch.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -125,7 +125,7 @@ export const StagedReplyButton = ({
         title={staged ? t('stagedReplyBadge', { preview: preview(staged) }) : t('stagedReplyHint')}
         onClick={() => setOpen((value) => !value)}
       >
-        <IconRobotOutline16 />
+        <IconStagedReplyOutline16 />
         <span className={labelClassName}>{t('stagedReplySwitch')}</span>
       </button>
       {open
@@ -190,11 +190,7 @@ export const StagedReplyButton = ({
                   {t('stagedReplyCount', { count: text.length, max: STAGED_REPLY_MAX_CONTENT })}
                 </span>
                 <span className={styles.status} data-off={!enabled || undefined}>
-                  {!enabled
-                    ? t('stagedReplyDisabled')
-                    : staged
-                      ? t('stagedReplyPendingHint')
-                      : ''}
+                  {!enabled ? t('stagedReplyDisabled') : staged ? t('stagedReplyPendingHint') : ''}
                 </span>
               </div>
               <div className={styles.hint}>{t('stagedReplyHint')}</div>

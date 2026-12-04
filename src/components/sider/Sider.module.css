@@ -175,6 +175,17 @@
   padding: 6px 0 8px;
 }
 
+/* 文档 / 实验台 / 开发者工具 / 设置：双行两列展示 */
+.bottomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.bottomGrid .settingsLabel {
+  font-size: 13px;
+}
+
 .settings {
   display: flex;
   align-items: center;

@@ -1,8 +1,16 @@
 .dialog {
   width: min(1100px, calc(100vw - 32px));
-  max-height: min(88vh, 900px);
+  /* 移动端浏览器工具栏会遮挡 vh 视口底部，用 dvh（动态视口）限高并内部滚动，JSON 不再出框 */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
 }
-.main { min-height: 0; }
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .tabs { display: flex; gap: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 .tabs button { border: 0; border-radius: 8px; padding: 7px 12px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; cursor: pointer; }
 .tabs button[aria-selected='true'] { background: var(--dsw-specific-sidebar-nav-item-hover); color: var(--dsw-alias-label-primary); }

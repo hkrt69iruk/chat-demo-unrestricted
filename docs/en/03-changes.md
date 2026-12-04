@@ -1664,6 +1664,9 @@ A full-project audit was run and the findings fixed, all without changing existi
 - **Conversation archive in the sidebar**: archive/unarchive actions are available from each conversation’s menu. The sidebar switches between active conversations and an Archived list; archived content remains in IndexedDB, is not deleted, and the archived flag travels with session metadata through backups/imports. Pinning, timestamps, messages, and attachments are unchanged.
 - **Developer tools → Session data diagnostics**: displays the active conversation’s locally stored session object as formatted JSON, with ID, update time, and message count. This makes the exact content retained by the app inspectable without altering it.
 - **Developer tools → Statistics**: lists each assistant step with its turn/step index, model, reported context/input tokens, output tokens, cache-read usage, locally recorded model time, client/server tool-call count, and estimated model/tool cost. Server tool-call cost follows the existing search-free setting; model cost uses the app’s pricing and request timestamp. Missing usage and timing are shown as unavailable rather than inferred.
+- **Two-row sidebar footer**: Docs / Lab / Developer tools / Settings now render as a 2×2 grid; the NanoVM / WebVM / Unkernel entries stay full-width rows as before.
+- **Icon de-duplication**: Developer tools switched to a code-brackets `</>` icon (it used to share NanoVM’s terminal icon) and Preset reply switched to a bubble-with-bolt icon (it used to share the Role robot icon); neither now duplicates a neighbouring icon.
+- **Mobile developer-tools overflow fixed**: the dialog caps its height with the dynamic viewport (`dvh`, `vh` fallback) and scrolls its content internally, so long JSON no longer spills past the browser toolbar.
 
 | Check | Result |
 | --- | --- |

@@ -6,6 +6,7 @@ import {
   IconBookOutline16,
   IconChipOutline16,
   IconCloseOutline16,
+  IconCodeOutline16,
   IconGlobeLanguageOutline14,
   IconPanelLeftOutline16,
   IconPinOutline16,
@@ -274,26 +275,6 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
         </div>
       ) : (
         <div className={styles.bottom}>
-          <button
-            type="button"
-            className={clsx(styles.settings, docsOpen && styles.settingsActive)}
-            onClick={() => {
-              if (docsOpen) {
-                closeDocs()
-              } else {
-                closeLab()
-                openDocs()
-              }
-              if (mobile) {
-                closeMobileSider()
-              }
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconBookOutline16 />
-            </span>
-            <span className={styles.settingsLabel}>{t('docsEntry')}</span>
-          </button>
           {nanoVMEnabled ? (
             <button
               type="button"
@@ -351,49 +332,72 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               <span className={styles.settingsLabel}>{t('unkernel')}</span>
             </button>
           ) : null}
-          <button
-            type="button"
-            className={clsx(styles.settings, labOpen && styles.settingsActive)}
-            onClick={() => {
-              if (labOpen) {
-                closeLab()
-                return
-              }
-              closeDocs()
-              openLab()
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconThinkOutline16 />
-            </span>
-            <span className={styles.settingsLabel}>{t('labEntry')}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.settings}
-            onClick={() => {
-              closeMobileSider()
-              openDeveloperTools()
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconTerminalOutline16 />
-            </span>
-            <span className={styles.settingsLabel}>{t('developerToolsTitle')}</span>
-          </button>
-          <button
-            type="button"
-            className={styles.settings}
-            onClick={() => {
-              closeMobileSider()
-              openSettings('general')
-            }}
-          >
-            <span className={styles.settingsIcon}>
-              <IconSettingsOutline16 />
-            </span>
-            <span className={styles.settingsLabel}>{t('settings')}</span>
-          </button>
+          {/* 文档 / 实验台 / 开发者工具 / 设置 双行展示；各 VM 入口保持整行不变 */}
+          <div className={styles.bottomGrid}>
+            <button
+              type="button"
+              className={clsx(styles.settings, docsOpen && styles.settingsActive)}
+              onClick={() => {
+                if (docsOpen) {
+                  closeDocs()
+                } else {
+                  closeLab()
+                  openDocs()
+                }
+                if (mobile) {
+                  closeMobileSider()
+                }
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconBookOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('docsEntry')}</span>
+            </button>
+            <button
+              type="button"
+              className={clsx(styles.settings, labOpen && styles.settingsActive)}
+              onClick={() => {
+                if (labOpen) {
+                  closeLab()
+                  return
+                }
+                closeDocs()
+                openLab()
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconThinkOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('labEntry')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.settings}
+              onClick={() => {
+                closeMobileSider()
+                openDeveloperTools()
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconCodeOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('developerToolsTitle')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.settings}
+              onClick={() => {
+                closeMobileSider()
+                openSettings('general')
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconSettingsOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('settings')}</span>
+            </button>
+          </div>
         </div>
       )}
       {bulkDeleteOpen ? (

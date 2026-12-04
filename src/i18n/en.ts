@@ -842,7 +842,7 @@ export const en = {
   sessionSearching: 'Searching…',
   changelogV2734Title: 'v2.7.34 · 2026-12',
   changelogV2734Features:
-    'Added sidebar conversation archiving and restore. Developer tools now inspect the locally stored session record and show per-turn / per-step context tokens, cache usage, model time, tool-call counts, and estimated costs.',
+    'Added sidebar conversation archiving and restore. Developer tools now inspect the locally stored session record and show per-turn / per-step context tokens, cache usage, model time, tool-call counts, and estimated costs. The sidebar footer now shows Docs / Lab / Developer tools / Settings in two rows (VM entries unchanged); Developer tools and Preset reply got distinct icons that no longer duplicate NanoVM / Role; fixed the developer-tools JSON overflowing the dialog on mobile.',
   changelogV2733Title: 'v2.7.33 · 2026-12',
   changelogV2733Security:
     'Security maintenance: the Unkernel reset page no longer wipes all chats / settings / service workers on the origin, only its own stores; user regexes in search poisoning get a ReDoS probe (catastrophic patterns disabled and flagged red in settings); the NanoVM proxy and fetch tool close SSRF gaps (empty custom proxy, per-hop redirects, nip.io / hex IPv6); workspace ZIP import pre-checks declared sizes against bombs; APK large exports (>128 MB) and proxy truncation (>4 MB body / >8 MB response) now fail loudly instead of crashing or writing corrupt files.',
