@@ -26,6 +26,18 @@ test('archived session state survives normalization and is exposed in list summa
   assert.equal(toSessionSummary(legacy).archived, undefined)
 })
 
+test('titleSource survives normalization for user/auto and drops unknown values', () => {
+  const userRenamed = normalizeStoredSession({ ...session([]), titleSource: 'user' })
+  assert.equal(userRenamed.titleSource, 'user')
+  assert.equal(toSessionSummary(userRenamed).titleSource, 'user')
+  const autoTitled = normalizeStoredSession({ ...session([]), titleSource: 'auto' })
+  assert.equal(autoTitled.titleSource, 'auto')
+  assert.equal(toSessionSummary(autoTitled).titleSource, 'auto')
+  const invalid = normalizeStoredSession({ ...session([]), titleSource: 'other' })
+  assert.equal(invalid.titleSource, undefined)
+  assert.equal(toSessionSummary(invalid).titleSource, undefined)
+})
+
 test('stored sessions retain attachment and tool result metadata', () => {
   const file = {
     id: 'f',

@@ -12,6 +12,7 @@ declare const styles: {
   readonly uploadButton: string
   readonly locationCell: string
   readonly locationSelectors: string
+  readonly locationCustomRow: string
   readonly locationCustomInput: string
   readonly provinceSelect: string
   readonly citySelect: string

@@ -1672,3 +1672,16 @@ A full-project audit was run and the findings fixed, all without changing existi
 | --- | --- |
 | Node: archived flag normalizes and appears in session summaries; legacy sessions remain unarchived | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |
+
+### 3.74 Conversation-following titles and aligned location settings (2.7.35)
+
+- **Conversation-following titles (ported from DeepSeek Harness)**: added a toggle in **Settings → General** (off by default). When enabled, sending or editing a user prompt collects all non-empty user messages on the active branch as JSON and runs a lightweight auxiliary title call (`deepseek-flash` with thinking disabled and `max_tokens: 64` recorded in the usage ledger for cloud chats, or the active local engine with thinking disabled):
+  - When an auto-generated title already exists, it is passed as `currentTitle` so the model keeps it verbatim unless the main topic or task materially shifts.
+  - Sessions renamed manually by the user (`titleSource: 'user'`) are pinned and never overwritten; in-flight title requests are superseded and aborted by newer prompts or manual renames.
+  - Inputs over 4096 UTF-8 bytes are skipped rather than truncating history, and failures preserve the existing title (falling back to the first 24 characters only when a session still has no title).
+- **Location input bar alignment**: fixed the Location setting in General settings where the label sat too close to the dropdowns and the top selector row (`justify-content: flex-end`) was indented relative to the custom-location input below it. The label now takes its own header line and the selector row and custom-input row align flush left-to-right.
+
+| Check | Result |
+| --- | --- |
+| Node: message collection, 4096-byte budget rejection, user-rename pinning, emphasis/control cleanup | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

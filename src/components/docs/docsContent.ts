@@ -65,7 +65,7 @@ const zh: DocsDoc = {
           rows: [
             [
               '通用设置',
-              '主题、界面语言、朗读音色、位置、回复展示（思考内容自动折叠）、每日用量与提醒',
+              '主题、界面语言、朗读音色、位置、随对话更新的标题、回复展示（思考内容自动折叠）、每日用量与提醒',
             ],
             ['模型', '当前模型、流式输出、温度、Top P、最大输出、自动压缩、关键词拒答'],
             ['角色', '角色卡：昵称、性别、人设、头像、自动记忆；会话在输入栏选角色'],
@@ -172,7 +172,8 @@ const zh: DocsDoc = {
           type: 'ul',
           items: [
             '消息右键或悬浮按钮提供复制、编辑、重试、评分；编辑后的内容会用于后续轮次。',
-            '会话可以重命名、置顶、删除；删除会话会一并清理只有它引用的本地附件。',
+            '会话可以重命名、置顶、归档、删除；删除会话会一并清理只有它引用的本地附件。',
+            '标题默认取首轮提问或服务端生成；开启 设置 → 通用设置 → **随对话更新的标题** 后，每轮新提问（以及编辑提问分叉）会结合当前分支的全部人类消息评估标题：主题没变就逐字保留，主话题明显切换时才改写。每次评估是一次 `max_tokens: 64`、关闭思考的轻量请求，会正常计入用量；手动重命名过的会话被锁定，不会被自动改写；输入超过 4096 字节或请求失败时保留旧标题。',
             '长会话可以手动或自动压缩（见 [统计与计费](#stats)），压缩摘要会替代被压缩的历史；消息上方的提示条可展开查看、复制或就地编辑摘要。',
             '侧栏顶部或收起侧栏的放大镜（Ctrl/⌘+K）可按关键词搜索全部会话，结果显示命中片段与分支徽标，点击直接跳转；检索只在本机 IndexedDB 完成。',
           ],
@@ -745,6 +746,25 @@ const zh: DocsDoc = {
       ],
     },
     {
+      id: 'devtools',
+      title: '开发者工具与排查',
+      blocks: [
+        {
+          type: 'p',
+          text: '侧栏底部的「开发者工具」面向排查问题，分两个页签，只读当前会话，不会改写任何记录。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '**会话数据诊断**：以格式化 JSON 展示这个会话在本机 IndexedDB 里保存的原始对象，同时给出会话 ID、消息数与最近更新时间。可以确认某条字段到底有没有落库（例如 `usage`、`titleSource`、`archived`）。内容可能含私密对话与附件元数据，截图分享前先自己过一遍。',
+            '**统计**：按轮 / 步列出每条助手回复的所属轮次、模型、上报的上下文输入 token、输出 token、缓存读取、本机记录的模型耗时、客户端与服务端工具调用数，以及模型 / 工具费用估算。缺失的历史 usage 或计时显示为 —，不会用估算值补造。',
+            '手机端弹窗按动态视口（`dvh`）限高并在内部滚动，长 JSON 不会溢出到浏览器工具栏下方。',
+            '会话归档：在会话的「…」菜单里归档后，会话从默认列表移到侧栏「查看归档」的归档列表，内容与附件都保留；再次取消归档即回到原分组。',
+          ],
+        },
+      ],
+    },
+    {
       id: 'data',
       title: '数据管理',
       blocks: [
@@ -989,7 +1009,7 @@ const en: DocsDoc = {
           rows: [
             [
               'General',
-              'Theme, language, read-aloud voice, location, reply display (auto-collapse thinking), daily usage and reminders',
+              'Theme, language, read-aloud voice, location, conversation-following titles, reply display (auto-collapse thinking), daily usage and reminders',
             ],
             [
               'Model',
@@ -1119,7 +1139,8 @@ const en: DocsDoc = {
           type: 'ul',
           items: [
             'Copy, edit, retry and rate messages; edited content is used by later turns.',
-            'Chats can be renamed, pinned and deleted; deleting a chat also removes local attachments only it referenced.',
+            'Chats can be renamed, pinned, archived and deleted; deleting a chat also removes local attachments only it referenced.',
+            'Titles come from the first prompt or the server by default. With Settings → General → **Conversation-following titles** on, every new prompt (and edited prompt branch) re-evaluates the title from all user messages on the active branch: an adequate title is kept verbatim and only a material topic shift rewrites it. Each evaluation is a lightweight `max_tokens: 64` request with thinking disabled and does count toward usage; a chat you renamed by hand is pinned and never overwritten; inputs over 4096 bytes or a failed request keep the existing title.',
             'Long chats can be compressed manually or automatically (see [Stats](#stats)), with the summary replacing the compressed history.',
             'The magnifier in the sidebar or collapsed sidebar (Ctrl/⌘+K) searches every chat by keyword; results show a snippet and branch badge, and clicking jumps to it. Search runs entirely in local IndexedDB.',
           ],
@@ -1750,6 +1771,25 @@ const en: DocsDoc = {
             'Usage ledger: per day and per model; the charts and heatmap read from it.',
             'Daily limits: warn when tokens or cost exceed your threshold; local models are excluded.',
             'Context management: auto-compression triggers at 80% of the window (or your own threshold) and replaces compressed history with a summary you can expand, copy and edit from the banner above the messages.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'devtools',
+      title: 'Developer tools and troubleshooting',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Developer tools in the sidebar footer exist for troubleshooting. Two tabs, both read-only on the current chat and neither rewrites a record.',
+        },
+        {
+          type: 'ul',
+          items: [
+            '**Session data diagnostics**: shows the exact object this chat stores in local IndexedDB as formatted JSON, with the session ID, message count and last update. Use it to confirm whether a field really persisted (for example `usage`, `titleSource`, `archived`). The content can include private messages and attachment metadata — review it before sharing a screenshot.',
+            '**Statistics**: lists every assistant step with its round/step index, model, reported context-input tokens, output tokens, cache reads, locally recorded model time, client and server tool-call counts, plus model and tool cost estimates. Missing historical usage or timing shows as — rather than a made-up estimate.',
+            'On phones the dialog caps its height with the dynamic viewport (`dvh`) and scrolls internally, so long JSON never spills past the browser toolbar.',
+            'Archiving: archiving a chat from its “…” menu moves it out of the default list into the sidebar’s View archive list; messages and attachments are kept, and unarchiving returns it to its original group.',
           ],
         },
       ],

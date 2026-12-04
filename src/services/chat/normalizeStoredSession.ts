@@ -118,5 +118,22 @@ const normalizeMessage = (value: unknown): Message[] => {
 }
 
 /** Older persisted records may lack arrays now required by the chat UI. */
-export const normalizeStoredSession = (session: Session | undefined): Session | undefined =>
-  session && { ...session, messages: list(session.messages).flatMap(normalizeMessage) }
+export const normalizeStoredSession = (session: Session | undefined): Session | undefined => {
+  if (!session) {
+    return undefined
+  }
+  const titleSource =
+    session.titleSource === 'user' || session.titleSource === 'auto'
+      ? session.titleSource
+      : undefined
+  const normalized: Session = {
+    ...session,
+    messages: list(session.messages).flatMap(normalizeMessage),
+  }
+  if (titleSource) {
+    normalized.titleSource = titleSource
+  } else {
+    delete normalized.titleSource
+  }
+  return normalized
+}

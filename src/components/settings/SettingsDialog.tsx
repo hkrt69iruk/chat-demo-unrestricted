@@ -59,6 +59,7 @@ import {
   setAutoTune,
   setCompressThreshold,
   setCompressSummaryStyle,
+  setConversationFollowingTitles,
   setAutoTuneStrategy,
   setCustomCot,
   setCustomCotAutoCollapse,
@@ -277,6 +278,7 @@ const SettingsContent = () => {
               <LocaleSetting />
               <TtsVoiceSetting />
               <LocationSetting />
+              <ConversationFollowingTitleSetting />
               <ReplyDisplaySetting />
               <DailyUsageSetting />
             </>
@@ -718,37 +720,59 @@ const LocationSetting = () => {
               setLocation(value === '' ? null : { region: 'CN', place: value as SpecialPlace })
             }}
           />
-          <input
-            className={styles.locationCustomInput}
-            aria-label={t('settingsLocationCustom')}
-            placeholder={t('settingsLocationCustomPlaceholder')}
-            maxLength={120}
-            value={customDraft}
-            onChange={(event) => setCustomDraft(event.target.value)}
-            onBlur={(event) => {
-              if (skipCustomCommit.current) {
-                skipCustomCommit.current = false
-                return
-              }
-              commitCustom(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault()
-                event.currentTarget.blur()
-              } else if (event.key === 'Escape') {
-                skipCustomCommit.current = true
-                setCustomDraft(location?.custom ?? '')
-                event.currentTarget.blur()
-              }
-            }}
-          />
-          {location ? (
-            <Button variant="outlined" size="s" onClick={() => setLocation(null)}>
-              {t('settingsLocationClear')}
-            </Button>
-          ) : null}
+          <div className={styles.locationCustomRow}>
+            <input
+              className={styles.locationCustomInput}
+              aria-label={t('settingsLocationCustom')}
+              placeholder={t('settingsLocationCustomPlaceholder')}
+              maxLength={120}
+              value={customDraft}
+              onChange={(event) => setCustomDraft(event.target.value)}
+              onBlur={(event) => {
+                if (skipCustomCommit.current) {
+                  skipCustomCommit.current = false
+                  return
+                }
+                commitCustom(event.target.value)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  event.currentTarget.blur()
+                } else if (event.key === 'Escape') {
+                  skipCustomCommit.current = true
+                  setCustomDraft(location?.custom ?? '')
+                  event.currentTarget.blur()
+                }
+              }}
+            />
+            {location ? (
+              <Button variant="outlined" size="s" onClick={() => setLocation(null)}>
+                {t('settingsLocationClear')}
+              </Button>
+            ) : null}
+          </div>
         </div>
+      }
+    />
+  )
+}
+
+/** 随对话更新的标题（移植自 DSH session-titles-bundle）：默认关闭，开启后随对话主题变化动态更新 */
+const ConversationFollowingTitleSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.conversationFollowingTitles)
+  return (
+    <SettingCell
+      label={t('conversationFollowingTitlesLabel')}
+      description={t('conversationFollowingTitlesDesc')}
+      status={null}
+      action={
+        <Switch
+          checked={enabled}
+          onChange={setConversationFollowingTitles}
+          label={t('conversationFollowingTitlesLabel')}
+        />
       }
     />
   )
@@ -840,6 +864,10 @@ const AboutSetting = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2735Title',
+      items: ['changelogV2735Features'],
+    },
     {
       title: 'changelogV2734Title',
       items: ['changelogV2734Features'],

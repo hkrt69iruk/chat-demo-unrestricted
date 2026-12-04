@@ -768,6 +768,9 @@ export const en = {
   memoryDebugPassed: 'Pass',
   memoryDebugEmpty: 'No candidates',
   replyDisplaySection: 'Reply display',
+  conversationFollowingTitlesLabel: 'Conversation-following titles',
+  conversationFollowingTitlesDesc:
+    'Off by default. Writes a session’s title from all visible user messages and updates it when the main topic or task changes, instead of only from the first message. Sends a lightweight title check on new prompts; manually renamed titles are never overwritten.',
   thinkingAutoCollapseLabel: 'Auto-collapse thinking',
   thinkingAutoCollapseDesc:
     'When on, the reasoning collapses once a reply finishes, leaving only the “Thought for N seconds” title (click it to expand); older replies start collapsed too, while a reply that is still generating stays open. Display only — requests are unchanged.',
@@ -840,6 +843,9 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2735Title: 'v2.7.35 · 2026-12',
+  changelogV2735Features:
+    'Ported Conversation-following titles from DeepSeek Harness to Settings → General (off by default): each new prompt evaluates all visible user messages alongside the current auto-generated title anchor, keeping adequate titles verbatim and updating only on material topic shifts, never overwriting user-renamed titles, and keeping the previous title on failure or inputs over 4096 bytes. Also aligned the Location selectors and custom location input bar in General settings.',
   changelogV2734Title: 'v2.7.34 · 2026-12',
   changelogV2734Features:
     'Added sidebar conversation archiving and restore. Developer tools now inspect the locally stored session record and show per-turn / per-step context tokens, cache usage, model time, tool-call counts, and estimated costs. The sidebar footer now shows Docs / Lab / Developer tools / Settings in two rows (VM entries unchanged); Developer tools and Preset reply got distinct icons that no longer duplicate NanoVM / Role; fixed the developer-tools JSON overflowing the dialog on mobile.',

@@ -124,6 +124,7 @@ export const generateLocalText = async ({
   maxTokens,
   signal,
   model,
+  enableThinking,
 }: {
   system: string
   user: string
@@ -131,6 +132,8 @@ export const generateLocalText = async ({
   signal?: AbortSignal
   /** 指定本地模型（云端对话时用记住的本地模型提炼记忆） */
   model?: string
+  /** 覆盖思考开关：标题生成等轻量任务可关闭思考，避免耗尽输出 token */
+  enableThinking?: boolean
 }): Promise<string> => {
   const selection = model ?? useSettings.getState().model
   const state = useLocalModels.getState()
@@ -150,7 +153,7 @@ export const generateLocalText = async ({
       presencePenalty: 0,
       frequencyPenalty: 0,
       signal,
-      enableThinking: useSettings.getState().thinking,
+      enableThinking: enableThinking ?? useSettings.getState().thinking,
     })
     return result.content
   }

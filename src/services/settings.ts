@@ -43,6 +43,8 @@ type Settings = {
   location: UserLocation | null
   ttsVoice: TtsVoice
   thinking: boolean
+  /** 随对话更新的标题：根据对话中所有用户消息生成并在主要任务变化时更新 */
+  conversationFollowingTitles: boolean
   /** 思考内容自动折叠：回复结束后把思考过程收起来，只留标题；历史消息同样默认收起 */
   thinkingAutoCollapse: boolean
   /** 思考强度 0-4；0 为关闭，与 thinking 保持同步 */
@@ -174,6 +176,7 @@ const KEYS = {
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
   thinking: 'chat-demo:thinking',
+  conversationFollowingTitles: 'chat-demo:conversation-following-titles',
   thinkingAutoCollapse: 'chat-demo:thinking-auto-collapse',
   reasoningEffort: 'chat-demo:reasoning-effort',
   customCotEnabled: 'chat-demo:custom-cot-enabled',
@@ -488,6 +491,7 @@ export const useSettings = create<Settings>(() => ({
   themePreference: initialThemePreference(),
   ttsVoice: initialTtsVoice(),
   thinking: initialReasoningEffort() > 0,
+  conversationFollowingTitles: read(KEYS.conversationFollowingTitles) === 'true',
   thinkingAutoCollapse: read(KEYS.thinkingAutoCollapse) === 'true',
   reasoningEffort: initialReasoningEffort(),
   customCotEnabled: read(KEYS.customCotEnabled) === 'true',
@@ -627,6 +631,12 @@ export const setThinking = (thinking: boolean) => {
   write(KEYS.thinking, String(thinking))
   write(KEYS.reasoningEffort, String(effort))
   useSettings.setState({ thinking, reasoningEffort: effort })
+}
+
+/** 随对话更新的标题：开启后根据所有人类消息动态评估与更新会话标题 */
+export const setConversationFollowingTitles = (conversationFollowingTitles: boolean) => {
+  write(KEYS.conversationFollowingTitles, String(conversationFollowingTitles))
+  useSettings.setState({ conversationFollowingTitles })
 }
 
 /** 思考内容自动折叠：只影响展示，不改变请求与已保存的回答内容 */
@@ -1032,6 +1042,7 @@ export const resetSettings = () => {
     location: null,
     ttsVoice: 'stella',
     thinking: false,
+    conversationFollowingTitles: false,
     thinkingAutoCollapse: false,
     reasoningEffort: 0,
     customCotEnabled: false,

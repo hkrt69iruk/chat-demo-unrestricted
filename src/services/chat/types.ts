@@ -154,6 +154,8 @@ export type SessionCompression = {
 export type Session = {
   id: string
   title: string
+  /** 标题来源：user 表示用户手动重命名过，自动标题不会覆盖；auto 或未设允许随对话更新。 */
+  titleSource?: 'auto' | 'user'
   createdAt: number
   updatedAt: number
   /** 包含所有分支的消息，按创建顺序存储。 */
@@ -175,7 +177,7 @@ export type Session = {
 /** 会话列表元数据；消息只在打开会话时加载。 */
 export type SessionSummary = Pick<
   Session,
-  'id' | 'title' | 'createdAt' | 'updatedAt' | 'roleId' | 'pinned' | 'archived'
+  'id' | 'title' | 'titleSource' | 'createdAt' | 'updatedAt' | 'roleId' | 'pinned' | 'archived'
 >
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
@@ -183,6 +185,7 @@ export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   ...(session.roleId ? { roleId: session.roleId } : {}),
   ...(session.pinned ? { pinned: true } : {}),
   ...(session.archived ? { archived: true } : {}),
+  ...(session.titleSource ? { titleSource: session.titleSource } : {}),
   id: session.id,
   title: session.title,
   createdAt: session.createdAt,

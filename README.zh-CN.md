@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.34.apk`（113.4 MiB，versionCode 304，SHA-256 `3cdf03c628192aa2ae2a163df944a71f34ea508b15f6f3b3dd1c7c8c9777e0e4`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.35.apk`（113.4 MiB，versionCode 305，SHA-256 `f171cbdeb0da6e061999a1d70b156cb8c081c11aab18febe4e4c0ab0386b0e04`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -112,6 +112,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
+- **2.7.35**：从 DeepSeek Harness 移植「随对话更新的标题」（设置 → 通用设置，默认关闭），根据当前分支全部人类提问与现有自动标题锚点动态更新标题，主题不变时保持原文、手动重命名永不覆盖、超 4096 字节或失败时保留旧标题；同时对齐了通用设置「位置信息」选择器与自定义输入栏。详见 [3.74 随对话更新的标题与位置设置栏对齐](docs/zh/03-changes.md#374-随对话更新的标题与位置设置栏对齐2735)。
+
 - **2.7.34**：左侧边栏新增会话归档 / 恢复，归档标记随会话元数据保存并参与备份导入；新增开发者工具，包括本机会话原始数据诊断，以及逐轮 / 逐步的上下文 token、缓存、模型耗时、工具调用数和模型 / 工具费用估算。历史记录没有计时或 usage 时如实显示缺失，不伪造数据。侧边栏底部文档 / 实验台 / 开发者工具 / 设置改为双行展示（各 VM 入口不变）；开发者工具与预设回答换用独立图标，不再与 NanoVM / 角色重复；修复移动端开发者工具 JSON 出框。详见 [3.73 侧栏归档与开发者诊断](docs/zh/03-changes.md#373-侧栏归档与开发者诊断2734)。
 
 - **2.7.33**：一次基于全项目审计的安全与一致性维护，不改变现有行为。安全：Unkernel reset 页不再清空宿主的全部对话 / 设置 / service worker（只圈定它自己的库）；搜索投毒用户正则加 ReDoS 探针（灾难性回溯自动停用并在设置页标红）；补齐 SSRF 防御（自定义空代理、逐跳重定向、nip.io / 十六进制 IPv6）；工作区 ZIP 导入按声明大小预检拒绝炸弹；APK 大文件导出与代理截断改为显式报错，不再静默崩溃或写出损坏文件。一致性：工具确认弹窗「停止」不再死锁会话、「记住本次授权」生效；拒答门覆盖重新生成 / 编辑；首轮标题不再让会话漏记账；自动越狱重试按会话分键；WebLLM unload 超时；本地模型记忆提炼修复；WebVM 启动代际守卫；下载源区分已验证 / 仅可达两档。详见 [3.72 一轮安全与一致性维护](docs/zh/03-changes.md#372-一轮安全与一致性维护2733)。
@@ -123,12 +125,6 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 - **2.7.30**：设置 → 关于的更新下载新增**镜像加速**。移植 Operit 的 GitHub 镜像列表，下载源弹窗并行探测官方地址与 31 个公共镜像，按「能用的最快在前」排序；点一行直接从该源下载，或点「自动选择」用最快的那一个。跨域探测能读 206 / `Content-Type` / 采样速度，镜像不回 CORS 头时改用 `no-cors` 确认可达性；并发限制在 8 个，全量并发会把跨域预检打挂。安卓端交给系统浏览器下载。详见 [3.68 更新下载的镜像加速](docs/zh/03-changes.md#368-更新下载的镜像加速2730)。
 
 - **2.7.29**：① 修复浏览器工具**读取剪贴板**。读取改为在确认弹窗「允许」按钮的点击手势里同步发起，浏览器才会弹出剪贴板权限申请（不再直接被拒绝）；设置 → 浏览器工具显示剪贴板权限状态，并提供「申请剪贴板权限」按钮；被拒绝时给出可操作的提示。② 设置 → 思维链新增**「注入内容自动折叠」**：开启后回复结束时把「已注入思维链」自动收起（历史消息默认收起）；生成过程中仍展开，手动点开后不再自动折叠。③ 本地模型 → WebLLM 新增 **Unrestricted** 分组：从 HuggingFace 接入 19 个无审查模型的 MLC 构建（Unrestricted Qwen3.5-2B / 4B / Heretic-4B、Huihui Qwen3.5-2B / 4B、Qwen3-0.6B、R1-Distill-Qwen-1.5B、GPT-5-Distill-Llama-3.2-3B、Phi-4-mini、Dolphin3.0 Qwen2.5-0.5B / 1.5B / 3B 与 Llama-3.2-1B / 3B、Dolphin3.0 Llama-3.1-8B、Dolphin 2.2.1 / 2.6 / 2.9.2 7B、SmolLM2-360M），复用同架构官方 wasm 运行库；只收带 `tensor-cache.json` 的仓库（web-llm 0.2.87 的要求）。详见 [3.65 修复浏览器工具读剪贴板](docs/zh/03-changes.md#365-修复浏览器工具读剪贴板2729)、[3.66 注入内容自动折叠](docs/zh/03-changes.md#366-注入内容自动折叠2729) 与 [3.67 本地模型新增 Unrestricted 分组](docs/zh/03-changes.md#367-本地模型新增-unrestricted-分组2729)。
-
-- **2.7.28**：① 从 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo) 移植**会话搜索**：侧栏与收起侧栏都有搜索入口，`Ctrl/⌘+K` 打开，在本机 IndexedDB 做全文检索，结果显示会话标题、时间、命中片段与分支徽标，点击直接跳到该会话。② **侧栏响应式对齐官网**：<768px 移动端抽屉；768–1024px 固定侧栏但强制收起为左上角胶囊；≥1024px 才按用户设置展开 / 收起。③ 侧栏加宽到 300px，应用名不再被截断。④ 删掉输入栏多余的统计按钮；**每条 AI 回复的操作栏新增「本轮消耗额度」按钮**：显示这一轮的输入 / 输出 tokens、单价与金额（统一 ¥ 人民币），区分高峰 / 空闲计价，本地模型、预设回复与关键词拒答标「免费」，底部保留上下文占用进度。详见 [3.63 会话搜索与侧栏响应式](docs/zh/03-changes.md#363-会话搜索与侧栏响应式2728) 与 [3.64 本轮消耗额度](docs/zh/03-changes.md#364-本轮消耗额度2728)。
-
-- **2.7.27**：① 修复桌面网页往下滚会误进 Unkernel Linux——桌面端不再监听滚轮，滚轮判定只保留在安卓壳，触屏下拉所有端仍可用。② GenUI 工具按 dsh-genui 继续细化：新增步骤、时间线、引用、标签、链接、图片、mermaid、色块图、主视觉、评分与折叠面板，图表支持环形图，并兼容 dsh-genui 的字段别名（content / pairs / headers / data 等）；链接与图片只接受 http(s)，色块只接受 `#hex` 或 `var(--…)`。详见 [3.62 修复滚轮误进 Unkernel，细化 GenUI](docs/zh/03-changes.md#362-修复滚轮误进-unkernel细化-genui2727)。
-
-- **2.7.26**：三处打磨。① 设置 → 数据管理的 API Key 保存方式默认改为「保存在此浏览器」，只有显式选「仅当前会话」才不持久保存。② 入口页补齐 SEO：`description` / `keywords` / Open Graph / Twitter Card 与 JSON-LD，配图用 `brand_2.jpg`。③ 输入栏「预设回答」的图标换成机器人头像，不再与「扰动」的铅笔重复。详见 [3.61 默认保存 API Key、SEO 与预设回答图标](docs/zh/03-changes.md#361-默认保存-api-keyseo-与预设回答图标2726)。
 
 - 更早的版本见应用内 **设置 → 更新日志**。
 

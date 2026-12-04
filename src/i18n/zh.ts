@@ -694,6 +694,9 @@ export const zh = {
   memoryDebugPassed: '命中',
   memoryDebugEmpty: '没有候选',
   replyDisplaySection: '回复展示',
+  conversationFollowingTitlesLabel: '随对话更新的标题',
+  conversationFollowingTitlesDesc:
+    '开启后（默认关闭）根据对话中的全部用户消息生成标题，并在主要任务或话题变化时更新，而不是只依据首条消息。每轮新提问会发一次轻量请求评估标题；手动重命名过的会话不会被自动覆盖。',
   thinkingAutoCollapseLabel: '思考内容自动折叠',
   thinkingAutoCollapseDesc:
     '开启后回复结束时把推理过程收起来，只留「已思考（用时 N 秒）」标题，点标题可展开；历史消息同样默认收起，生成过程中仍然展开。只影响展示，不改请求。',
@@ -762,6 +765,9 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2735Title: 'v2.7.35 · 2026-12',
+  changelogV2735Features:
+    '从 DeepSeek Harness 移植「随对话更新的标题」（设置 → 通用设置，默认关闭）：每轮新提问结合全部可见用户消息与当前自动标题锚点评估是否更新标题，主题未变时尽量逐字保留，手动重命名过的标题永不覆盖，超 4096 字节输入预算或失败时保留旧标题；同时对齐了通用设置「位置信息」的省市下拉与自定义位置输入栏的左右边界。',
   changelogV2734Title: 'v2.7.34 · 2026-12',
   changelogV2734Features:
     '新增左侧边栏会话归档与恢复；新增开发者工具，可查看本机会话原始记录，并按轮 / 步检查上下文 token、缓存用量、模型耗时、工具调用数及费用估算。侧边栏底部文档 / 实验台 / 开发者工具 / 设置改为双行展示（VM 入口不变）；开发者工具与预设回答换用独立图标，不再与 NanoVM / 角色重复；修复移动端开发者工具 JSON 出框。',

@@ -120,6 +120,7 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
         const session = normalizeStoredSession(await sessions.get(id))
         if (session) {
           session.title = title
+          session.titleSource = 'user'
           await sessions.put(session)
           await tx.objectStore('sessionSummaries').put(storedSummary(session))
         }

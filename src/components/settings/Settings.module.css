@@ -113,19 +113,22 @@
 
 .locationCell {
   flex-wrap: wrap;
+  align-items: flex-start;
 }
 
 .locationCell .text {
-  flex: 1 0 auto;
-  padding-right: 8px;
+  flex: 1 1 100%;
+  padding-right: 0;
+  padding-bottom: 4px;
 }
 
 .locationSelectors {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: flex-start;
   gap: 8px 12px;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
 }
@@ -137,20 +140,24 @@
 }
 
 .provinceSelect {
-  width: 159px;
+  flex: 1.3 1 140px;
+  width: auto;
 }
 
 .locationSelectors > .citySelect {
-  min-width: 120px;
-  width: 120px;
+  flex: 1 1 110px;
+  min-width: 110px;
+  width: auto;
 }
 
 .regionSelect {
-  max-width: min(285px, 100%);
+  flex: 1.4 1 180px;
+  max-width: 100%;
 }
 
 .specialSelect {
-  width: 200px;
+  flex: 1.4 1 150px;
+  width: auto;
   max-width: 100%;
 }
 
@@ -772,11 +779,21 @@
   line-height: 20px;
 }
 
-/* 自定义位置输入框：与位置下拉同一行，可换行 */
+.locationCustomRow {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 自定义位置输入框：占满第二行（有清除按钮时让出右侧），与上方下拉左对齐 */
 .locationCustomInput {
   box-sizing: border-box;
-  flex: 1 1 100%;
-  width: 200px;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
   max-width: 100%;
   height: 36px;
   padding: 0 14px;
@@ -1004,8 +1021,12 @@
 }
 
 @media not all and (min-width: 768px) {
+  .locationCustomRow {
+    flex-wrap: wrap;
+  }
+
   .locationCustomInput {
-    flex: 1 1 100%;
+    flex: 1 1 180px;
     width: 100%;
   }
 

@@ -7,7 +7,13 @@ import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
 import { activeRole, getRole, roleSystemPrompt } from '../companion.js'
 import { useProfile } from '../profile.js'
-import { streamLocalMessage } from '../local/stream.js'
+import { generateLocalText, streamLocalMessage } from '../local/stream.js'
+import {
+  CONVERSATION_TITLE_CONFIG,
+  fallbackSessionTitle,
+  parseConversationTitleOutput,
+  prepareConversationTitlePrompt,
+} from './conversationTitles.js'
 import { buildLocalAugment } from '../local/augment.js'
 import type { ChatModel, CreateMessageRequest, MessageParam } from '../api/types.js'
 import type { SessionCompression } from './types.js'
@@ -264,6 +270,22 @@ const settle = (
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
 const titleRequests = new Set<AbortController>()
 
+/** 随对话更新标题：每个会话最多一个在途请求，新请求或手动重命名会中止并作废旧修订。 */
+const conversationTitleControllers = new Map<string, AbortController>()
+const conversationTitleRevisions = new Map<string, number>()
+
+const cancelConversationTitle = (sessionId: string) => {
+  conversationTitleRevisions.set(sessionId, (conversationTitleRevisions.get(sessionId) ?? 0) + 1)
+  conversationTitleControllers.get(sessionId)?.abort()
+  conversationTitleControllers.delete(sessionId)
+}
+
+const cancelAllConversationTitles = () => {
+  for (const sessionId of [...conversationTitleControllers.keys()]) {
+    cancelConversationTitle(sessionId)
+  }
+}
+
 type ChatState = {
   ready: boolean
   initError: boolean
@@ -312,9 +334,11 @@ const getStreamController = (id: string) => {
 
 const sameSummary = (a: SessionSummary, b: SessionSummary) =>
   a.title === b.title &&
+  a.titleSource === b.titleSource &&
   a.createdAt === b.createdAt &&
   a.updatedAt === b.updatedAt &&
-  Boolean(a.pinned) === Boolean(b.pinned)
+  Boolean(a.pinned) === Boolean(b.pinned) &&
+  Boolean(a.archived) === Boolean(b.archived)
 
 const sessionAccess = new Map<string, number>()
 const unsavedSessions = new Set<string>()
@@ -678,6 +702,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
   set({ importingHistory: true })
   try {
     cancelAllCompressions()
+    cancelAllConversationTitles()
     for (const controller of Object.values(get().streaming)) {
       controller.abort()
     }
@@ -1013,17 +1038,18 @@ export const renameSession = (id: string, title: string) => {
   if (get().importingHistory || deletingSessions.has(id)) {
     return
   }
+  cancelConversationTitle(id)
   const controller = getStreamController(id)
   if (controller) {
     titleRequests.delete(controller)
   }
   if (getSession(id)) {
-    updateSession(id, (session) => ({ ...session, title }))
+    updateSession(id, (session) => ({ ...session, title, titleSource: 'user' }))
     persist(id)
   } else {
     set((state) => ({
       sessions: state.sessions.map((session) =>
-        session.id === id ? { ...session, title } : session
+        session.id === id ? { ...session, title, titleSource: 'user' } : session
       ),
     }))
     void db.renameSession(id, title).catch(db.reportStorageError('rename session'))
@@ -1062,6 +1088,7 @@ const removeSessionData = async (id: string): Promise<boolean> => {
   deletingSessions.add(id)
   try {
     cancelCompression(id)
+    cancelConversationTitle(id)
     getStreamController(id)?.abort()
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
@@ -1212,7 +1239,7 @@ export const sendMessage = (targetSessionId: string | null) => {
   persist(sessionId)
   clearSentDraft(targetSessionId)
   if (!staged && !localRefused) {
-    void streamReply(sessionId, reply, { history, question })
+    void streamReply(sessionId, reply, { history, question, newPrompt: true })
   }
   return true
 }
@@ -1281,7 +1308,11 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
   }))
   persist(sessionId)
   if (!refused) {
-    void streamReply(sessionId, reply, { history: path.slice(0, index), question })
+    void streamReply(sessionId, reply, {
+      history: path.slice(0, index),
+      question,
+      newPrompt: true,
+    })
   }
   return true
 }
@@ -1436,7 +1467,13 @@ export const retryUpload = (sessionId: string, messageId: string) => {
   void streamReply(sessionId, reply, { history: path.slice(0, index - 1), question })
 }
 
-type Request = { history: Message[]; question: UserMessage; prefix?: AssistantMessage }
+type Request = {
+  history: Message[]
+  question: UserMessage
+  prefix?: AssistantMessage
+  /** 仅用户主动发送新提问或编辑提问时为 true，用于触发「随对话更新的标题」 */
+  newPrompt?: boolean
+}
 
 type UploadedFile = { serverId: string; poison: string }
 
@@ -1794,6 +1831,155 @@ const maybeAutoRetry = (
   setTimeout(() => regenerateReply(sessionId, reply.id), 0)
 }
 
+const applyFallbackTitleIfEmpty = (sessionId: string, fallbackText: string) => {
+  if (!fallbackText || get().importingHistory || deletingSessions.has(sessionId)) {
+    return
+  }
+  const title = fallbackSessionTitle(fallbackText)
+  if (!title) {
+    return
+  }
+  const existing = getSession(sessionId)
+  if (!existing || existing.title || existing.titleSource === 'user') {
+    return
+  }
+  updateSession(sessionId, (session) =>
+    session.title || session.titleSource === 'user'
+      ? session
+      : { ...session, title, titleSource: 'auto' }
+  )
+  persist(sessionId)
+}
+
+/**
+ * 随对话更新的标题：收集当前可见分支的所有非空人类消息并请求轻量标题，
+ * 已有自动标题时带入 currentTitle 锚点，只在主题实质变化时改写；用户手动重命名后不再覆盖。
+ */
+const runConversationTitle = async (
+  sessionId: string,
+  model: string,
+  localModel: boolean,
+  fallbackText: string
+): Promise<void> => {
+  if (
+    !useSettings.getState().conversationFollowingTitles ||
+    get().importingHistory ||
+    deletingSessions.has(sessionId)
+  ) {
+    return
+  }
+  const session = getSession(sessionId)
+  if (!session || session.titleSource === 'user') {
+    return
+  }
+  const prepared = prepareConversationTitlePrompt(session)
+  if (!prepared) {
+    applyFallbackTitleIfEmpty(sessionId, fallbackText)
+    return
+  }
+  const apiKey = useSettings.getState().apiKey ?? ''
+  if (!localModel && !apiKey) {
+    applyFallbackTitleIfEmpty(sessionId, fallbackText)
+    return
+  }
+  cancelConversationTitle(sessionId)
+  const revision = conversationTitleRevisions.get(sessionId) ?? 1
+  const titleController = new AbortController()
+  conversationTitleControllers.set(sessionId, titleController)
+  const timer = setTimeout(
+    () => titleController.abort(),
+    localModel ? 180_000 : CONVERSATION_TITLE_CONFIG.timeoutMs
+  )
+  try {
+    let rawTitle = ''
+    if (localModel) {
+      rawTitle = await generateLocalText({
+        system: prepared.system,
+        user: prepared.input,
+        maxTokens: CONVERSATION_TITLE_CONFIG.maxOutputTokens,
+        signal: titleController.signal,
+        model,
+        enableThinking: false,
+      })
+    } else {
+      const titleModel = 'deepseek-flash'
+      const requestUsage = createRequestUsageRecorder(titleModel, { sessionId })
+      let stopReason: string | null = null
+      let hasToolUse = false
+      try {
+        const events = streamMessage(
+          apiKey,
+          {
+            model: titleModel,
+            system: prepared.system,
+            messages: [{ role: 'user', content: prepared.input }],
+            thinking: { type: 'disabled' },
+            temperature: 0,
+            max_tokens: CONVERSATION_TITLE_CONFIG.maxOutputTokens,
+            tools: [],
+          },
+          titleController.signal
+        )
+        for await (const event of events) {
+          requestUsage.observe(event)
+          if (event.type === 'content_block_start') {
+            if (event.content_block.type === 'text') {
+              rawTitle += event.content_block.text
+            } else if (event.content_block.type === 'tool_use') {
+              hasToolUse = true
+            }
+          } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+            rawTitle += event.delta.text
+          } else if (event.type === 'message_delta' && event.delta.stop_reason) {
+            stopReason = event.delta.stop_reason
+          }
+        }
+      } finally {
+        requestUsage.record()
+      }
+      if (hasToolUse || (stopReason !== null && stopReason !== 'end_turn')) {
+        applyFallbackTitleIfEmpty(sessionId, fallbackText)
+        return
+      }
+    }
+    if (
+      titleController.signal.aborted ||
+      conversationTitleRevisions.get(sessionId) !== revision ||
+      get().importingHistory ||
+      deletingSessions.has(sessionId)
+    ) {
+      return
+    }
+    const nextTitle = parseConversationTitleOutput(rawTitle)
+    if (!nextTitle) {
+      applyFallbackTitleIfEmpty(sessionId, fallbackText)
+      return
+    }
+    const latest = getSession(sessionId)
+    if (!latest || latest.titleSource === 'user') {
+      return
+    }
+    if (latest.title === nextTitle && latest.titleSource === 'auto') {
+      return
+    }
+    updateSession(sessionId, (current) =>
+      current.titleSource === 'user'
+        ? current
+        : { ...current, title: nextTitle, titleSource: 'auto' }
+    )
+    persist(sessionId)
+  } catch {
+    if (!titleController.signal.aborted && conversationTitleRevisions.get(sessionId) === revision) {
+      applyFallbackTitleIfEmpty(sessionId, fallbackText)
+    }
+  } finally {
+    clearTimeout(timer)
+    if (conversationTitleControllers.get(sessionId) === titleController) {
+      conversationTitleControllers.delete(sessionId)
+    }
+  }
+}
+
 /**
  * 请求并消费流：先补齐附件的 serverId，再发请求；流式增量按动画帧刷新内存，完成、失败或停止后落盘。
  * 补传失败时回复记为 upload 错误，可重试。
@@ -1803,9 +1989,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   const controller = new AbortController()
   /** 本地模型（WebLLM / MLC-LLM API）没有附件上传、服务端工具与标题生成，走简化分支 */
   const localModel = isLocalModel(initial.model ?? MODEL)
-  // 本地模型 / V4 Pro 不向服务端要标题，也不该被当成「标题请求」跳过用量记账
+  const followTitles = useSettings.getState().conversationFollowingTitles
+  const titleAllowed = followTitles && Boolean(request.newPrompt)
+  let conversationTitleStarted = false
+  // 本地模型 / V4 Pro 不向服务端要标题，也不该被当成「标题请求」跳过用量记账；
+  // 开启「随对话更新的标题」时改由独立的轻量请求维护标题，不再走首轮服务端标题。
   const serverTitle = !localModel && supportsServerTitle(initial.model ?? MODEL)
-  if (serverTitle && !getSession(sessionId)?.title) {
+  if (serverTitle && !followTitles && !getSession(sessionId)?.title) {
     titleRequests.add(controller)
   }
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
@@ -2153,6 +2343,15 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             if (event.type === 'message_start') {
               noteContextUsage(sessionId, event.message.usage)
               noteUsage(event.message.usage, 'start')
+              if (titleAllowed && !localModel && !conversationTitleStarted) {
+                conversationTitleStarted = true
+                void runConversationTitle(
+                  sessionId,
+                  initial.model ?? MODEL,
+                  false,
+                  request.question.content
+                )
+              }
             } else if (event.type === 'content_block_start') {
               if (event.content_block.type === 'tool_use') {
                 const block = event.content_block
@@ -2236,6 +2435,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         }
         // 本地模型、V4 Pro 与大输入轮次没有服务端标题：首轮用提问开头几个字作为会话标题
         if (
+          !titleAllowed &&
           (!serverTitle || stripDeepseekExtensions || plan.forcedToolChoice) &&
           !getSession(sessionId)?.title
         ) {
@@ -2491,6 +2691,20 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       ),
     }))
     persist(sessionId)
+    if (
+      titleAllowed &&
+      !conversationTitleStarted &&
+      !controller.signal.aborted &&
+      (reply.status === 'done' || (localModel && reply.status === 'stopped'))
+    ) {
+      conversationTitleStarted = true
+      void runConversationTitle(
+        sessionId,
+        initial.model ?? MODEL,
+        localModel,
+        request.question.content
+      )
+    }
     // 自动压缩：回复结束后按轮数阈值在后台总结较早内容，失败静默
     const {
       autoCompress,

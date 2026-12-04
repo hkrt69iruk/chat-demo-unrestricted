@@ -16,6 +16,7 @@
 | Characters | Role list / persona | DeepSeek only            | `chat-demo:roles`                  | Unaffected |
 | Characters | Session character   | Follows active role      | session field `roleId`             | Unaffected |
 | General    | Auto-collapse thinking | Off                   | `chat-demo:thinking-auto-collapse` | Unaffected |
+| General    | Conversation-following titles | Off            | `chat-demo:conversation-following-titles` | Unaffected |
 | General    | My name             | `我`                     | `chat-demo:profile-name`           | Unaffected |
 | General    | My avatar           | Empty                    | `chat-demo:profile-avatar`         | Unaffected |
 | Model      | Compression threshold | `0` (context pressure) | `chat-demo:compress-threshold`     | Unaffected |
