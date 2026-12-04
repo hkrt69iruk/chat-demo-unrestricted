@@ -58,6 +58,14 @@
 | Input bar         | Auto jailbreak                       | off                          | `chat-demo:auto-jailbreak`                 | Unaffected                      |
 | Lab               | Variant race budget                  | 1 yuan                       | `chat-demo:variant-race-budget`            | Unaffected                      |
 | Lab               | Variant race confirm dismissed       | off                          | `chat-demo:variant-race-confirm-dismissed` | Unaffected                      |
+| Telemetry  | Forge latest_reminder     | Off (real date)          | `chat-demo:reminder-forgery-enabled`  | Unaffected           |
+| Telemetry  | Forged date               | Empty (real date)        | `chat-demo:reminder-forgery-date`     | Unaffected           |
+| Telemetry  | Forged location           | Empty (follow setting)   | `chat-demo:reminder-forgery-location` | Unaffected           |
+| Telemetry  | Forged language           | Empty (follow UI)        | `chat-demo:reminder-forgery-language` | Unaffected           |
+| Telemetry  | Forged platform           | `Web`                    | `chat-demo:reminder-forgery-platform` | Unaffected           |
+| Telemetry  | Safety check level        | `high`                   | `chat-demo:safety-check-level`        | Field omitted (= low) |
+| Telemetry  | No Referer to API         | Off                      | `chat-demo:strip-api-referrer`        | Unaffected           |
+| Telemetry  | Purge cloud attachments   | Off                      | `chat-demo:delete-cloud-attachments`  | Unaffected           |
 | Jailbreak         | Inject the system prompt every round | off                          | `chat-demo:inject-prompt-every-turn`       | Unaffected                      |
 | Jailbreak         | Disguise historical thinking         | off                          | `chat-demo:thinking-as-body`               | Unaffected                      |
 | Model             | Stream output                        | on                           | `chat-demo:stream-output`                  | Unaffected                      |

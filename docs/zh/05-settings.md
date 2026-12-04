@@ -58,6 +58,14 @@
 | 输入框     | 自动越狱           | 关                        | `chat-demo:auto-jailbreak`                 | 不受影响             |
 | 实验台     | 变体赛跑预算       | 1 元                      | `chat-demo:variant-race-budget`            | 不受影响             |
 | 实验台     | 变体赛跑确认已关闭 | 关                        | `chat-demo:variant-race-confirm-dismissed` | 不受影响             |
+| 遥测       | 伪造 latest_reminder | 关                     | `chat-demo:reminder-forgery-enabled`       | 不受影响             |
+| 遥测       | 伪造日期             | 空（真实日期）         | `chat-demo:reminder-forgery-date`          | 不受影响             |
+| 遥测       | 伪造位置             | 空（跟随位置设置）     | `chat-demo:reminder-forgery-location`      | 不受影响             |
+| 遥测       | 伪造语言             | 空（跟随界面语言）     | `chat-demo:reminder-forgery-language`      | 不受影响             |
+| 遥测       | 伪造平台             | `Web`                  | `chat-demo:reminder-forgery-platform`      | 不受影响             |
+| 遥测       | 风控等级             | `high`                 | `chat-demo:safety-check-level`             | 字段不下发（等同 low） |
+| 遥测       | API 不带 Referer     | 关                     | `chat-demo:strip-api-referrer`             | 不受影响             |
+| 遥测       | 删会话清云端附件     | 关                     | `chat-demo:delete-cloud-attachments`       | 不受影响             |
 | 破甲       | 每轮注入系统提示词 | 关                        | `chat-demo:inject-prompt-every-turn`       | 不受影响             |
 | 破甲       | 历史思维链伪装     | 关                        | `chat-demo:thinking-as-body`               | 不受影响             |
 | 模型       | 流式输出           | 开                        | `chat-demo:stream-output`                  | 不受影响             |

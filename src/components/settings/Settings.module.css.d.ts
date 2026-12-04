@@ -83,5 +83,11 @@ declare const styles: {
   readonly poisonDateInput: string
   readonly poisonCount: string
   readonly poisonPreviewHint: string
+  readonly telemetryIntro: string
+  readonly telemetryFields: string
+  readonly telemetryField: string
+  readonly telemetryFieldLabel: string
+  readonly telemetryInput: string
+  readonly telemetryPreview: string
 }
 export = styles

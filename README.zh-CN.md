@@ -73,7 +73,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.35.apk`（113.4 MiB，versionCode 305，SHA-256 `f171cbdeb0da6e061999a1d70b156cb8c081c11aab18febe4e4c0ab0386b0e04`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.36.apk`（113.4 MiB，versionCode 306，SHA-256 `863fa53d34260f39afe4527a2513997a983c10e423d6f710fb695f101eac0858`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -111,6 +111,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.36**：新增设置 → 遥测分组：伪造每轮 `latest_reminder` 的日期 / 位置 / 语言 / 平台（星期自动推导、一键恢复默认，搜索投毒仍优先）、选择 `safety_check` 风控等级（high/low；破甲或跳过安全审核时字段不下发并压制选择器）、API 请求不带 Referer、删除会话时可选清理其它会话不再引用的云端附件副本。风控审核 Token（`safety_tokens`，官方按输出计费）在会话统计与账户页单列展示，计费口径不变。数据管理新增前往官方开放平台获取 API Key 的引导。详见 [3.75 遥测分区：提醒伪造、风控等级与云端附件清理](docs/zh/03-changes.md#375-遥测分区提醒伪造风控等级与云端附件清理2736)。
 
 - **2.7.35**：从 DeepSeek Harness 移植「随对话更新的标题」（设置 → 通用设置，默认关闭），根据当前分支全部人类提问与现有自动标题锚点动态更新标题，主题不变时保持原文、手动重命名永不覆盖、超 4096 字节或失败时保留旧标题；同时对齐了通用设置「位置信息」选择器与自定义输入栏。详见 [3.74 随对话更新的标题与位置设置栏对齐](docs/zh/03-changes.md#374-随对话更新的标题与位置设置栏对齐2735)。
 

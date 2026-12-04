@@ -73,7 +73,7 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.35.apk` (113.4 MiB, versionCode 305, SHA-256 `f171cbdeb0da6e061999a1d70b156cb8c081c11aab18febe4e4c0ab0386b0e04`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.36.apk` (113.4 MiB, versionCode 306, SHA-256 `863fa53d34260f39afe4527a2513997a983c10e423d6f710fb695f101eac0858`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
@@ -115,6 +115,8 @@ Last regression run (2026-12, v2.7.33, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.36**: adds a Settings → Telemetry group: forge the per-turn `latest_reminder` date / location / language / platform (weekday auto-derived, one-click restore; search poisoning still wins), pick the `safety_check` level (high/low; unrestricted or skip-safety omits the field and outranks the picker), send no Referer to the API, and optionally delete cloud attachment copies no other session still references when a session is deleted. Safety-moderation tokens (`safety_tokens`, billed as output) are now surfaced in session stats and the account page without changing the pricing math. Data management guides new users to the official platform for their API key. See [3.75 Telemetry group: reminder forgery, safety level, cloud attachment cleanup](docs/en/03-changes.md#375-telemetry-group-reminder-forgery-safety-level-cloud-attachment-cleanup-2736).
 
 - **2.7.35**: ports **Conversation-following titles** from DeepSeek Harness into Settings → General (off by default): each new or edited prompt evaluates all visible user messages with the existing auto-title anchor so titles stay verbatim on follow-ups and update on topic shifts, never overwrite manually renamed sessions, and preserve the previous title on failure or inputs over 4096 bytes. Also aligns the Location selectors and custom location input bar in General settings. See [3.74 Conversation-following titles and aligned location settings](docs/en/03-changes.md#374-conversation-following-titles-and-aligned-location-settings-2735).
 

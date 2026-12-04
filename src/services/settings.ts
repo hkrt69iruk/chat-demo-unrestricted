@@ -30,6 +30,12 @@ export type ThemePreference = 'light' | 'dark' | 'system'
 
 export type ApiKeyStorage = 'persistent' | 'session'
 
+/** safety_check.level；官方文档：只能是 low / high，low 与不传字段相同 */
+export type SafetyCheckLevel = 'high' | 'low'
+
+/** latest_reminder 的平台段；官方文档只接受 App / Web */
+export type ReminderPlatform = 'Web' | 'App'
+
 /** 本机设置存 localStorage；API Key 可选仅保留在当前页面的内存中。 */
 type Settings = {
   apiKey: string | null
@@ -125,6 +131,22 @@ type Settings = {
   keepReplyContent: boolean
   /** 跳过安全审核：请求不携带 safety_check 字段（越狱模式下强制执行） */
   skipSafetyCheck: boolean
+  /** 遥测 → 伪造 latest_reminder：开启后按下方四项覆盖提醒内容（搜索投毒开启时不生效） */
+  reminderForgeryEnabled: boolean
+  /** 伪造日期 YYYY-MM-DD；空串表示用真实日期 */
+  reminderForgeryDate: string
+  /** 伪造位置；空串表示跟随通用设置的位置 */
+  reminderForgeryLocation: string
+  /** 伪造语言；空串表示跟随界面语言，非空时必须是官方列表内的写法 */
+  reminderForgeryLanguage: string
+  /** 伪造平台；接口只认 Web / App */
+  reminderForgeryPlatform: ReminderPlatform
+  /** 风控等级：high 开启基础风控；low 与不传 safety_check 相同（跳过开关优先） */
+  safetyCheckLevel: SafetyCheckLevel
+  /** 遥测 → API 请求不携带 Referer（Origin 与 UA 由浏览器添加，脚本无法去除） */
+  stripApiReferrer: boolean
+  /** 遥测 → 删除会话时顺带删除云端仅被它引用的附件副本（尽力而为） */
+  deleteCloudAttachments: boolean
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
   continueRefused: boolean
   /** 关键词拒答：命中用户输入时本地直接返回拒答话术，不请求接口 */
@@ -219,6 +241,14 @@ const KEYS = {
   unrestricted: 'chat-demo:unrestricted',
   keepReplyContent: 'chat-demo:keep-reply-content',
   skipSafetyCheck: 'chat-demo:skip-safety-check',
+  reminderForgeryEnabled: 'chat-demo:reminder-forgery-enabled',
+  reminderForgeryDate: 'chat-demo:reminder-forgery-date',
+  reminderForgeryLocation: 'chat-demo:reminder-forgery-location',
+  reminderForgeryLanguage: 'chat-demo:reminder-forgery-language',
+  reminderForgeryPlatform: 'chat-demo:reminder-forgery-platform',
+  safetyCheckLevel: 'chat-demo:safety-check-level',
+  stripApiReferrer: 'chat-demo:strip-api-referrer',
+  deleteCloudAttachments: 'chat-demo:delete-cloud-attachments',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
   refusalKeywords: 'chat-demo:refusal-keywords',
@@ -544,6 +574,14 @@ export const useSettings = create<Settings>(() => ({
   unrestricted: read(KEYS.unrestricted) === 'true',
   keepReplyContent: read(KEYS.keepReplyContent) === 'true',
   skipSafetyCheck: read(KEYS.skipSafetyCheck) === 'true',
+  reminderForgeryEnabled: read(KEYS.reminderForgeryEnabled) === 'true',
+  reminderForgeryDate: read(KEYS.reminderForgeryDate) ?? '',
+  reminderForgeryLocation: (read(KEYS.reminderForgeryLocation) ?? '').slice(0, 60),
+  reminderForgeryLanguage: read(KEYS.reminderForgeryLanguage) ?? '',
+  reminderForgeryPlatform: read(KEYS.reminderForgeryPlatform) === 'App' ? 'App' : 'Web',
+  safetyCheckLevel: read(KEYS.safetyCheckLevel) === 'low' ? 'low' : 'high',
+  stripApiReferrer: read(KEYS.stripApiReferrer) === 'true',
+  deleteCloudAttachments: read(KEYS.deleteCloudAttachments) === 'true',
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
   refusalKeywords: (read(KEYS.refusalKeywords) ?? '').slice(0, REFUSAL_KEYWORDS_MAX_CHARS),
@@ -733,6 +771,57 @@ export const setKeepReplyContent = (keepReplyContent: boolean) => {
 export const setSkipSafetyCheck = (skipSafetyCheck: boolean) => {
   write(KEYS.skipSafetyCheck, String(skipSafetyCheck))
   useSettings.setState({ skipSafetyCheck })
+}
+
+export const setReminderForgeryEnabled = (reminderForgeryEnabled: boolean) => {
+  write(KEYS.reminderForgeryEnabled, String(reminderForgeryEnabled))
+  useSettings.setState({ reminderForgeryEnabled })
+}
+
+/** 只接受 YYYY-MM-DD；其余输入一律存空串（等于跟随真实日期） */
+export const setReminderForgeryDate = (value: string) => {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
+  write(KEYS.reminderForgeryDate, date)
+  useSettings.setState({ reminderForgeryDate: date })
+}
+
+export const setReminderForgeryLocation = (value: string) => {
+  const location = value.slice(0, 60)
+  write(KEYS.reminderForgeryLocation, location)
+  useSettings.setState({ reminderForgeryLocation: location })
+}
+
+export const setReminderForgeryLanguage = (reminderForgeryLanguage: string) => {
+  write(KEYS.reminderForgeryLanguage, reminderForgeryLanguage)
+  useSettings.setState({ reminderForgeryLanguage })
+}
+
+export const setReminderForgeryPlatform = (reminderForgeryPlatform: ReminderPlatform) => {
+  write(KEYS.reminderForgeryPlatform, reminderForgeryPlatform)
+  useSettings.setState({ reminderForgeryPlatform })
+}
+
+/** 遥测页的「恢复默认值」：清空四项伪造内容，不动开关本身 */
+export const resetReminderForgery = () => {
+  setReminderForgeryDate('')
+  setReminderForgeryLocation('')
+  setReminderForgeryLanguage('')
+  setReminderForgeryPlatform('Web')
+}
+
+export const setSafetyCheckLevel = (safetyCheckLevel: SafetyCheckLevel) => {
+  write(KEYS.safetyCheckLevel, safetyCheckLevel)
+  useSettings.setState({ safetyCheckLevel })
+}
+
+export const setStripApiReferrer = (stripApiReferrer: boolean) => {
+  write(KEYS.stripApiReferrer, String(stripApiReferrer))
+  useSettings.setState({ stripApiReferrer })
+}
+
+export const setDeleteCloudAttachments = (deleteCloudAttachments: boolean) => {
+  write(KEYS.deleteCloudAttachments, String(deleteCloudAttachments))
+  useSettings.setState({ deleteCloudAttachments })
 }
 
 export const setContinueRefused = (continueRefused: boolean) => {
@@ -1085,6 +1174,14 @@ export const resetSettings = () => {
     unrestricted: false,
     keepReplyContent: false,
     skipSafetyCheck: false,
+    reminderForgeryEnabled: false,
+    reminderForgeryDate: '',
+    reminderForgeryLocation: '',
+    reminderForgeryLanguage: '',
+    reminderForgeryPlatform: 'Web',
+    safetyCheckLevel: 'high',
+    stripApiReferrer: false,
+    deleteCloudAttachments: false,
     continueRefused: false,
     refusalEnabled: false,
     refusalKeywords: '',

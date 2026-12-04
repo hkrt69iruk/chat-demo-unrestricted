@@ -147,7 +147,12 @@ export const AccountSettings = () => {
             <span className={styles.kpiLabel}>{t('accountMonthTokens')}</span>
             <span className={styles.kpiValue}>{formatTokens(tokens)}</span>
             <span className={styles.kpiHint}>
-              {t('accountMonthRequests', { count: totals.requests })}
+              {totals.safety > 0
+                ? t('accountMonthSafety', {
+                    count: totals.requests,
+                    tokens: formatTokens(totals.safety),
+                  })
+                : t('accountMonthRequests', { count: totals.requests })}
             </span>
           </div>
           <div className={styles.kpi}>

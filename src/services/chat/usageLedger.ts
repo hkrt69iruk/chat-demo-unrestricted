@@ -11,13 +11,14 @@ import { usageCost } from './sessionStats.js'
  * 账本保留最近 400 天，跨天不清空，因此图表、长期对比与构成分析只读账本。
  * 数据来自请求流上报的 usage，不做字符估算。
  *
- * 结构版本：v1 只有日 / 模型维度；v2 增加每小时请求数与会话维度。
- * 读取时对缺字段一律补默认值，所以 v1 的历史数据可以直接升级，不需要迁移脚本。
+ * 结构版本：v1 只有日 / 模型维度；v2 增加每小时请求数与会话维度；
+ * v3 增加风控审核 Token（safety，output 的子集，费用本就含在 cost 里）。
+ * 读取时对缺字段一律补默认值，所以旧数据可以直接升级，不需要迁移脚本。
  */
 
 const STORAGE_KEY = 'chat-demo:usage-ledger'
 /** 账本结构版本；以后加字段时继续往上加，读取端按缺省值兼容旧数据 */
-export const LEDGER_VERSION = 2
+export const LEDGER_VERSION = 3
 /** 保留天数：一年多的趋势足够看，又不至于让 localStorage 膨胀 */
 export const LEDGER_KEEP_DAYS = 400
 /** 会话维度只保留最近 300 个，避免账本无限增长 */
@@ -37,6 +38,8 @@ export type ModelUsage = {
   /** 写入缓存的输入 token */
   cacheWrite: number
   output: number
+  /** 风控审核产生的输出 Token（官方按输出计费，已含在 output / cost 内，单列只为可见） */
+  safety: number
   cost: number
   /** 该模型的请求次数 */
   requests: number
@@ -88,6 +91,7 @@ const readModel = (value: unknown): ModelUsage => {
     cacheRead: count(item.cacheRead),
     cacheWrite: count(item.cacheWrite),
     output: count(item.output),
+    safety: count(item.safety),
     cost: count(item.cost),
     requests: count(item.requests),
   }
@@ -129,6 +133,7 @@ const readDay = (value: unknown): DayUsage | null => {
     cacheRead: count(item.cacheRead),
     cacheWrite: count(item.cacheWrite),
     output: count(item.output),
+    safety: count(item.safety),
     cost: count(item.cost),
     requests: count(item.requests),
     searches: count(item.searches),
@@ -232,6 +237,7 @@ export const noteLedgerUsage = (
   const cacheRead = usage.cache_read_input_tokens ?? 0
   const cacheWrite = usage.cache_creation_input_tokens ?? 0
   const output = usage.output_tokens ?? 0
+  const safety = usage.output_tokens_details?.safety_tokens ?? 0
   if (input + cacheRead + cacheWrite + output <= 0) {
     return false
   }
@@ -252,6 +258,7 @@ export const noteLedgerUsage = (
     cacheRead: 0,
     cacheWrite: 0,
     output: 0,
+    safety: 0,
     cost: 0,
     requests: 0,
   }
@@ -260,6 +267,7 @@ export const noteLedgerUsage = (
     cacheRead: modelPrevious.cacheRead + cacheRead,
     cacheWrite: modelPrevious.cacheWrite + cacheWrite,
     output: modelPrevious.output + output,
+    safety: modelPrevious.safety + safety,
     cost: modelPrevious.cost + cost,
     requests: modelPrevious.requests + 1,
   }
@@ -271,6 +279,7 @@ export const noteLedgerUsage = (
       cacheRead: 0,
       cacheWrite: 0,
       output: 0,
+      safety: 0,
       cost: 0,
       requests: 0,
       at: 0,
@@ -280,6 +289,7 @@ export const noteLedgerUsage = (
       cacheRead: sessionPrevious.cacheRead + cacheRead,
       cacheWrite: sessionPrevious.cacheWrite + cacheWrite,
       output: sessionPrevious.output + output,
+      safety: sessionPrevious.safety + safety,
       cost: sessionPrevious.cost + cost,
       requests: sessionPrevious.requests + 1,
       at: Math.max(sessionPrevious.at, at.getTime()),
@@ -295,6 +305,7 @@ export const noteLedgerUsage = (
     cacheRead: (previous?.cacheRead ?? 0) + cacheRead,
     cacheWrite: (previous?.cacheWrite ?? 0) + cacheWrite,
     output: (previous?.output ?? 0) + output,
+    safety: (previous?.safety ?? 0) + safety,
     cost: (previous?.cost ?? 0) + cost,
     requests: (previous?.requests ?? 0) + 1,
     searches: (previous?.searches ?? 0) + searches,
@@ -336,6 +347,7 @@ export const emptyDay = (date: string): DayUsage => ({
   cacheRead: 0,
   cacheWrite: 0,
   output: 0,
+  safety: 0,
   cost: 0,
   requests: 0,
   searches: 0,
@@ -375,6 +387,7 @@ export const ledgerTotals = (series: DayUsage[]): LedgerTotals => {
     cacheRead: 0,
     cacheWrite: 0,
     output: 0,
+    safety: 0,
     cost: 0,
     requests: 0,
     searches: 0,
@@ -387,6 +400,7 @@ export const ledgerTotals = (series: DayUsage[]): LedgerTotals => {
     totals.cacheRead += day.cacheRead
     totals.cacheWrite += day.cacheWrite
     totals.output += day.output
+    totals.safety += day.safety
     totals.cost += day.cost
     totals.requests += day.requests
     totals.searches += day.searches
@@ -410,6 +424,7 @@ export const ledgerModels = (series: DayUsage[]): { model: string; usage: ModelU
         cacheRead: 0,
         cacheWrite: 0,
         output: 0,
+        safety: 0,
         cost: 0,
         requests: 0,
       }
@@ -418,6 +433,7 @@ export const ledgerModels = (series: DayUsage[]): { model: string; usage: ModelU
         cacheRead: previous.cacheRead + usage.cacheRead,
         cacheWrite: previous.cacheWrite + usage.cacheWrite,
         output: previous.output + usage.output,
+        safety: previous.safety + usage.safety,
         cost: previous.cost + usage.cost,
         requests: previous.requests + usage.requests,
       })

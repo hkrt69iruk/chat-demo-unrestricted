@@ -1,4 +1,4 @@
-import { API_ORIGIN } from './client.js'
+import { API_ORIGIN, apiReferrerPolicy } from './client.js'
 import {
   findLocalModel,
   isLocalModel,
@@ -142,7 +142,13 @@ const requestJson = async (url: string, headers: Record<string, string>): Promis
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT)
   try {
-    const response = await fetch(url, { headers, signal: controller.signal })
+    const referrerPolicy = apiReferrerPolicy()
+    const response = await fetch(
+      url,
+      referrerPolicy
+        ? { headers, signal: controller.signal, referrerPolicy }
+        : { headers, signal: controller.signal }
+    )
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
     }

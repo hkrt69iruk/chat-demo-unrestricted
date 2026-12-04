@@ -132,6 +132,8 @@ export type SessionTotals = {
   rounds: number
   steps: number
   outputTokens: number
+  /** 风控审核产生的 Token（官方按输出计费，已含在 outputTokens 内，单列只为可见） */
+  safetyTokens: number
   inputUncached: number
   cacheRead: number
   cacheWrite: number
@@ -161,6 +163,7 @@ export const aggregateSession = (session: Session | null): SessionTotals => {
     rounds: 0,
     steps: 0,
     outputTokens: 0,
+    safetyTokens: 0,
     inputUncached: 0,
     cacheRead: 0,
     cacheWrite: 0,
@@ -198,6 +201,7 @@ export const aggregateSession = (session: Session | null): SessionTotals => {
       totals.cacheRead += usage.cache_read_input_tokens ?? 0
       totals.cacheWrite += usage.cache_creation_input_tokens ?? 0
       totals.outputTokens += usage.output_tokens ?? 0
+      totals.safetyTokens += usage.output_tokens_details?.safety_tokens ?? 0
       totals.searchCount +=
         usage.server_tool_use?.web_search_requests ??
         message.blocks.filter(

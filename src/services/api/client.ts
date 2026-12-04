@@ -1,4 +1,5 @@
 import { translate, type TranslationMessage } from '../../i18n/index.js'
+import { useSettings } from '../settings.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { withRequestTimeout } from '../../utils/withRequestTimeout.js'
 import { readMessageEvent } from './parseEvent.js'
@@ -68,10 +69,16 @@ const readErrorResponse = async (
   return new ApiError(kind, message, response.status)
 }
 
+/** 遥测开关「API 请求不携带 Referer」生效时的 fetch referrerPolicy，否则 undefined（浏览器默认） */
+export const apiReferrerPolicy = (): ReferrerPolicy | undefined =>
+  useSettings.getState().stripApiReferrer ? 'no-referrer' : undefined
+
 export const request = async (url: string, init: RequestInit): Promise<Response> => {
   let response: Response
   try {
-    response = await fetch(url, init)
+    // 遥测开关：API 请求不携带 Referer（Origin 由浏览器强制添加，脚本无法去除）
+    const referrerPolicy = apiReferrerPolicy()
+    response = await fetch(url, referrerPolicy ? { ...init, referrerPolicy } : init)
   } catch (error) {
     if (init.signal?.aborted) {
       throw error

@@ -215,6 +215,15 @@ const StatsContent = () => {
       key: 'statsOutput',
       value: `${formatTokens(totals.outputTokens)} ${t('statsUnitTokens')}`,
     },
+    // 风控审核 Token 是输出的子集（费用已含在输出里），只在非零时列出来保证可见
+    ...(totals.safetyTokens > 0
+      ? ([
+          {
+            key: 'statsSafetyTokens',
+            value: `${formatTokens(totals.safetyTokens)} ${t('statsUnitTokens')}`,
+          },
+        ] as MetricItem[])
+      : []),
   ]
 
   return (

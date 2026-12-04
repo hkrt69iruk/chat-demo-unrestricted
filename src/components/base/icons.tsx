@@ -914,3 +914,30 @@ export const IconStagedReplyOutline16 = () => (
     <path d="M9.4 4.4 6.6 8.1h1.9l-.7 2.5 3.1-3.9H9l.4-2.3Z" fill="currentColor" />
   </svg>
 )
+
+/** 遥测：信号塔向外辐射电波，与联网搜索的放大镜、工作区的浏览器窗口都不重复 */
+export const IconTelemetryOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx={8} cy={5.4} r={1.5} stroke="currentColor" strokeWidth={1.25} />
+    <path
+      d="M8 6.9 5.4 14M8 6.9 10.6 14M6.2 11.4h3.6"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4.7 2.1a5.2 5.2 0 0 0 0 6.6M11.3 2.1a5.2 5.2 0 0 1 0 6.6"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+    />
+    <path
+      d="M2.9 0.9a7.6 7.6 0 0 0 0 9M13.1 0.9a7.6 7.6 0 0 1 0 9"
+      stroke="currentColor"
+      strokeWidth={1.1}
+      strokeLinecap="round"
+      opacity={0.55}
+    />
+  </svg>
+)

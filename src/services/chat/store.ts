@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { translate } from '../../i18n/index.js'
-import { ApiError, streamMessage } from '../api/client.js'
+import { ApiError, deleteFile, streamMessage } from '../api/client.js'
 import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
 import { activeRole, getRole, roleSystemPrompt } from '../companion.js'
@@ -16,6 +16,7 @@ import {
 } from './conversationTitles.js'
 import { buildLocalAugment } from '../local/augment.js'
 import type { ChatModel, CreateMessageRequest, MessageParam } from '../api/types.js'
+import type { SafetyCheckLevel } from '../settings.js'
 import type { SessionCompression } from './types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
@@ -96,7 +97,7 @@ import {
   getDraft,
   prepareDraftMessage,
 } from './drafts.js'
-import { createLatestReminder } from './latestReminder.js'
+import { createLatestReminder, reminderForgery } from './latestReminder.js'
 import {
   applyCustomBody,
   applyEvent,
@@ -142,14 +143,14 @@ const AUTO_RETRY_LIMIT = 2
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /**
- * 安全审核字段：默认开启基础风控；勾选「跳过安全审核」或进入越狱模式时不携带该字段，
- * 与传 low 等价，不再额外审核模型输入与输出。
+ * 安全审核字段：默认按「遥测 → 风控等级」下发（high 开基础风控，low 等同不传）。
+ * 勾选「跳过安全审核」或进入越狱模式时不携带该字段——两者永远比风控等级优先，不会打架。
  */
 const safetyCheck = (
   unrestricted: boolean,
-  skipSafetyCheck: boolean
-): CreateMessageRequest['safety_check'] =>
-  unrestricted || skipSafetyCheck ? undefined : { level: 'high' }
+  skipSafetyCheck: boolean,
+  level: SafetyCheckLevel
+): CreateMessageRequest['safety_check'] => (unrestricted || skipSafetyCheck ? undefined : { level })
 /**
  * 服务端在请求带 tools / safety_check / title 这些 DeepSeek 扩展字段时，
  * 会把「用户输入」（文字 + 附件解析结果）限制在 32768 token 以内，超了直接回
@@ -1080,6 +1081,50 @@ export const removeSessions = async (ids: readonly string[]): Promise<number> =>
   return removed
 }
 
+/** 收集「仅被本会话引用」的云端附件 file_id；必须在 db.deleteSession 之前调用（此时摘要仍在，可判断独占） */
+const collectExclusiveCloudFileIds = async (id: string): Promise<string[]> => {
+  try {
+    const session = getSession(id) ?? (await db.loadSession(id))
+    if (!session) {
+      return []
+    }
+    const serverIds = new Map<string, string>()
+    for (const message of session.messages) {
+      if (message.role !== 'user') {
+        continue
+      }
+      for (const file of message.files) {
+        if (file.serverId) {
+          serverIds.set(file.id, file.serverId)
+        }
+      }
+    }
+    if (serverIds.size === 0) {
+      return []
+    }
+    const exclusive = await db.listExclusiveFileIds(id)
+    const result = new Set<string>()
+    for (const fileId of exclusive) {
+      const serverId = serverIds.get(fileId)
+      if (serverId) {
+        result.add(serverId)
+      }
+    }
+    return [...result]
+  } catch {
+    return []
+  }
+}
+
+/** 尽力删除云端附件副本；失败静默忽略（Key 失效、已被删除或断网都属正常） */
+const purgeCloudFiles = async (serverIds: string[]): Promise<void> => {
+  const apiKey = useSettings.getState().apiKey ?? ''
+  if (!apiKey) {
+    return
+  }
+  await Promise.allSettled(serverIds.map((fileId) => deleteFile(apiKey, fileId)))
+}
+
 const removeSessionData = async (id: string): Promise<boolean> => {
   if (get().importingHistory || deletingSessions.has(id)) {
     return false
@@ -1095,7 +1140,14 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     if (epoch !== historyEpoch) {
       return false
     }
+    // 遥测开关：删除前收集仅被本会话引用的云端附件 file_id（其它会话不再引用的才删）
+    const cloudFileIds = useSettings.getState().deleteCloudAttachments
+      ? await collectExclusiveCloudFileIds(id)
+      : []
     await db.deleteSession(id)
+    if (cloudFileIds.length) {
+      void purgeCloudFiles(cloudFileIds)
+    }
     if (epoch !== historyEpoch) {
       return true
     }
@@ -2042,11 +2094,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           : await prepareFiles(sessionId, request, controller.signal)
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
+        // 搜索投毒开启时以其自定义日期为准，不叠加标题伪造，避免两者互相影响。
         const latestReminder = prepared.prefix
           ? prepared.prefix.latestReminder
           : createLatestReminder(
               useSettings.getState(),
-              poisonConfig.enabled ? (parsePoisonNow(poisonConfig.now) ?? new Date()) : new Date()
+              poisonConfig.enabled ? (parsePoisonNow(poisonConfig.now) ?? new Date()) : new Date(),
+              poisonConfig.enabled ? null : reminderForgery(useSettings.getState())
             )
         reply = { ...reply, latestReminder }
         updateReply(sessionId, reply)
@@ -2055,6 +2109,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           apiKey,
           maxTokens,
           skipSafetyCheck,
+          safetyCheckLevel,
           systemPrompt,
           promptPreset,
           temperature,
@@ -2311,7 +2366,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                         : {
                             safety_check: safetyCheck(
                               unrestricted || autoJailbreak,
-                              skipSafetyCheck
+                              skipSafetyCheck,
+                              safetyCheckLevel
                             ),
                           }),
                       // 接管搜索时只保留阅读链接工具，模型只能看到本地注入的结果

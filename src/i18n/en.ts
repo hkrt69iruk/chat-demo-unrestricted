@@ -419,6 +419,39 @@ export const en = {
   creditDeepseekChatNote: 'Upstream chat front end; this repository is an unofficial fork.',
   settingDialogAsideDataOptionLabel: 'Data',
   settingDialogAsideStatsOptionLabel: 'Statistics',
+  settingDialogAsideTelemetryOptionLabel: 'Telemetry',
+  telemetryIntro:
+    'Every request tells DeepSeek a set of user metadata: the five-part latest_reminder (date, weekday, location, platform, language), cloud copies of attachments when you upload them, and — when enabled — a server-generated session title. These switches decide how that data is sent. API key, exit IP, browser Origin and User-Agent live in the transport layer and cannot be forged from a web page.',
+  telemetryReminderLabel: 'Forge latest_reminder',
+  telemetryReminderDesc:
+    'Replace the reminder\u2019s date, location, language and platform with the fake values below; the weekday is derived from the forged date, and commas / newlines are folded to keep the format valid. When search poisoning is on, its custom date and location win and this switch does not apply.',
+  telemetryDateLabel: 'Date',
+  telemetryLocationLabel: 'Location',
+  telemetryLocationPlaceholder: 'Leave empty to follow General settings',
+  telemetryLanguageLabel: 'Language',
+  telemetryFollow: 'Follow UI',
+  telemetryPlatformLabel: 'Platform',
+  telemetryReset: 'Restore defaults',
+  telemetryPreviewHint: 'Preview of what is sent: ',
+  telemetryPoisonWins:
+    'Search poisoning is on: the reminder follows the poisoned date and location, this preview is not what is sent',
+  telemetrySafetyLabel: 'Safety check level',
+  telemetrySafetyDesc:
+    'high turns on basic risk control (moderating both input and output); low is identical to omitting the field, i.e. the API\u2019s default checks. Billing (per the official safety guide): moderation tokens are charged as output, already counted inside output_tokens and shown separately as \u201cSafety review\u201d in the ledger \u2014 choosing low avoids that extra cost; a 400 on rejected input still bills the input at cache-hit prices, and tokens consumed before a refusal stay billed. In unrestricted or skip-safety mode the field is omitted entirely (equivalent to low), so this picker is inert.',
+  telemetrySafetyHigh: 'High (basic risk control)',
+  telemetrySafetyLow: 'Low (default checks)',
+  telemetrySafetySkipped:
+    'Controlled by unrestricted / skip-safety: field omitted (equivalent to low)',
+  telemetryRefererLabel: 'Send no Referer to the API',
+  telemetryRefererDesc:
+    'When on, requests to the configured API origin (chat, files, speech, model list, balance) use no-referrer, hiding the current deployment domain. Origin and User-Agent are added by the browser and cannot be removed by scripts.',
+  telemetryCloudLabel: 'Delete cloud attachments with the session',
+  telemetryCloudDesc:
+    'Deleting a session also deletes its cloud copies via the Files API for attachments no other session references (best effort, silent on failure; local originals are unaffected). Keep it off to leave cloud copies intact for future re-imports.',
+  apiKeyGuideTitle: 'No API key yet?',
+  apiKeyGuideDesc:
+    'This tool never hosts accounts: sign in to the DeepSeek open platform, create a key under \u201cAPI Keys\u201d, then paste the sk- string above. The key stays on this device.',
+  apiKeyGuideLinkLabel: 'Open the DeepSeek platform',
   settingDialogAsideWorkspaceOptionLabel: 'Workspace',
   workspaceSectionTitle: 'Virtual file workspace',
   workspaceStorageMode: 'Storage',
@@ -843,6 +876,9 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2736Title: 'v2.7.36 · 2026-12',
+  changelogV2736Features:
+    'Added Settings → Telemetry (its own group): forge the per-turn latest_reminder date / location / language / platform (the weekday is derived from the forged date and commas are folded; search poisoning still wins when enabled), with a one-click restore-defaults. Added a safety-check level picker (high enables basic risk control, low equals omitting the field; in unrestricted or skip-safety mode the field is dropped entirely and the picker is inert). Optional “send no Referer to the API” hides the deployment domain (Origin and UA are added by the browser and cannot be stripped by scripts), and optional “delete cloud attachments with the session” removes only copies no other session still references, on a best-effort basis. Data management gained a guide pointing to the DeepSeek platform for obtaining an API key, and Stats / Account now list “Safety review” tokens separately (the official guide bills them as output — they were already inside output_tokens; choosing low avoids that source). Pricing math is unchanged. All switches default to the previous behavior.',
   changelogV2735Title: 'v2.7.35 · 2026-12',
   changelogV2735Features:
     'Ported Conversation-following titles from DeepSeek Harness to Settings → General (off by default): each new prompt evaluates all visible user messages alongside the current auto-generated title anchor, keeping adequate titles verbatim and updating only on material topic shifts, never overwriting user-renamed titles, and keeping the previous title on failure or inputs over 4096 bytes. Also aligned the Location selectors and custom location input bar in General settings.',
@@ -1466,6 +1502,7 @@ export const en = {
   statsCacheRead: 'Cache read',
   statsCacheWrite: 'Cache write',
   statsOutput: 'Output',
+  statsSafetyTokens: 'Safety review',
   statsEmpty: 'No replies with usage in this session yet',
   statsUnitTokens: 'tokens',
   statsUnitSpeed: 'tok/s',
@@ -2380,6 +2417,7 @@ export const en = {
   accountTodayCostHint: 'Estimated with current model and peak pricing',
   accountMonthTokens: 'Tokens, last 30 days',
   accountMonthRequests: '{count} requests',
+  accountMonthSafety: '{count} requests · {tokens} reviewed',
   accountMonthCost: 'Cost, last 30 days',
   accountMonthCostHint: 'Model token cost only, excluding speech and extras',
   accountSearchesHint: 'Web search calls',

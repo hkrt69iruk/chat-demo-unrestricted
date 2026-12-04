@@ -211,6 +211,20 @@ export const setSessionArchived = async (
   ])
 }
 
+/** 只被本会话引用的附件本地 id：删除会话后本地原件与云端副本可据此一并清理 */
+export const listExclusiveFileIds = async (sessionId: string): Promise<string[]> => {
+  const db = await getDB()
+  const summaries = await db.getAll('sessionSummaries')
+  const target = summaries.find((summary) => summary.id === sessionId)
+  const fileIds: string[] = target?.fileIds ?? []
+  if (!fileIds.length) {
+    return []
+  }
+  return fileIds.filter(
+    (fileId) => summaries.filter((summary) => (summary.fileIds ?? []).includes(fileId)).length <= 1
+  )
+}
+
 export const deleteSession = async (sessionId: string): Promise<void> => {
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
   await Promise.all([

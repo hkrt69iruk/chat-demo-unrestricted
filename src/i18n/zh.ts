@@ -361,6 +361,37 @@ export const zh = {
   creditDeepseekChatNote: '上游聊天前端基础，本仓库在其上做了非官方修改。',
   settingDialogAsideDataOptionLabel: '数据管理',
   settingDialogAsideStatsOptionLabel: '统计',
+  settingDialogAsideTelemetryOptionLabel: '遥测',
+  telemetryIntro:
+    'DeepSeek 每一轮请求都会收到一组「用户元信息」：latest_reminder 五段（日期、星期、位置、平台、语言）、手动开启时的附件云端副本，以及（开启时）服务端生成的会话标题。本组开关决定这些内容怎么发。API Key、出口 IP、浏览器 Origin 与 User-Agent 属于传输层，前端无法伪造。',
+  telemetryReminderLabel: '伪造 latest_reminder',
+  telemetryReminderDesc:
+    '用下面的假信息替换每轮提醒的日期、位置、语言与平台；星期按伪造日期自动推导，逗号与换行会被折叠，保证格式合法。搜索投毒开启时以投毒的日期与位置为准，本开关不参与。',
+  telemetryDateLabel: '日期',
+  telemetryLocationLabel: '位置',
+  telemetryLocationPlaceholder: '留空跟随通用设置',
+  telemetryLanguageLabel: '语言',
+  telemetryFollow: '跟随界面',
+  telemetryPlatformLabel: '平台',
+  telemetryReset: '恢复默认值',
+  telemetryPreviewHint: '发送内容预览：',
+  telemetryPoisonWins: '搜索投毒已开启：提醒的日期与位置以投毒为准，本预览不代表实际发送',
+  telemetrySafetyLabel: '风控等级',
+  telemetrySafetyDesc:
+    'high 开启基础风控（审核输入与输出）；low 与不携带该字段相同，走 API 默认的内容检查。计费影响（官方安全指南）：审核产生的 Token 按输出计费，已包含在输出的 output_tokens 内、账本单列为「风控审核」，选 low 不产生这部分费用；输入未过审核被 400 拒绝时输入仍按缓存命中价计费；拒答前已消耗的 Token 照常计费。破甲或「跳过安全审核」开启时字段整体不下发（等同 low），本项暂不生效。',
+  telemetrySafetyHigh: '高（基础风控）',
+  telemetrySafetyLow: '低（默认检查）',
+  telemetrySafetySkipped: '已由破甲 / 跳过安全审核接管：字段不发送（等同 low）',
+  telemetryRefererLabel: 'API 请求不携带 Referer',
+  telemetryRefererDesc:
+    '开启后对配置的 API 地址（对话、附件、语音、模型列表、余额）设置 no-referrer，不再暴露当前部署域名。Origin 与 User-Agent 由浏览器添加，脚本无法去除。',
+  telemetryCloudLabel: '删除会话时清理云端附件',
+  telemetryCloudDesc:
+    '删除会话时，对仅被它引用的附件调用 Files API 删除云端副本（尽力而为，失败静默，本地原件不受影响）。保持关闭则云端副本保留，日后重新导入同一历史仍可引用。',
+  apiKeyGuideTitle: '还没有 API Key？',
+  apiKeyGuideDesc:
+    '本工具不代管账号：登录 DeepSeek 开放平台，进入「API Keys」新建密钥，复制 sk- 开头的字符串粘贴到上方。Key 仅保存在本机。',
+  apiKeyGuideLinkLabel: '前往 DeepSeek 开放平台',
   settingDialogAsideWorkspaceOptionLabel: '工作区',
   workspaceSectionTitle: '虚拟文件工作区',
   workspaceStorageMode: '存储方式',
@@ -765,6 +796,9 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2736Title: 'v2.7.36 · 2026-12',
+  changelogV2736Features:
+    '新增设置 → 遥测（独立分组）：可伪造每轮 latest_reminder 的日期 / 位置 / 语言 / 平台（星期按伪造日期自动推导、逗号折叠，搜索投毒开启时以投毒为准不参与），并提供一键恢复默认值；新增风控等级选择（high 开基础风控、low 等同不传，破甲或「跳过安全审核」开启时该字段整体不下发、选择暂不生效）；可选「API 请求不携带 Referer」隐藏部署域名（Origin 与 UA 由浏览器添加、脚本无法去除）；可选「删除会话时清理云端附件」，仅删除其它会话不再引用的副本，尽力而为；数据管理新增引导，提示前往 DeepSeek 开放平台获取 API Key；统计与账户页单列「风控审核」Token（官方按输出计费、本已含在 output_tokens，选 low 可省去该来源），计费口径不变。以上开关默认维持既有行为。',
   changelogV2735Title: 'v2.7.35 · 2026-12',
   changelogV2735Features:
     '从 DeepSeek Harness 移植「随对话更新的标题」（设置 → 通用设置，默认关闭）：每轮新提问结合全部可见用户消息与当前自动标题锚点评估是否更新标题，主题未变时尽量逐字保留，手动重命名过的标题永不覆盖，超 4096 字节输入预算或失败时保留旧标题；同时对齐了通用设置「位置信息」的省市下拉与自定义位置输入栏的左右边界。',
@@ -1364,6 +1398,7 @@ export const zh = {
   statsCacheRead: '缓存读取',
   statsCacheWrite: '缓存写入',
   statsOutput: '输出',
+  statsSafetyTokens: '风控审核',
   statsEmpty: '本次会话还没有可统计的回复',
   statsUnitTokens: 'tokens',
   statsUnitSpeed: 'tok/s',
@@ -2218,6 +2253,7 @@ export const zh = {
   accountTodayCostHint: '按当前模型与峰谷价估算',
   accountMonthTokens: '近 30 天 token',
   accountMonthRequests: '{count} 次请求',
+  accountMonthSafety: '{count} 次请求 · 含审核 {tokens}',
   accountMonthCost: '近 30 天费用',
   accountMonthCostHint: '模型 token 费用，不含语音等附加项',
   accountSearchesHint: '联网搜索调用次数',

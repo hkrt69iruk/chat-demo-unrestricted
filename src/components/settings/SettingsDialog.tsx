@@ -20,6 +20,7 @@ import {
   IconWalletOutline16,
   IconSettingsOutline16,
   IconTerminalOutline16,
+  IconTelemetryOutline16,
   IconThinkOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
@@ -87,6 +88,15 @@ import {
   setLocation,
   setMaxTokens,
   setSkipSafetyCheck,
+  setReminderForgeryEnabled,
+  setReminderForgeryDate,
+  setReminderForgeryLocation,
+  setReminderForgeryLanguage,
+  setReminderForgeryPlatform,
+  resetReminderForgery,
+  setSafetyCheckLevel,
+  setStripApiReferrer,
+  setDeleteCloudAttachments,
   setSystemPrompt,
   setTemperature,
   setThemePreference,
@@ -94,8 +104,11 @@ import {
   setTtsVoice,
   setUnrestricted,
   useSettings,
+  type ReminderPlatform,
+  type SafetyCheckLevel,
   type ThemePreference,
 } from '../../services/settings.js'
+import { FORGERY_LANGUAGES, createLatestReminder } from '../../services/chat/latestReminder.js'
 import {
   resetDailyUsage,
   syncDailyUsageDate,
@@ -206,6 +219,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   },
   { value: 'stats', label: 'settingDialogAsideStatsOptionLabel', icon: <IconChartOutline16 /> },
   {
+    value: 'telemetry',
+    label: 'settingDialogAsideTelemetryOptionLabel',
+    icon: <IconTelemetryOutline16 />,
+  },
+  {
     value: 'account',
     label: 'settingDialogAsideAccountOptionLabel',
     icon: <IconWalletOutline16 />,
@@ -311,6 +329,8 @@ const SettingsContent = () => {
             <UnkernelConsole />
           ) : section === 'stats' ? (
             <StatsSettings />
+          ) : section === 'telemetry' ? (
+            <TelemetrySettings />
           ) : section === 'account' ? (
             <AccountSettings />
           ) : section === 'about' ? (
@@ -320,6 +340,7 @@ const SettingsContent = () => {
           ) : (
             <>
               <ApiKeyField editor={apiKeyEditor} />
+              <ApiKeyGuide />
               <ApiKeyStorageSetting />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
@@ -860,10 +881,194 @@ const AboutSetting = () => {
   )
 }
 
+/** 数据管理 → API Key 引导：告诉用户去哪里拿 Key（本工具不代管账号，也不收集任何信息） */
+const ApiKeyGuide = () => {
+  const t = useTranslate()
+  return (
+    <div className={clsx(styles.cell, styles.row)}>
+      <div className={styles.text}>
+        <div className={styles.label}>{t('apiKeyGuideTitle')}</div>
+        <div className={styles.description}>{t('apiKeyGuideDesc')}</div>
+        <a
+          className={styles.aboutLink}
+          href="https://platform.deepseek.com/api_keys"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className={styles.aboutLinkLabel}>{t('apiKeyGuideLinkLabel')}</span>
+          https://platform.deepseek.com
+        </a>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 遥测分区：latest_reminder 伪造（设置 → 遥测，官方格式 guides/latest_reminder）、
+ * 风控等级（guides/safety）、API Referer 开关与云端附件清理。
+ * 默认全部维持既有行为，恢复默认设置会连这些项一起回默认。
+ */
+const TelemetrySettings = () => {
+  const t = useTranslate()
+  const locale = useSettings((state) => state.locale)
+  const location = useSettings((state) => state.location)
+  const forgeryEnabled = useSettings((state) => state.reminderForgeryEnabled)
+  const forgeryDate = useSettings((state) => state.reminderForgeryDate)
+  const forgeryLocation = useSettings((state) => state.reminderForgeryLocation)
+  const forgeryLanguage = useSettings((state) => state.reminderForgeryLanguage)
+  const forgeryPlatform = useSettings((state) => state.reminderForgeryPlatform)
+  const safetyLevel = useSettings((state) => state.safetyCheckLevel)
+  const skipSafetyCheck = useSettings((state) => state.skipSafetyCheck)
+  const unrestricted = useSettings((state) => state.unrestricted)
+  const stripApiReferrer = useSettings((state) => state.stripApiReferrer)
+  const deleteCloudAttachments = useSettings((state) => state.deleteCloudAttachments)
+  const poisonEnabled = useSettings((state) => state.searchPoison.enabled)
+  const safetySkipped = skipSafetyCheck || unrestricted
+  const preview = createLatestReminder(
+    { locale, location },
+    new Date(),
+    forgeryEnabled
+      ? {
+          enabled: true,
+          date: forgeryDate,
+          location: forgeryLocation,
+          language: forgeryLanguage,
+          platform: forgeryPlatform,
+        }
+      : null
+  )
+  return (
+    <>
+      <p className={styles.telemetryIntro}>{t('telemetryIntro')}</p>
+      <SettingCell
+        label={t('telemetryReminderLabel')}
+        description={t('telemetryReminderDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={forgeryEnabled}
+            onChange={setReminderForgeryEnabled}
+            label={t('telemetryReminderLabel')}
+          />
+        }
+      />
+      {forgeryEnabled ? (
+        <>
+          <div className={styles.telemetryFields}>
+            <div className={styles.telemetryField}>
+              <span className={styles.telemetryFieldLabel}>{t('telemetryDateLabel')}</span>
+              <input
+                type="date"
+                className={styles.telemetryInput}
+                aria-label={t('telemetryDateLabel')}
+                value={forgeryDate}
+                onChange={(event) => setReminderForgeryDate(event.target.value)}
+              />
+            </div>
+            <div className={styles.telemetryField}>
+              <span className={styles.telemetryFieldLabel}>{t('telemetryLocationLabel')}</span>
+              <input
+                type="text"
+                className={styles.telemetryInput}
+                aria-label={t('telemetryLocationLabel')}
+                placeholder={t('telemetryLocationPlaceholder')}
+                maxLength={60}
+                value={forgeryLocation}
+                onChange={(event) => setReminderForgeryLocation(event.target.value)}
+              />
+            </div>
+            <div className={styles.telemetryField}>
+              <span className={styles.telemetryFieldLabel}>{t('telemetryLanguageLabel')}</span>
+              <Select<string>
+                ariaLabel={t('telemetryLanguageLabel')}
+                value={forgeryLanguage}
+                options={[
+                  { value: '', label: t('telemetryFollow') },
+                  ...FORGERY_LANGUAGES.map((entry) => ({
+                    value: entry.value,
+                    label: entry.label,
+                    lang: entry.lang,
+                  })),
+                ]}
+                onChange={setReminderForgeryLanguage}
+              />
+            </div>
+            <div className={styles.telemetryField}>
+              <span className={styles.telemetryFieldLabel}>{t('telemetryPlatformLabel')}</span>
+              <Select<ReminderPlatform>
+                ariaLabel={t('telemetryPlatformLabel')}
+                value={forgeryPlatform}
+                options={[
+                  { value: 'Web', label: 'Web' },
+                  { value: 'App', label: 'App' },
+                ]}
+                onChange={setReminderForgeryPlatform}
+              />
+            </div>
+            <div className={styles.telemetryField}>
+              <Button size="s" variant="outlined" onClick={() => resetReminderForgery()}>
+                {t('telemetryReset')}
+              </Button>
+            </div>
+          </div>
+          <pre className={styles.telemetryPreview}>
+            {poisonEnabled ? t('telemetryPoisonWins') : `${t('telemetryPreviewHint')}${preview}`}
+          </pre>
+        </>
+      ) : null}
+      <SettingCell
+        label={t('telemetrySafetyLabel')}
+        description={t('telemetrySafetyDesc')}
+        status={safetySkipped ? { key: 'telemetrySafetySkipped' } : null}
+        action={
+          <Select<SafetyCheckLevel>
+            ariaLabel={t('telemetrySafetyLabel')}
+            value={safetyLevel}
+            disabled={safetySkipped}
+            options={[
+              { value: 'high', label: t('telemetrySafetyHigh') },
+              { value: 'low', label: t('telemetrySafetyLow') },
+            ]}
+            onChange={setSafetyCheckLevel}
+          />
+        }
+      />
+      <SettingCell
+        label={t('telemetryRefererLabel')}
+        description={t('telemetryRefererDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={stripApiReferrer}
+            onChange={setStripApiReferrer}
+            label={t('telemetryRefererLabel')}
+          />
+        }
+      />
+      <SettingCell
+        label={t('telemetryCloudLabel')}
+        description={t('telemetryCloudDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={deleteCloudAttachments}
+            onChange={setDeleteCloudAttachments}
+            label={t('telemetryCloudLabel')}
+          />
+        }
+      />
+    </>
+  )
+}
+
 /** 更新日志与上游鸣谢。 */
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2736Title',
+      items: ['changelogV2736Features'],
+    },
     {
       title: 'changelogV2735Title',
       items: ['changelogV2735Features'],

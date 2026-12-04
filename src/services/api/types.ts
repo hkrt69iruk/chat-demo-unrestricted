@@ -260,6 +260,12 @@ export type MessageUsage = {
   output_tokens: number
   /** 仅当 message_delta 中有对外输出的搜索结果块时出现 */
   server_tool_use?: { web_search_requests: number; tool_search: number }
+  /**
+   * 输出 Token 明细。safety_tokens 是开启基础风控（safety_check: high）后
+   * 审核产生的 Token，官方明确按输出计费且已包含在 output_tokens 里，
+   * 这里单独列出仅用于统计展示，计费口径不变。
+   */
+  output_tokens_details?: { safety_tokens?: number }
 }
 
 /** content_block_start 携带的初始内容块；工具块已是完整内容 */

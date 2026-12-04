@@ -6,6 +6,9 @@
 - 会话搜索只读本机 IndexedDB 的会话内容，不经过任何在线服务；
 - 会话与附件原件：IndexedDB，按浏览器用户配置与站点源隔离；长对话的压缩摘要同样只存在这里，并作为上下文随请求发给你配置的 API 地址；
 - 对话、附件与语音发往你配置的 API 地址（默认 `https://api.deepseek.com`）：`/models` 校验 Key、`/anthropic/v1/messages` 对话、`/anthropic/v1/files` 附件、ASR / TTS 语音接口；
+- 每轮请求随消息携带一条 `latest_reminder`（`日期,星期,位置,平台,语言` 五段，官方文档 guides/latest_reminder）：位置仅在通用设置里设过才有值，语言段跟界面语言。设置 → 遥测可整体伪造这四段（星期按伪造日期自动推导，搜索投毒开启时以投毒为准），并有一键恢复默认；
+- `safety_check.level` 默认 `high`（开启基础风控），可在 设置 → 遥测 改为 `low`；官方规则：审核 Token 按输出计费（本已含在 output_tokens、账本单列「风控审核」便于核对），输入被 400 拒绝仍按缓存命中价计费，拒答前消耗照计；破甲或「跳过安全审核」时字段整体不下发（等同 low）；
+- 遥测还提供：API 请求 `no-referrer`（隐藏部署域名；`Origin` / `User-Agent` 由浏览器添加无法由脚本去除）、删除会话时清理仅被它引用的云端附件副本（`DELETE /anthropic/v1/files/{id}`，尽力而为）；
 - 浏览器工具 / 工作区：开关在 localStorage；工作区文件默认在 `chat-demo:workspace`，切到 OPFS 后改存到站点私有的 `chat-demo-workspace/` 目录（浏览器分配、其它站点无法访问）；工具结果与产物随回复写入 IndexedDB；
 - 统计：`chat-demo:usage-ledger`、`chat-demo:context-usage`、`chat-demo:context-breakdown` 只存聚合数字，不含对话正文；
 - 工具会向第三方服务发起请求：Open-Meteo（天气）、BigDataCloud（逆地理）、你让 Agent 抓取的网页；其余工具都在本地完成；

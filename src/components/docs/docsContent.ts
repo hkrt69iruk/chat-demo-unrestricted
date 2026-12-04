@@ -57,7 +57,7 @@ const zh: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: '设置弹窗共 18 组。第一次用可以只关心「数据管理」（填 API Key）与「模型」；其余按需打开。',
+          text: '设置弹窗共 19 组。第一次用可以只关心「数据管理」（填 API Key）与「模型」；其余按需打开。',
         },
         {
           type: 'table',
@@ -89,6 +89,10 @@ const zh: DocsDoc = {
               '发行版、数据盘、CPU、联网、声音、显示、Worker、Wisp、超时；内存交给虚拟机自己的设置',
             ],
             ['统计', '用量概览、趋势、热力图、输入构成、按模型拆分、上下文管理'],
+            [
+              '遥测',
+              '伪造 latest_reminder（日期 / 位置 / 语言 / 平台，一键恢复默认）、风控等级 high/low、API 请求不带 Referer、删除会话时清理云端附件',
+            ],
             ['账户与用量', '账户余额、今日 / 近 30 天 token 与费用、语音与搜索附加用量'],
             [
               '数据管理',
@@ -739,6 +743,7 @@ const zh: DocsDoc = {
           items: [
             '会话统计：回合、步骤、首 token、输出速度、缓存命中。',
             '用量台账：按天、按模型汇总，统计页的趋势图与热力图都读它。',
+            '风控审核：`safety_check: high` 的审核 Token 按输出计费（本已含在输出 token 内），会话统计与账户页在非零时单列「风控审核」便于核对；等级可在 设置 → 遥测 调整，low / 跳过安全审核 / 破甲下没有这项。',
             '每日提醒：token 或费用超过阈值时提示；本地模型不计入。',
             '上下文管理：自动压缩在窗口 80% 或自选阈值时触发，摘要替换被压缩的历史，可在提示条里展开与编辑。',
           ],
@@ -792,9 +797,10 @@ const zh: DocsDoc = {
           items: [
             '对话、附件、记忆都存在浏览器本地数据库（IndexedDB）与 localStorage，没有自建后端。',
             'API Key 只存在本机；导出文件不包含 Key。',
-            '只有模型请求、文件上传与（开启时）联网搜索会经过网络发送到 DeepSeek。',
+            '出站请求只有你触发的功能：对话 / 语音 / 附件发到配置的 API 地址（默认 DeepSeek），联网搜索、检查更新、虚拟机工具链与 Agent 网页抓取按需访问对应第三方；项目没有接入任何统计 / 遥测服务。',
+            '每轮请求会随消息带一条 latest_reminder（日期、星期、位置、平台、语言五个字段）与声明的服务端工具；可在 设置 → 遥测 伪造前四类字段、选择风控等级、隐藏 Referer，或删除会话时顺带清理云端附件副本。',
+            'API Key、出口 IP、浏览器 Origin 与 User-Agent 属传输层，前端无法伪造；要按会话隔离身份只能使用不同的 Key 与网络出口。',
             '虚拟机联网走 Wisp 代理；guest 里的文件除非你主动导出，否则不会离开浏览器。',
-            '项目没有接入任何统计 / 遥测服务。',
           ],
         },
       ],
@@ -1001,7 +1007,7 @@ const en: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Settings has 18 groups. On a first run only Data management (API key) and Model matter; everything else can stay closed.',
+          text: 'Settings has 19 groups. On a first run only Data management (API key) and Model matter; everything else can stay closed.',
         },
         {
           type: 'table',
@@ -1053,6 +1059,10 @@ const en: DocsDoc = {
             [
               'Stats',
               'Usage overview, trends, heatmap, input breakdown, per-model split, context management',
+            ],
+            [
+              'Telemetry',
+              'Forge latest_reminder (date / location / language / platform, restore defaults in one click), safety-check level high/low, no-Referer API calls, delete cloud attachments with the session',
             ],
             ['Account', 'Balance, today / 30-day tokens and cost, voice and search add-on usage'],
             [
@@ -1769,6 +1779,7 @@ const en: DocsDoc = {
           items: [
             'Session stats: rounds, steps, first token, output speed, cache hits.',
             'Usage ledger: per day and per model; the charts and heatmap read from it.',
+            'Safety review: tokens produced by `safety_check: high` are billed as output (already inside output tokens); session stats and the account page list “Safety review” separately when non-zero. Set the level in Settings → Telemetry; low, skip-safety and unrestricted produce none.',
             'Daily limits: warn when tokens or cost exceed your threshold; local models are excluded.',
             'Context management: auto-compression triggers at 80% of the window (or your own threshold) and replaces compressed history with a summary you can expand, copy and edit from the banner above the messages.',
           ],
@@ -1822,9 +1833,10 @@ const en: DocsDoc = {
           items: [
             'Chats, attachments and memories live in IndexedDB and localStorage; there is no backend.',
             'The API key stays on this device and is not part of exports.',
-            'Only model requests, file uploads and (if enabled) web search leave the browser, all to DeepSeek.',
+            'Outbound requests only serve features you trigger: chat / speech / files go to the configured API origin (DeepSeek by default), while search, update checks, VM toolchains and agent fetches reach their own providers on demand. No analytics or telemetry is bundled.',
+            'Every turn ships a latest_reminder (date, weekday, location, platform, language) plus declared server tools; Settings → Telemetry lets you forge those fields, pick the safety-check level, hide the Referer, or delete cloud attachment copies when a session goes.',
+            'API key, exit IP, browser Origin and User-Agent are transport-layer and cannot be forged from the page; isolate identity per session only with different keys and network exits.',
             'VM networking goes through Wisp proxies; guest files stay in the browser unless you export them.',
-            'No analytics or telemetry is bundled.',
           ],
         },
       ],

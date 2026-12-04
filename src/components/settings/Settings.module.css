@@ -1088,3 +1088,73 @@
   background-color: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-interactive-bg-active));
   color: var(--dsw-alias-label-tertiary);
 }
+
+/* ===== 设置 → 遥测 ===== */
+
+/* 分区导语：说明每一轮请求里固定携带的元信息与能力边界 */
+.telemetryIntro {
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-interactive-bg-active));
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 伪造字段组：标签 + 控件的行列表，仅在开关打开后展示 */
+.telemetryFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 12px;
+}
+
+.telemetryField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.telemetryFieldLabel {
+  flex: 0 0 92px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 日期 / 位置输入：与位置信息自定义输入同款胶囊 */
+.telemetryInput {
+  box-sizing: border-box;
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 17px;
+  background-color: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+/* 生成的提醒字符串预览，等宽便于核对五段结构 */
+.telemetryPreview {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  word-break: break-all;
+}
+
+@media not all and (min-width: 768px) {
+  .telemetryFieldLabel {
+    flex: 1 1 100%;
+  }
+}
