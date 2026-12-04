@@ -1658,3 +1658,14 @@ A full-project audit was run and the findings fixed, all without changing existi
 | Node: verified sources rank above reach-only | pass |
 | Browser: send / edit / regenerate all work, no pageerror | pass |
 | `pnpm type` / `pnpm lint` / `pnpm test` (87) / `pnpm build` | pass |
+
+### 3.73 Sidebar archive and developer diagnostics (2.7.34)
+
+- **Conversation archive in the sidebar**: archive/unarchive actions are available from each conversation’s menu. The sidebar switches between active conversations and an Archived list; archived content remains in IndexedDB, is not deleted, and the archived flag travels with session metadata through backups/imports. Pinning, timestamps, messages, and attachments are unchanged.
+- **Developer tools → Session data diagnostics**: displays the active conversation’s locally stored session object as formatted JSON, with ID, update time, and message count. This makes the exact content retained by the app inspectable without altering it.
+- **Developer tools → Statistics**: lists each assistant step with its turn/step index, model, reported context/input tokens, output tokens, cache-read usage, locally recorded model time, client/server tool-call count, and estimated model/tool cost. Server tool-call cost follows the existing search-free setting; model cost uses the app’s pricing and request timestamp. Missing usage and timing are shown as unavailable rather than inferred.
+
+| Check | Result |
+| --- | --- |
+| Node: archived flag normalizes and appears in session summaries; legacy sessions remain unarchived | pass |
+| `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` | pass |

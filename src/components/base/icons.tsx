@@ -868,6 +868,18 @@ export const IconPinOutline16 = () => (
 )
 
 /** 多选：列表前带勾选框 */
+export const IconArchiveOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M2 4h12v10H2V4Zm-1-2h14v2H1V2Zm4 5h6M6 9h4"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 export const IconSelectOutline16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

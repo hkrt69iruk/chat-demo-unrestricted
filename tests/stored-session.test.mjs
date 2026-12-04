@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { normalizeStoredSession } from '../src/services/chat/normalizeStoredSession.ts'
+import { toSessionSummary } from '../src/services/chat/types.ts'
 
 const session = (messages) => ({ id: 's', title: 'History', createdAt: 1, updatedAt: 2, messages })
 
@@ -15,6 +16,14 @@ test('stored sessions tolerate missing arrays and malformed entries', () => {
   assert.equal(restored.messages[1].parentId, 'q')
   assert.equal(restored.messages[1].status, 'done')
   assert.equal(original.messages[0].files, null)
+})
+
+test('archived session state survives normalization and is exposed in list summaries', () => {
+  const archived = normalizeStoredSession({ ...session([]), archived: true })
+  assert.equal(archived.archived, true)
+  assert.equal(toSessionSummary(archived).archived, true)
+  const legacy = normalizeStoredSession(session([]))
+  assert.equal(toSessionSummary(legacy).archived, undefined)
 })
 
 test('stored sessions retain attachment and tool result metadata', () => {

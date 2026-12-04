@@ -38,6 +38,12 @@ export const en = {
   sessionItemMenuRenameOption: 'Rename',
   sessionItemMenuPinOption: 'Pin',
   sessionItemMenuUnpinOption: 'Unpin',
+  sessionArchive: 'Archive conversation',
+  sessionUnarchive: 'Unarchive conversation',
+  sessionShowArchived: 'View archive',
+  sessionShowActive: 'Back to all conversations',
+  sessionArchivedGroup: 'Archived',
+  sessionArchiveEmpty: 'No archived conversations. Archive a conversation from its menu.',
   sessionItemMenuSelectOption: 'Select',
   sessionPinnedGroupLabel: 'Pinned',
   sessionPinnedLabel: 'Pinned',
@@ -834,6 +840,9 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  changelogV2734Title: 'v2.7.34 · 2026-12',
+  changelogV2734Features:
+    'Added sidebar conversation archiving and restore. Developer tools now inspect the locally stored session record and show per-turn / per-step context tokens, cache usage, model time, tool-call counts, and estimated costs.',
   changelogV2733Title: 'v2.7.33 · 2026-12',
   changelogV2733Security:
     'Security maintenance: the Unkernel reset page no longer wipes all chats / settings / service workers on the origin, only its own stores; user regexes in search poisoning get a ReDoS probe (catastrophic patterns disabled and flagged red in settings); the NanoVM proxy and fetch tool close SSRF gaps (empty custom proxy, per-hop redirects, nip.io / hex IPv6); workspace ZIP import pre-checks declared sizes against bombs; APK large exports (>128 MB) and proxy truncation (>4 MB body / >8 MB response) now fail loudly instead of crashing or writing corrupt files.',
@@ -1418,6 +1427,25 @@ export const en = {
   sessionPromptNotice: 'This chat uses a lab combo system prompt',
   sessionPromptClear: 'Use default',
 
+  developerToolsTitle: 'Developer tools',
+  developerToolsDiagnostics: 'Session data diagnostics',
+  developerToolsStats: 'Statistics',
+  developerToolsNoSession: 'Open a conversation first.',
+  developerToolsDiagnosticsHint:
+    'Raw record saved locally for the current conversation. It may contain private messages and attachment metadata.',
+  developerToolsSessionId: 'Session ID',
+  developerToolsMessageCount: 'Messages',
+  developerToolsUpdated: 'Updated',
+  developerToolsStatsHint:
+    'Breaks down each round and step using the saved session messages. Server token usage is reported usage; imported or missing data appears as —.',
+  developerToolsTurnStep: 'Turn/step',
+  developerToolsModel: 'Model',
+  developerToolsContext: 'Input context',
+  developerToolsToolCount: 'Tools',
+  developerToolsCost: 'Model cost',
+  developerToolsToolCost: 'Tool cost',
+  developerToolsDataNote:
+    'Context and cache use each step’s usage. Model time appears only when a local timing record exists. Tool calls are not priced separately; related API usage is included in the step estimate.',
   statsTitle: 'Session statistics',
   statsLive: 'Current run',
   statsSession: 'Whole session',

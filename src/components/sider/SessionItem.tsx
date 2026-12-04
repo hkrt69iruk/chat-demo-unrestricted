@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { memo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import {
+  IconArchiveOutline16,
   IconBranchOutline16,
   IconCheckOutline16,
   IconEditOutline16,
@@ -15,6 +16,7 @@ import {
   renameSession,
   selectSession,
   setSessionPinned,
+  setSessionArchived,
 } from '../../services/chat/store.js'
 import type { SessionSummary } from '../../services/chat/types.js'
 import { IconButton } from '../base/IconButton.js'
@@ -30,6 +32,7 @@ import styles from './SessionItem.module.css'
 export const SessionItem = memo(function SessionItem({
   session,
   active,
+  archived,
   selecting,
   selected,
   onDelete,
@@ -38,6 +41,7 @@ export const SessionItem = memo(function SessionItem({
 }: {
   session: SessionSummary
   active: boolean
+  archived: boolean
   selecting: boolean
   selected: boolean
   onDelete: () => void
@@ -138,6 +142,12 @@ export const SessionItem = memo(function SessionItem({
                   : t('sessionItemMenuPinOption'),
                 icon: <IconPinOutline16 />,
                 onSelect: togglePinned,
+              },
+              {
+                key: 'archive',
+                label: t(archived ? 'sessionUnarchive' : 'sessionArchive'),
+                icon: <IconArchiveOutline16 />,
+                onSelect: () => setSessionArchived(session.id, !archived),
               },
               {
                 key: 'select',

@@ -34,6 +34,12 @@ export const zh = {
   sessionItemMenuRenameOption: '重命名',
   sessionItemMenuPinOption: '置顶',
   sessionItemMenuUnpinOption: '取消置顶',
+  sessionArchive: '归档会话',
+  sessionUnarchive: '取消归档',
+  sessionShowArchived: '查看归档',
+  sessionShowActive: '返回全部对话',
+  sessionArchivedGroup: '已归档',
+  sessionArchiveEmpty: '暂无归档会话。可在对话菜单中归档会话。',
   sessionItemMenuSelectOption: '多选',
   sessionPinnedGroupLabel: '置顶',
   sessionPinnedLabel: '已置顶',
@@ -756,6 +762,9 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  changelogV2734Title: 'v2.7.34 · 2026-12',
+  changelogV2734Features:
+    '新增左侧边栏会话归档与恢复；新增开发者工具，可查看本机会话原始记录，并按轮 / 步检查上下文 token、缓存用量、模型耗时、工具调用数及费用估算。',
   changelogV2733Title: 'v2.7.33 · 2026-12',
   changelogV2733Security:
     '安全维护：Unkernel 的 reset 页不再清空本源的全部对话 / 设置 / service worker，只圈定它自己的库；搜索投毒的用户正则加了 ReDoS 探针（灾难性回溯自动停用并在设置页标红）；NanoVM 代理与抓取工具的 SSRF 防御补齐自定义空代理、逐跳重定向与 nip.io / 十六进制 IPv6 形式；工作区 ZIP 导入按声明大小预检拒绝炸弹；APK 大文件导出（>128MB）与代理截断（>4MB body / >8MB 响应）改为显式报错，不再静默崩溃或写出损坏文件。',
@@ -1316,6 +1325,25 @@ export const zh = {
   sessionPromptNotice: '本会话使用实验台组合的系统提示词',
   sessionPromptClear: '恢复默认',
 
+  developerToolsTitle: '开发者工具',
+  developerToolsDiagnostics: '会话数据诊断',
+  developerToolsStats: '统计',
+  developerToolsNoSession: '请先打开一个会话。',
+  developerToolsDiagnosticsHint:
+    '以下为当前会话在本机保存的原始记录。内容可能包含私密对话与附件元数据。',
+  developerToolsSessionId: '会话 ID',
+  developerToolsMessageCount: '消息数',
+  developerToolsUpdated: '最近更新',
+  developerToolsStatsHint:
+    '按会话消息记录拆分每轮和每步。服务端 token 用量为上报值；导入记录或缺失数据会显示为 —。',
+  developerToolsTurnStep: '轮/步',
+  developerToolsModel: '模型',
+  developerToolsContext: '上下文输入',
+  developerToolsToolCount: '工具数',
+  developerToolsCost: '模型费用',
+  developerToolsToolCost: '工具费用',
+  developerToolsDataNote:
+    '上下文与缓存按各步 usage 统计；模型耗时仅在本机保存的计时可用时显示；工具费用不单独计价，相关 API 用量包含在该步估算费用中。',
   statsTitle: '会话统计',
   statsLive: '本次生成',
   statsSession: '整个会话',

@@ -73,8 +73,7 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.33.apk` (113 MiB, versionCode 303,
-SHA-256 `01486d6667945dfe797eff4b1019bdbfc6c5e60993ed43660f9ed58f4b20cd61`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.34.apk` (113.4 MiB, versionCode 304, SHA-256 `3acf0c817666086d1dd71f88a56c54916bc362dbdfd7835ef5f0860975d5d979`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
@@ -116,6 +115,8 @@ Last regression run (2026-12, v2.7.33, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.34**: adds conversation archiving and restore to the sidebar, with archived state stored alongside the session and preserved by backup/import. The new Developer tools panel provides a local session-data diagnostic JSON view plus per-turn / per-step context, cache usage, model timing, tool-call count and estimated model/tool costs. Timing is shown only when locally recorded; missing historical usage remains marked unavailable. See [3.73 Sidebar archive and developer diagnostics](docs/en/03-changes.md#373-sidebar-archive-and-developer-diagnostics-2734).
 
 - **2.7.33**: a security and consistency maintenance round from a full-project audit, with no behaviour changes. Security: the Unkernel reset page no longer wipes the host app's chats/settings/service workers (scoped to its own stores); search-poisoning user regexes get a ReDoS probe (catastrophic patterns disabled and flagged in settings); SSRF gaps closed (empty custom proxy, per-hop redirects, nip.io / hex-mapped IPv6); workspace ZIP import pre-checks declared sizes against bombs; APK large exports and proxy truncation now fail loudly instead of crashing or writing corrupt files. Consistency: tool-approval Stop no longer deadlocks the session and "remember this session" works; the refusal gate covers regenerate/edit; first-turn title no longer drops a session from the ledger; auto-jailbreak retries keyed per session; WebLLM unload timeout; local-model memory extraction fixed; WebVM boot generation guard; download sources show verified vs reachable-only. See [3.72 A security and consistency maintenance round](docs/en/03-changes.md#372-a-security-and-consistency-maintenance-round-2733).
 

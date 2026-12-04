@@ -43,7 +43,11 @@ import { buildContextBreakdown, noteContextBreakdown } from './contextBreakdown.
 import { noteAutoTune, useFeedback } from './feedbackStore.js'
 import { beginLiveRun, finishLiveRun, noteDelta, noteUsage } from './liveStats.js'
 import { estimatePages, estimateTokens, noteRunTiming } from './sessionStats.js'
-import { enabledAgentTools, isAgentToolEnabled, modeAllowsTool } from '../agent/agentToolSettings.js'
+import {
+  enabledAgentTools,
+  isAgentToolEnabled,
+  modeAllowsTool,
+} from '../agent/agentToolSettings.js'
 import { CUSTOM_INJECTION_TOOL_ID } from '../agent/tools.js'
 import {
   customHistoryEnabled,
@@ -292,7 +296,9 @@ const { getState: get, setState: set } = useChatStore
 
 /** 置顶的排在前面，其余按最近更新倒序 */
 const sortSessions = (sessions: SessionSummary[]) =>
-  [...sessions].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+  [...sessions].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt
+  )
 
 const getSession = (id: string) => {
   const cache = get().sessionCache
@@ -925,8 +931,7 @@ export const selectSession = (id: string) => {
   }
 }
 
-/** 切换会话角色；角色提示词在下一轮请求时生效 */
-/** 内存里的标记先改：列表立刻重排，落库失败时由 retrySaveSessions 提示 */
+/** 置顶状态先更新内存列表；随后异步同步到 IndexedDB。 */
 const applyPinned = (ids: readonly string[], pinned: boolean) => {
   const wanted = new Set(ids)
   const patch = <T extends { id: string; pinned?: boolean }>(item: T): T =>
@@ -942,7 +947,11 @@ const applyPinned = (ids: readonly string[], pinned: boolean) => {
 
 /** 置顶 / 取消置顶：改标记与列表元数据，不触发 updatedAt 变化 */
 export const setSessionPinned = (id: string, pinned: boolean) => {
-  if (get().importingHistory || deletingSessions.has(id) || !get().sessions.some((s) => s.id === id)) {
+  if (
+    get().importingHistory ||
+    deletingSessions.has(id) ||
+    !get().sessions.some((s) => s.id === id)
+  ) {
     return
   }
   applyPinned([id], pinned)
@@ -960,6 +969,34 @@ export const setSessionsPinned = (ids: readonly string[], pinned: boolean): numb
   applyPinned(targets, pinned)
   void db.setSessionPinned(targets, pinned).catch(db.reportStorageError('pin sessions'))
   return targets.length
+}
+
+const applyArchived = (ids: readonly string[], archived: boolean) => {
+  const wanted = new Set(ids)
+  const patch = <T extends { id: string; archived?: boolean }>(item: T): T =>
+    wanted.has(item.id)
+      ? { ...item, ...(archived ? { archived: true } : { archived: undefined }) }
+      : item
+  set((state) => {
+    const sessionCache: Record<string, Session> = {}
+    for (const [id, session] of Object.entries(state.sessionCache)) {
+      sessionCache[id] = patch(session)
+    }
+    return { sessions: state.sessions.map(patch), sessionCache }
+  })
+}
+
+/** 归档/取消归档不修改会话更新时间与内容，可批量调用。 */
+export const setSessionArchived = (id: string, archived: boolean) => {
+  if (
+    get().importingHistory ||
+    deletingSessions.has(id) ||
+    !get().sessions.some((s) => s.id === id)
+  ) {
+    return
+  }
+  applyArchived([id], archived)
+  void db.setSessionArchived([id], archived).catch(db.reportStorageError('archive session'))
 }
 
 export const setSessionRole = (id: string, roleId: string) => {
@@ -2149,7 +2186,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               !get().importingHistory
             ) {
               const title = event.delta.title.trim()
-              updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))
+              updateSession(sessionId, (session) =>
+                session.title ? session : { ...session, title }
+              )
               titleRequests.delete(controller)
             }
             reply = applyEvent(reply, event, Date.now(), blockIndexes)
@@ -2196,7 +2235,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           }
         }
         // 本地模型、V4 Pro 与大输入轮次没有服务端标题：首轮用提问开头几个字作为会话标题
-        if ((!serverTitle || stripDeepseekExtensions || plan.forcedToolChoice) && !getSession(sessionId)?.title) {
+        if (
+          (!serverTitle || stripDeepseekExtensions || plan.forcedToolChoice) &&
+          !getSession(sessionId)?.title
+        ) {
           const title = request.question.content.replace(/\s+/g, ' ').trim().slice(0, 24)
           if (title) {
             updateSession(sessionId, (session) => (session.title ? session : { ...session, title }))

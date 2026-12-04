@@ -171,7 +171,45 @@ export const setSessionPinned = async (ids: readonly string[], pinned: boolean):
   ])
 }
 
-/** 删除会话，仅清理已无会话引用的本地原件；远端文件不删。 */
+/** 归档标记与置顶类似，只更新详情和轻量列表元数据，不触碰消息内容或时间戳。 */
+export const setSessionArchived = async (
+  ids: readonly string[],
+  archived: boolean
+): Promise<void> => {
+  if (!ids.length) {
+    return
+  }
+  const tx = (await getDB()).transaction(['sessions', 'sessionSummaries'], 'readwrite')
+  await Promise.all([
+    (async () => {
+      try {
+        const sessions = tx.objectStore('sessions')
+        const summaries = tx.objectStore('sessionSummaries')
+        for (const id of ids) {
+          const session = normalizeStoredSession(await sessions.get(id))
+          if (!session) {
+            continue
+          }
+          if (archived) {
+            session.archived = true
+          } else {
+            delete session.archived
+          }
+          await sessions.put(session)
+          const summary = await summaries.get(id)
+          if (summary) {
+            await summaries.put(storedSummary(session))
+          }
+        }
+      } catch (error) {
+        abortTransaction(tx)
+        throw error
+      }
+    })(),
+    tx.done,
+  ])
+}
+
 export const deleteSession = async (sessionId: string): Promise<void> => {
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
   await Promise.all([

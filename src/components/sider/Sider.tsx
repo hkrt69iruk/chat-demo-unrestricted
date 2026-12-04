@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import {
+  IconArchiveOutline16,
   IconBookOutline16,
   IconChipOutline16,
   IconCloseOutline16,
@@ -31,6 +32,7 @@ import { Modal } from '../base/Modal.js'
 import { showToast } from '../base/toastState.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { closeLab, openLab, useLab } from '../../services/lab/labStore.js'
+import { openDeveloperTools } from '../session/developerToolsState.js'
 import { closeDocs, openDocs, useDocs } from '../../services/docs/docsStore.js'
 import { toggleNanoVM, toggleWebVM, useNanoVM } from '../../services/nanovm/session.js'
 import { useNanoVMConfig } from '../../services/nanovm/config.js'
@@ -56,6 +58,11 @@ import styles from './Sider.module.css'
 export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
   const t = useTranslate()
   const sessions = useChatStore((state) => state.sessions)
+  const [archiveView, setArchiveView] = useState(false)
+  const visibleSessions = useMemo(
+    () => sessions.filter((session) => Boolean(session.archived) === archiveView),
+    [sessions, archiveView]
+  )
   const labOpen = useLab((state) => state.open)
   const docsOpen = useDocs((state) => state.open)
   const nanoVMEnabled = useNanoVMConfig((state) => state.enabled)
@@ -66,15 +73,23 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
   const activeVm = useNanoVM((state) => state.activeVm)
   const activeId = useChatStore((state) => state.activeId)
   const [now, setNow] = useState(Date.now)
-  const groups = useMemo(() => groupSessions(sessions, now, t), [sessions, now, t])
+  const groups = useMemo(
+    () =>
+      archiveView
+        ? visibleSessions.length
+          ? [{ key: 'archived', label: t('sessionArchivedGroup'), sessions: visibleSessions }]
+          : []
+        : groupSessions(visibleSessions, now, t),
+    [visibleSessions, now, t, archiveView]
+  )
   const [deleting, setDeleting] = useState<SessionSummary | null>(null)
   const [deletePending, setDeletePending] = useState(false)
   const selection = useSessionSelection()
   const selecting = selection.active
   const selectedIds = useMemo(() => new Set(selection.ids), [selection.ids])
   const selectedSessions = useMemo(
-    () => sessions.filter((session) => selectedIds.has(session.id)),
-    [sessions, selectedIds]
+    () => visibleSessions.filter((session) => selectedIds.has(session.id)),
+    [visibleSessions, selectedIds]
   )
   const allPinned = selectedSessions.length > 0 && selectedSessions.every((s) => s.pinned)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -125,11 +140,13 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               className={styles.selectAll}
               onClick={() =>
                 setSelected(
-                  selectedSessions.length === sessions.length ? [] : sessions.map((s) => s.id)
+                  selectedSessions.length === visibleSessions.length
+                    ? []
+                    : visibleSessions.map((s) => s.id)
                 )
               }
             >
-              {selectedSessions.length === sessions.length && sessions.length > 0
+              {selectedSessions.length === visibleSessions.length && visibleSessions.length > 0
                 ? t('sessionSelectNone')
                 : t('sessionSelectAll')}
             </button>
@@ -179,8 +196,25 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
           {t('newChat')}
         </button>
       )}
+      {selecting ? null : (
+        <button
+          type="button"
+          className={styles.archiveToggle}
+          aria-pressed={archiveView}
+          onClick={() => setArchiveView((value) => !value)}
+        >
+          <IconArchiveOutline16 />
+          <span>{t(archiveView ? 'sessionShowActive' : 'sessionShowArchived')}</span>
+          <span className={styles.archiveCount}>
+            {sessions.filter((session) => Boolean(session.archived) === !archiveView).length}
+          </span>
+        </button>
+      )}
       <div className={styles.listWrap}>
         <div className={styles.list}>
+          {archiveView && visibleSessions.length === 0 ? (
+            <div className={styles.archiveEmpty}>{t('sessionArchiveEmpty')}</div>
+          ) : null}
           {groups.map((group) => (
             <div key={group.key} className={styles.section}>
               <div className={styles.sectionHeader} data-group={group.key}>
@@ -190,6 +224,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
                 <SessionItem
                   key={session.id}
                   session={session}
+                  archived={archiveView}
                   active={session.id === activeId}
                   selecting={selecting}
                   selected={selectedIds.has(session.id)}
@@ -332,6 +367,19 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               <IconThinkOutline16 />
             </span>
             <span className={styles.settingsLabel}>{t('labEntry')}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.settings}
+            onClick={() => {
+              closeMobileSider()
+              openDeveloperTools()
+            }}
+          >
+            <span className={styles.settingsIcon}>
+              <IconTerminalOutline16 />
+            </span>
+            <span className={styles.settingsLabel}>{t('developerToolsTitle')}</span>
           </button>
           <button
             type="button"

@@ -4,6 +4,9 @@ declare const styles: {
   readonly "appName": string;
   readonly "newChat": string;
   readonly "newChatIcon": string;
+  readonly "archiveToggle": string;
+  readonly "archiveCount": string;
+  readonly "archiveEmpty": string;
   readonly "listWrap": string;
   readonly "list": string;
   readonly "section": string;
