@@ -7,6 +7,7 @@ import {
   IconChipOutline16,
   IconCloseOutline16,
   IconCodeOutline16,
+  IconFlaskOutline16,
   IconGlobeLanguageOutline14,
   IconPanelLeftOutline16,
   IconPinOutline16,
@@ -41,6 +42,7 @@ import { useWebVMConfig } from '../../services/webvm/config.js'
 import { useUnkernelConfig } from '../../services/unkernel/config.js'
 import { openUnkernel, useUnkernel } from '../../services/unkernel/session.js'
 import { closeMobileSider, useMobileSider } from './mobileSiderState.js'
+import { openBetaModeDialog } from './betaModeState.js'
 import { shortcutLabel } from '../../utils/platform.js'
 import { SessionSearch } from './SessionSearch.js'
 import { closeSessionSearch, openSessionSearch, useSessionSearch } from './sessionSearchState.js'
@@ -182,20 +184,32 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
         </div>
       )}
       {selecting ? null : (
-        <button
-          type="button"
-          className={styles.newChat}
-          onClick={() => {
-            closeLab()
-            newChat()
-            closeMobileSider()
-          }}
-        >
-          <span className={styles.newChatIcon}>
-            <NewChatIcon />
-          </span>
-          {t('newChat')}
-        </button>
+        <div className={styles.newChatGroup} role="group" aria-label={t('newChat')}>
+          <button
+            type="button"
+            className={clsx(styles.newChat, styles.newChatMain)}
+            onClick={() => {
+              closeLab()
+              newChat()
+              closeMobileSider()
+            }}
+          >
+            <span className={styles.newChatIcon}>
+              <NewChatIcon />
+            </span>
+            {t('newChat')}
+          </button>
+          <button
+            type="button"
+            className={clsx(styles.newChat, styles.newChatBeta)}
+            onClick={openBetaModeDialog}
+          >
+            <span className={styles.newChatIcon}>
+              <IconFlaskOutline16 />
+            </span>
+            {t('newChatBeta')}
+          </button>
+        </div>
       )}
       {selecting ? null : (
         <button

@@ -329,3 +329,46 @@ export type ApiErrorBody = {
     code?: string | null
   }
 }
+
+// ---------- Beta：/beta/chat/completions 前缀续写 与 /beta/completions FIM ----------
+
+/** Chat Completions / Completions 的 OpenAI 风格 usage（prompt_tokens = hit + miss） */
+export type CompletionUsage = {
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens?: number
+  prompt_cache_hit_tokens?: number
+  prompt_cache_miss_tokens?: number
+  prompt_tokens_details?: { cached_tokens?: number }
+  completion_tokens_details?: { reasoning_tokens?: number; safety_tokens?: number }
+}
+
+/** 前缀续写请求：messages 末条须为 { role: 'assistant', prefix: true } */
+export type BetaChatCompletionRequest = {
+  model: string
+  messages: { role: 'system' | 'user' | 'assistant'; content: string; prefix?: boolean }[]
+  stream: true
+  thinking?: { type: 'enabled' | 'disabled' }
+  max_tokens?: number
+  temperature?: number
+  top_p?: number
+  stop?: string[]
+}
+
+/** FIM 请求：prompt 必填，suffix 可选；文档建议补全长度 ≤4K */
+export type BetaCompletionRequest = {
+  model: string
+  prompt: string
+  suffix?: string
+  stream: true
+  max_tokens?: number
+  temperature?: number
+  top_p?: number
+  stop?: string[]
+}
+
+/** 两个 Beta 接口归一后的流事件：正文 / 思考 / 结束（带映射后的用量） */
+export type BetaStreamEvent =
+  | { type: 'text'; text: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'finish'; reason: string | null; usage?: MessageUsage }

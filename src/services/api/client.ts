@@ -6,6 +6,9 @@ import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
   ApiErrorBody,
+  BetaChatCompletionRequest,
+  BetaCompletionRequest,
+  BetaStreamEvent,
   CreateMessageRequest,
   FileObject,
   FilePurpose,
@@ -198,3 +201,74 @@ export async function* streamMessage(
   // 服务端没有提供错误内容时保持为空，不推测断流原因。
   throw new ApiError('interrupted', '')
 }
+
+// ---------- Beta：对话前缀续写（/beta/chat/completions）与 FIM 补全（/beta/completions） ----------
+
+export { parseBetaChunk, toMessageUsage } from './beta.js'
+import { parseBetaChunk } from './beta.js'
+
+const streamBeta = async function* (
+  url: string,
+  apiKey: string,
+  body: BetaChatCompletionRequest | BetaCompletionRequest,
+  signal: AbortSignal
+): AsyncGenerator<BetaStreamEvent> {
+  const response = await request(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+  const contentType = response.headers.get('Content-Type') ?? ''
+  if (!response.body || !contentType.includes('text/event-stream')) {
+    throw await readErrorResponse(response, 'protocol', '')
+  }
+  let finished = false
+  for await (const { event: eventName, data } of readServerSentEvents(response.body, signal)) {
+    if (data === '[DONE]') {
+      break
+    }
+    try {
+      const check = JSON.parse(data) as unknown
+      if (isErrorBody(check)) {
+        throw new ApiError('stream', check.error.message)
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error
+      }
+    }
+    if (eventName === 'error') {
+      throw new ApiError('stream', data)
+    }
+    for (const event of parseBetaChunk(data)) {
+      if (event.type === 'finish') {
+        finished = true
+      }
+      yield event
+    }
+  }
+  if (!finished) {
+    throw new ApiError('interrupted', '')
+  }
+}
+
+/** POST /beta/chat/completions（stream）；messages 末条须为 assistant + prefix:true */
+export const streamBetaChat = (
+  apiKey: string,
+  body: BetaChatCompletionRequest,
+  signal: AbortSignal
+): AsyncGenerator<BetaStreamEvent> =>
+  streamBeta(`${API_ORIGIN}/beta/chat/completions`, apiKey, body, signal)
+
+/** POST /beta/completions（stream）；prompt/suffix → 中间补全 */
+export const streamBetaFim = (
+  apiKey: string,
+  body: BetaCompletionRequest,
+  signal: AbortSignal
+): AsyncGenerator<BetaStreamEvent> =>
+  streamBeta(`${API_ORIGIN}/beta/completions`, apiKey, body, signal)

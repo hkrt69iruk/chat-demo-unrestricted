@@ -1,4 +1,11 @@
-import type { FileAttachment, Message, ReplyBlock, Session } from './types.js'
+import type {
+  AssistantMessage,
+  FileAttachment,
+  Message,
+  ReplyBlock,
+  Session,
+  UserMessage,
+} from './types.js'
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -75,16 +82,18 @@ const normalizeMessage = (value: unknown): Message[] => {
   const createdAt =
     typeof value.createdAt === 'number' && Number.isFinite(value.createdAt) ? value.createdAt : 0
   if (value.role === 'user') {
-    return [
-      {
-        ...value,
-        id: value.id,
-        role: value.role,
-        createdAt,
-        content: typeof value.content === 'string' ? value.content : '',
-        files: list(value.files).flatMap(normalizeAttachment),
-      },
-    ]
+    const message: UserMessage = {
+      ...value,
+      id: value.id,
+      role: value.role,
+      createdAt,
+      content: typeof value.content === 'string' ? value.content : '',
+      files: list(value.files).flatMap(normalizeAttachment),
+    }
+    if (typeof message.fimSuffix !== 'string' || message.fimSuffix === '') {
+      delete message.fimSuffix
+    }
+    return [message]
   }
   if (value.role === 'assistant') {
     const { status } = value
@@ -94,25 +103,24 @@ const normalizeMessage = (value: unknown): Message[] => {
       Array.isArray(value.edited.blocks)
         ? { at: value.edited.at, blocks: normalizeBlocks(value.edited.blocks) }
         : undefined
-    return [
-      {
-        ...value,
-        id: value.id,
-        role: value.role,
-        createdAt,
-        edited,
-        status:
-          status === 'pending' ||
-          status === 'streaming' ||
-          status === 'error' ||
-          status === 'stopped'
-            ? status
-            : 'done',
-        model: typeof value.model === 'string' ? value.model : null,
-        prefix: value.prefix === true,
-        blocks: normalizeBlocks(value.blocks),
-      },
-    ]
+    const message: AssistantMessage = {
+      ...value,
+      id: value.id,
+      role: value.role,
+      createdAt,
+      edited,
+      status:
+        status === 'pending' || status === 'streaming' || status === 'error' || status === 'stopped'
+          ? status
+          : 'done',
+      model: typeof value.model === 'string' ? value.model : null,
+      prefix: value.prefix === true,
+      blocks: normalizeBlocks(value.blocks),
+    }
+    if (typeof message.betaPrefix !== 'string' || message.betaPrefix === '') {
+      delete message.betaPrefix
+    }
+    return [message]
   }
   return []
 }
@@ -126,6 +134,8 @@ export const normalizeStoredSession = (session: Session | undefined): Session | 
     session.titleSource === 'user' || session.titleSource === 'auto'
       ? session.titleSource
       : undefined
+  const betaMode =
+    session.betaMode === 'prefix' || session.betaMode === 'fim' ? session.betaMode : undefined
   const normalized: Session = {
     ...session,
     messages: list(session.messages).flatMap(normalizeMessage),
@@ -134,6 +144,11 @@ export const normalizeStoredSession = (session: Session | undefined): Session | 
     normalized.titleSource = titleSource
   } else {
     delete normalized.titleSource
+  }
+  if (betaMode) {
+    normalized.betaMode = betaMode
+  } else {
+    delete normalized.betaMode
   }
   return normalized
 }

@@ -126,6 +126,7 @@
 | [`src/components/sider/SessionItem.tsx`](../../src/components/sider/SessionItem.tsx) | A session row: rename / pin / select / branch / delete menu, the selection checkbox and the pin mark |
 | [`src/components/sider/Sider.tsx`](../../src/components/sider/Sider.tsx) | Session list: the “N selected” header, select-all, and the pin / bulk-delete action bar with its confirmation |
 | [`src/services/api/balance.ts`](../../src/services/api/balance.ts) | DeepSeek account balance client |
+| [`src/services/api/beta.ts`](../../src/services/api/beta.ts) | Pure Beta helpers: OpenAI usage → MessageUsage mapping and SSE frame normalization (text / reasoning / finish) |
 | [`src/utils/resizeUploadImage.ts`](../../src/utils/resizeUploadImage.ts) | Upstream 0.1.3: upload image resizing and size check |
 | [`src/services/chat/latestReminder.ts`](../../src/services/chat/latestReminder.ts) | Five-part `latest_reminder` builder and field sanitising (commas / newlines folded to spaces); telemetry forgery: date validation, official language whitelist, weekday derived via `Intl` from the forged language, Web/App platform |
 | [`src/services/chat/memoryBank.ts`](../../src/services/chat/memoryBank.ts) | Graph memory: Unicode tokenising, hash vectors, nodes / edges, tag links and retrieval scoring |

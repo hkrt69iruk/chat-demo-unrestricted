@@ -876,6 +876,32 @@ export const en = {
   historySearchLoadMoreTimeout: 'This may take a while, please wait…',
   sessionSearchPlaceholder: 'Search conversations',
   sessionSearching: 'Searching…',
+  newChatBeta: 'Beta',
+  betaDialogTitle: 'Start a Beta session',
+  betaDialogDesc:
+    'Both Beta flows use the official api.deepseek.com/beta endpoints (models: deepseek-flash / deepseek-v4-pro only): no attachments, no tools or jailbreak pipeline, and usage still lands in the same ledger and stats.',
+  betaOptionPrefixTitle: 'Conversation prefix continuation',
+  betaOptionPrefixDesc:
+    'Besides the question you write a “reply starts with” line and the model finishes the message from it (official guide: chat_prefix_completion). Deep thinking, multi-turn history, branches and regeneration all work; the final text = prefix + continuation.',
+  betaOptionFimTitle: 'FIM completion',
+  betaOptionFimDesc:
+    'Provide a prefix and an optional suffix and the model fills the middle (official guide: fim_completion). Aimed at code fill-in; capped at 4K per call per the official docs.',
+  betaModePrefixBadge: 'Beta · Prefix continuation',
+  betaModeFimBadge: 'Beta · FIM completion',
+  betaPrefixLabel: 'Reply starts with',
+  betaPrefixPlaceholder: 'How the reply should begin, e.g. def fib(a): or ```python',
+  betaFimPromptPlaceholder: 'Prefix: the code or text before the fill-in',
+  betaSuffixLabel: 'Suffix',
+  betaSuffixPlaceholder: 'Text that follows the fill-in (optional)',
+  betaNoAttachments: 'Beta sessions do not support attachments',
+  betaNoText: 'Beta sessions need some input first',
+  betaModelFallback:
+    'Beta supports only deepseek-flash / deepseek-v4-pro; this turn used deepseek-flash',
+  betaSessionHint:
+    'Sessions created via the sidebar “Beta” keep this mode; use the left button for normal chats.',
+  changelogV2737Title: 'v2.7.37 · 2026-12',
+  changelogV2737Features:
+    'The sidebar “New chat” splits into two buttons: the left starts a normal chat, the right starts a Beta session through the official experimental channels. Beta has two kinds (pick one per session, kept on the session): (1) Conversation prefix continuation (/beta/chat/completions) — an extra “reply starts with” field next to the question, with deep thinking, multi-turn history, branches and regeneration intact; live tests confirmed the response omits the prefix, so the UI stores prefix + continuation. (2) FIM completion (/beta/completions) — the composer becomes prefix/suffix panes and the model fills the middle, capped at 4K per the official guide. Both map OpenAI-style usage into the existing ledger and stats (cache-hit buckets included), attachments are blocked with a hint, and titles, archiving, pinning and exports keep working.',
   changelogV2736Title: 'v2.7.36 · 2026-12',
   changelogV2736Features:
     'Added Settings → Telemetry (its own group): forge the per-turn latest_reminder date / location / language / platform (the weekday is derived from the forged date and commas are folded; search poisoning still wins when enabled), with a one-click restore-defaults. Added a safety-check level picker (high enables basic risk control, low equals omitting the field; in unrestricted or skip-safety mode the field is dropped entirely and the picker is inert). Optional “send no Referer to the API” hides the deployment domain (Origin and UA are added by the browser and cannot be stripped by scripts), and optional “delete cloud attachments with the session” removes only copies no other session still references, on a best-effort basis. Data management gained a guide pointing to the DeepSeek platform for obtaining an API key, and Stats / Account now list “Safety review” tokens separately (the official guide bills them as output — they were already inside output_tokens; choosing low avoids that source). Pricing math is unchanged. All switches default to the previous behavior.',

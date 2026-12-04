@@ -19,5 +19,10 @@ declare const styles: {
   readonly right: string
   readonly sendButton: string
   readonly disabled: string
+  readonly betaRow: string
+  readonly betaLabel: string
+  readonly betaInput: string
+  readonly betaTextarea: string
+  readonly betaBadge: string
 }
 export = styles

@@ -25,6 +25,7 @@ import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { ToolApprovalDialog } from '../components/agent/ToolApprovalDialog.js'
 import { StatsDialog } from '../components/session/StatsDialog.js'
 import { DeveloperToolsDialog } from '../components/session/DeveloperToolsDialog.js'
+import { BetaModeDialog } from '../components/sider/BetaModeDialog.js'
 import { LabView } from '../components/lab/LabView.js'
 import { DocsView } from '../components/docs/DocsView.js'
 import { useDocs } from '../services/docs/docsStore.js'
@@ -354,6 +355,7 @@ export const App = () => {
       <SettingsDialog />
       <StatsDialog />
       <DeveloperToolsDialog />
+      <BetaModeDialog />
       <ToolApprovalDialog />
       <Toast />
     </>

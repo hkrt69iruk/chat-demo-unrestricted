@@ -796,6 +796,30 @@ export const zh = {
   historySearchLoadMoreTimeout: '时间可能有些久，请耐心等待…',
   sessionSearchPlaceholder: '搜索对话内容',
   sessionSearching: '正在搜索…',
+  newChatBeta: 'Beta',
+  betaDialogTitle: '开始 Beta 会话',
+  betaDialogDesc:
+    '两种 Beta 都走官方 api.deepseek.com/beta 接口（模型仅 deepseek-flash / deepseek-v4-pro）：不带附件、不带工具与破甲管线，回复照常计入用量账本与统计。',
+  betaOptionPrefixTitle: '对话前缀续写',
+  betaOptionPrefixDesc:
+    '提问时再写一句「回复的开头」，模型从这个开头把消息写完（官方 guide：chat_prefix_completion）。支持深度思考与多轮历史；返回正文 = 开头 + 续写。',
+  betaOptionFimTitle: 'FIM 补全',
+  betaOptionFimDesc:
+    '给出前缀与可选后缀，模型补全中间内容（官方 guide：fim_completion）。面向代码填充，单次补全按官方文档以 4K 为上限。',
+  betaModePrefixBadge: 'Beta · 前缀续写',
+  betaModeFimBadge: 'Beta · FIM 补全',
+  betaPrefixLabel: '回复开头',
+  betaPrefixPlaceholder: '模型回复的起始文本，例如：def fib(a): 或 ```python',
+  betaFimPromptPlaceholder: '前缀：要补全内容之前的代码或文本',
+  betaSuffixLabel: '后缀',
+  betaSuffixPlaceholder: '补全内容之后的文本（可选）',
+  betaNoAttachments: 'Beta 会话不支持附件',
+  betaNoText: 'Beta 会话需要先输入内容',
+  betaModelFallback: 'Beta 模式仅支持 deepseek-flash / deepseek-v4-pro，本轮已用 deepseek-flash',
+  betaSessionHint: '侧栏「Beta」新建的会话会一直保持该模式；需要普通聊天请点左侧「新对话」。',
+  changelogV2737Title: 'v2.7.37 · 2026-12',
+  changelogV2737Features:
+    '侧栏「开启新对话」拆成两栏：左侧照常新对话，右侧「Beta」开始官方实验通道。Beta 有两种（每次选择其一，会话级保持）：① 对话前缀续写（/beta/chat/completions）——提问旁多一格「回复开头」，模型从开头写完整条消息，深度思考、多轮历史、分支与重新生成照常可用，实测返回不含前缀、展示按 开头+续写 拼接；② FIM 补全（/beta/completions）——输入栏改成 前缀/后缀 两格，模型填中间，单次上限按官方文档钳到 4K。两种模式统一走 OpenAI usage 映射进既有账本与统计（含缓存命中口径），不支持附件（输入栏直接拦截提示），标题、归档、置顶、导出等既有会话能力全部沿用。',
   changelogV2736Title: 'v2.7.36 · 2026-12',
   changelogV2736Features:
     '新增设置 → 遥测（独立分组）：可伪造每轮 latest_reminder 的日期 / 位置 / 语言 / 平台（星期按伪造日期自动推导、逗号折叠，搜索投毒开启时以投毒为准不参与），并提供一键恢复默认值；新增风控等级选择（high 开基础风控、low 等同不传，破甲或「跳过安全审核」开启时该字段整体不下发、选择暂不生效）；可选「API 请求不携带 Referer」隐藏部署域名（Origin 与 UA 由浏览器添加、脚本无法去除）；可选「删除会话时清理云端附件」，仅删除其它会话不再引用的副本，尽力而为；数据管理新增引导，提示前往 DeepSeek 开放平台获取 API Key；统计与账户页单列「风控审核」Token（官方按输出计费、本已含在 output_tokens，选 low 可省去该来源），计费口径不变。以上开关默认维持既有行为。',

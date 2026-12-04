@@ -2,7 +2,13 @@ import { create } from 'zustand'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { translate } from '../../i18n/index.js'
-import { ApiError, deleteFile, streamMessage } from '../api/client.js'
+import {
+  ApiError,
+  deleteFile,
+  streamBetaChat,
+  streamBetaFim,
+  streamMessage,
+} from '../api/client.js'
 import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
 import { activeRole, getRole, roleSystemPrompt } from '../companion.js'
@@ -15,9 +21,15 @@ import {
   prepareConversationTitlePrompt,
 } from './conversationTitles.js'
 import { buildLocalAugment } from '../local/augment.js'
-import type { ChatModel, CreateMessageRequest, MessageParam } from '../api/types.js'
+import type {
+  ChatModel,
+  CreateMessageRequest,
+  MessageParam,
+  MessageUsage,
+  StopReason,
+} from '../api/types.js'
 import type { SafetyCheckLevel } from '../settings.js'
-import type { SessionCompression } from './types.js'
+import type { ReplyBlock, SessionCompression } from './types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   cancelUpload,
@@ -79,7 +91,8 @@ import {
 import { consumeStagedReply } from './stagedReply.js'
 import { extractMemoriesFromTurn, formatSavedMemories } from './savedMemory.js'
 import { formatMemoryBankContext, wrapMemoryBlock } from './memoryBank.js'
-import { createRequestUsageRecorder } from './usageLedger.js'
+import { createRequestUsageRecorder, noteLedgerUsage } from './usageLedger.js'
+import { noteDailyUsage } from './dailyUsage.js'
 import { contextWindowFor, useContextUsage } from './contextUsage.js'
 import { showToast } from '../../components/base/toastState.js'
 import { readAttachmentText } from '../attachmentLargeText.js'
@@ -301,6 +314,8 @@ type ChatState = {
   activeId: string | null
   /** 正在生成回复的会话 */
   streaming: Record<string, AbortController>
+  /** 侧栏「Beta」按钮选择的模式；首个提问建会话时写入并清空 */
+  pendingBetaMode: 'prefix' | 'fim' | null
 }
 
 export const useChatStore = create<ChatState>(() => ({
@@ -313,6 +328,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionSaveErrors: {},
   activeId: null,
   streaming: {},
+  pendingBetaMode: null,
 }))
 
 const { getState: get, setState: set } = useChatStore
@@ -758,10 +774,13 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
  */
 let pendingSystemPrompt: string | null = null
 
-export const newChat = (options?: { systemPrompt?: string | null }) => {
+export const newChat = (options?: {
+  systemPrompt?: string | null
+  betaMode?: 'prefix' | 'fim' | null
+}) => {
   if (!get().importingHistory) {
     pendingSystemPrompt = options?.systemPrompt?.trim() ? options.systemPrompt.trim() : null
-    set({ activeId: null })
+    set({ activeId: null, pendingBetaMode: options?.betaMode ?? null })
     trimSessionCache()
   }
 }
@@ -1206,6 +1225,16 @@ export const sendMessage = (targetSessionId: string | null) => {
     return false
   }
   const { text, files } = prepared
+  // Beta 会话：两个 Beta 接口都不收附件，直接拦下并提示
+  const betaPending = get().pendingBetaMode
+  const isBetaSend =
+    targetSessionId === null
+      ? betaPending !== null
+      : getSession(targetSessionId)?.betaMode !== undefined
+  if (isBetaSend && files.length > 0) {
+    showToast({ key: 'betaNoAttachments', type: 'error' })
+    return false
+  }
   // 新消息不继承上一次自动重试遗留的系统提示词（只清本会话，不影响其他会话待触发的重试）
   if (targetSessionId) {
     autoRetryOverrides.delete(targetSessionId)
@@ -1229,6 +1258,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       rootMessageId: null,
       roleId: activeRole().id,
       ...(pendingSystemPrompt ? { systemPrompt: pendingSystemPrompt } : {}),
+      ...(betaPending ? { betaMode: betaPending } : {}),
     }
     pendingSystemPrompt = null
     sessionId = session.id
@@ -1237,6 +1267,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       sessions: [toSessionSummary(session), ...state.sessions],
       sessionCache: { ...state.sessionCache, [session.id]: session },
       activeId: session.id,
+      pendingBetaMode: null,
     }))
   }
   const current = getSession(sessionId)
@@ -1261,6 +1292,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       ...(generated ? { generated: true } : {}),
     })),
     createdAt: now,
+    ...(current.betaMode === 'fim' && prepared.fimSuffix ? { fimSuffix: prepared.fimSuffix } : {}),
   }
   // 预设回答优先：用户明确指定了下一轮助手正文，不走拒答模板、也不发模型请求
   const staged = consumeStagedReply(targetSessionId)
@@ -1291,7 +1323,16 @@ export const sendMessage = (targetSessionId: string | null) => {
   persist(sessionId)
   clearSentDraft(targetSessionId)
   if (!staged && !localRefused) {
-    void streamReply(sessionId, reply, { history, question, newPrompt: true })
+    if (current.betaMode) {
+      void runBetaTurn(
+        sessionId,
+        reply,
+        { history, question, newPrompt: true },
+        prepared.betaPrefix
+      )
+    } else {
+      void streamReply(sessionId, reply, { history, question, newPrompt: true })
+    }
   }
   return true
 }
@@ -1323,7 +1364,14 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
   }))
   persist(sessionId)
   if (!refused) {
-    void streamReply(sessionId, reply, { history, question })
+    if (session.betaMode) {
+      // 前缀续写重新生成：沿用被替换那条回答的开头；FIM 后缀已存问题里，一并复用
+      const previousReply = path[index]
+      const prefixText = previousReply?.role === 'assistant' ? (previousReply.betaPrefix ?? '') : ''
+      void runBetaTurn(sessionId, reply, { history, question }, prefixText)
+    } else {
+      void streamReply(sessionId, reply, { history, question })
+    }
   }
 }
 
@@ -1352,6 +1400,7 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     content: perturbed,
     files: previous.files,
     createdAt: Date.now(),
+    ...(previous.fimSuffix ? { fimSuffix: previous.fimSuffix } : {}),
   }
   const reply = refused ? createRefusedReply() : createReply()
   updateSession(sessionId, (s) => ({
@@ -1360,11 +1409,22 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
   }))
   persist(sessionId)
   if (!refused) {
-    void streamReply(sessionId, reply, {
-      history: path.slice(0, index),
-      question,
-      newPrompt: true,
-    })
+    if (session.betaMode) {
+      const sibling = path[index + 1]
+      const prefixText = sibling?.role === 'assistant' ? (sibling.betaPrefix ?? '') : ''
+      void runBetaTurn(
+        sessionId,
+        reply,
+        { history: path.slice(0, index), question, newPrompt: true },
+        prefixText
+      )
+    } else {
+      void streamReply(sessionId, reply, {
+        history: path.slice(0, index),
+        question,
+        newPrompt: true,
+      })
+    }
   }
   return true
 }
@@ -2029,6 +2089,200 @@ const runConversationTitle = async (
     if (conversationTitleControllers.get(sessionId) === titleController) {
       conversationTitleControllers.delete(sessionId)
     }
+  }
+}
+
+/** Beta 接口只认 deepseek-flash / deepseek-v4-pro；本地模型或其它选择统一回退 flash */
+const betaModel = (preferred: string): ChatModel =>
+  preferred === 'deepseek-v4-pro' ? preferred : 'deepseek-flash'
+
+/** Beta 的 finish_reason 映射到应用 stopReason（OpenAI 语义 → Anthropic 语义） */
+const betaStopReason = (reason: string | null): StopReason =>
+  reason === 'length' ? 'max_tokens' : reason === 'content_filter' ? 'refusal' : 'end_turn'
+
+/** 可见路径转 Beta messages：只取正文，连续同角色合并，空消息丢弃 */
+const betaHistoryMessages = (history: Message[]) => {
+  const messages: { role: 'user' | 'assistant'; content: string }[] = []
+  for (const message of history) {
+    const content =
+      message.role === 'user'
+        ? message.content
+        : message.blocks
+            .filter((block) => block.type === 'text')
+            .map((block) => (block.type === 'text' ? block.text : ''))
+            .join('\n\n')
+    if (!content) {
+      continue
+    }
+    const last = messages[messages.length - 1]
+    if (last && last.role === message.role) {
+      last.content = `${last.content}\n\n${content}`
+    } else {
+      messages.push({ role: message.role, content })
+    }
+  }
+  return messages
+}
+
+/**
+ * Beta 会话的一轮请求（侧栏「Beta」新建，模式存会话）：
+ * - prefix：POST /beta/chat/completions，messages 尾条 assistant + prefix:true。
+ *   实测返回正文不含前缀，展示与落库按 前缀 + 续写 拼接，betaPrefix 存回复供重新生成复用。
+ * - fim：POST /beta/completions，prompt = 提问、suffix = 问题的后缀；max_tokens 按官方文档钳到 4K。
+ * 采样与思考跟随全局设置；不走附件、服务端工具、破甲与投毒管线。
+ * usage 由 OpenAI 形态映射（toMessageUsage），照常入账本与每日用量，与主链路同一套口径。
+ */
+const runBetaTurn = async (
+  sessionId: string,
+  initial: AssistantMessage,
+  request: Request,
+  prefixText: string
+) => {
+  const controller = new AbortController()
+  const mode = getSession(sessionId)?.betaMode
+  const settings = useSettings.getState()
+  const model = betaModel(settings.model)
+  const fim = mode === 'fim'
+  set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
+  beginLiveRun(sessionId, model)
+  const runStartedAt = Date.now()
+  let firstTokenAt: number | null = null
+  let reasoning = ''
+  let continuation = ''
+  let finish: string | null = null
+  let usage: MessageUsage | undefined
+  let reply: AssistantMessage = {
+    ...initial,
+    model,
+    thinking: !fim && settings.thinking,
+    ...(fim || prefixText === '' ? {} : { betaPrefix: prefixText }),
+    status: 'streaming',
+  }
+  const flush = () => {
+    const blocks: ReplyBlock[] = []
+    if (reasoning) {
+      blocks.push({ type: 'thinking', thinking: reasoning, startedAt: runStartedAt })
+    }
+    const body = fim ? continuation : prefixText + continuation
+    if (body) {
+      blocks.push({ type: 'text', text: body, citations: [] })
+    }
+    reply = { ...reply, blocks }
+    updateReply(sessionId, reply)
+  }
+  updateReply(sessionId, reply)
+  try {
+    const apiKey = settings.apiKey ?? ''
+    const events = fim
+      ? streamBetaFim(
+          apiKey,
+          {
+            model,
+            prompt: request.question.content,
+            ...(request.question.fimSuffix ? { suffix: request.question.fimSuffix } : {}),
+            stream: true,
+            // 官方 FIM 文档：模型的最大补全长度为 4K
+            max_tokens: Math.min(settings.maxTokens ?? 4096, 4096),
+            ...(settings.temperature !== 1 ? { temperature: settings.temperature } : {}),
+            ...(settings.topP !== 1 ? { top_p: settings.topP } : {}),
+          },
+          controller.signal
+        )
+      : streamBetaChat(
+          apiKey,
+          {
+            model,
+            stream: true,
+            messages: [
+              ...(settings.systemPrompt
+                ? [{ role: 'system' as const, content: settings.systemPrompt }]
+                : []),
+              ...betaHistoryMessages(request.history),
+              { role: 'user' as const, content: request.question.content },
+              { role: 'assistant' as const, content: prefixText, prefix: true },
+            ],
+            thinking: { type: settings.thinking ? ('enabled' as const) : ('disabled' as const) },
+            ...(settings.maxTokens ? { max_tokens: settings.maxTokens } : {}),
+            ...(settings.thinking
+              ? {}
+              : {
+                  ...(settings.temperature !== 1 ? { temperature: settings.temperature } : {}),
+                  ...(settings.topP !== 1 ? { top_p: settings.topP } : {}),
+                }),
+          },
+          controller.signal
+        )
+    for await (const event of events) {
+      if (event.type === 'finish') {
+        finish = event.reason
+        usage = event.usage ?? usage
+        continue
+      }
+      if (firstTokenAt === null) {
+        firstTokenAt = Date.now()
+      }
+      if (event.type === 'reasoning') {
+        reasoning += event.text
+      } else {
+        continuation += event.text
+      }
+      flush()
+    }
+    noteRunTiming(reply.id, {
+      modelMs: Date.now() - runStartedAt,
+      firstTokenMs: firstTokenAt === null ? null : firstTokenAt - runStartedAt,
+    })
+    if (controller.signal.aborted) {
+      reply = settle(reply, 'stopped', Date.now())
+    } else {
+      reply = { ...reply, usage, stopReason: betaStopReason(finish) }
+      reply = settle(reply, 'done', Date.now())
+      if (usage) {
+        noteLedgerUsage(model, usage, new Date(), { sessionId })
+        noteDailyUsage(model, usage)
+      }
+      if (request.newPrompt) {
+        if (useSettings.getState().conversationFollowingTitles) {
+          void runConversationTitle(sessionId, model, false, request.question.content)
+        } else {
+          applyFallbackTitleIfEmpty(sessionId, request.question.content)
+        }
+      }
+    }
+  } catch (error) {
+    noteRunTiming(reply.id, {
+      modelMs: Date.now() - runStartedAt,
+      firstTokenMs: firstTokenAt === null ? null : firstTokenAt - runStartedAt,
+    })
+    reply = settle(
+      reply,
+      'error',
+      Date.now(),
+      error instanceof ApiError
+        ? {
+            kind: error.kind,
+            message: error.message,
+            status: error.status,
+            localMessage: error.localMessage,
+          }
+        : {
+            kind: 'network',
+            message: error instanceof Error ? error.message : String(error),
+          }
+    )
+  } finally {
+    flush()
+    persist(sessionId)
+    finishLiveRun(sessionId)
+    set((state) =>
+      state.streaming[sessionId] === controller
+        ? {
+            streaming: Object.fromEntries(
+              Object.entries(state.streaming).filter(([key]) => key !== sessionId)
+            ),
+          }
+        : state
+    )
   }
 }
 

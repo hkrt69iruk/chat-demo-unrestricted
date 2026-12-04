@@ -120,6 +120,14 @@ export const SessionItem = memo(function SessionItem({
         </span>
       ) : null}
       <div className={styles.title}>{displayTitle}</div>
+      {session.betaMode && !selecting ? (
+        <span
+          className={styles.betaMark}
+          title={t(session.betaMode === 'fim' ? 'betaModeFimBadge' : 'betaModePrefixBadge')}
+        >
+          β
+        </span>
+      ) : null}
       {session.pinned && !selecting ? (
         <span className={styles.pinMark} aria-label={t('sessionPinnedLabel')}>
           <IconPinOutline16 />

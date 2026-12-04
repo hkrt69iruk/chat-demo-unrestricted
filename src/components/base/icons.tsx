@@ -941,3 +941,23 @@ export const IconTelemetryOutline16 = () => (
     />
   </svg>
 )
+
+/** Beta 模式：烧瓶（实验性接口），与本地模型的芯片、虚拟机终端都不重复 */
+export const IconFlaskOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M6.5 2h3M7 2v4.1L3.6 12.2c-.5.9.2 2 1.2 2h6.4c1 0 1.7-1.1 1.2-2L9 6.1V2"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4.9 10.5h6.2"
+      stroke="currentColor"
+      strokeWidth={1.1}
+      strokeLinecap="round"
+      opacity={0.7}
+    />
+  </svg>
+)

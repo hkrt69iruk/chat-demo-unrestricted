@@ -49,6 +49,8 @@ export type UserMessage = MessageBranch & {
   content: string
   files: FileAttachment[]
   createdAt: number
+  /** FIM 补全会话里本轮的后缀（prompt = content）；其它会话缺省 */
+  fimSuffix?: string
 }
 
 /** 思考块：thinking_delta 累积，签名随 signature_delta 到达；历史轮次的思考服务端会丢弃，不回传 */
@@ -105,6 +107,8 @@ export type AssistantMessage = MessageBranch & {
   latestReminder?: string
   /** 是否允许作为续写前缀；仍需满足回复状态与内容限制。 */
   prefix: boolean
+  /** Beta 前缀续写：本轮用户填的「回复开头」；正文块以它起头，重新生成据此还原请求 */
+  betaPrefix?: string
   status: ReplyStatus
   /** 可识别的内容块按接收顺序排列；续写产生的块追加在已有块之后 */
   blocks: ReplyBlock[]
@@ -170,6 +174,11 @@ export type Session = {
   pinned?: boolean
   /** 归档会话只从默认侧边栏列表隐藏；消息与附件保持原样，可随时取消归档。 */
   archived?: boolean
+  /**
+   * Beta 模式：'prefix' 对话前缀续写（/beta/chat/completions，每条回复带「回复开头」），
+   * 'fim' FIM 补全（/beta/completions，prompt + suffix 填中间）。缺省为普通会话。
+   */
+  betaMode?: 'prefix' | 'fim'
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
 }
@@ -177,7 +186,15 @@ export type Session = {
 /** 会话列表元数据；消息只在打开会话时加载。 */
 export type SessionSummary = Pick<
   Session,
-  'id' | 'title' | 'titleSource' | 'createdAt' | 'updatedAt' | 'roleId' | 'pinned' | 'archived'
+  | 'id'
+  | 'title'
+  | 'titleSource'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'roleId'
+  | 'pinned'
+  | 'archived'
+  | 'betaMode'
 >
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
@@ -186,6 +203,7 @@ export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   ...(session.pinned ? { pinned: true } : {}),
   ...(session.archived ? { archived: true } : {}),
   ...(session.titleSource ? { titleSource: session.titleSource } : {}),
+  ...(session.betaMode ? { betaMode: session.betaMode } : {}),
   id: session.id,
   title: session.title,
   createdAt: session.createdAt,

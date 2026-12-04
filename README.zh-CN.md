@@ -37,9 +37,10 @@
 - **WebVM（CheerpX）**：第二个终端跑真正的 x86 Debian 10，自带 bash / gcc / g++ / Python 3 / Node.js / Ruby / Lua / make / git / vim；与 NanoVM 同时运行、自由切换，支持导入导出与模型调用，磁盘改动写进 IndexedDB 覆盖层；
 - **Unkernel Linux**：第三个虚拟机，跑真正编译成 WebAssembly 的 Linux 7.x 内核——Alpine 3.24 / Debian 13、`apk` / `apt`、bash、SMP 多 CPU、Wisp 联网（默认公共 anura.pro / mercurywork.shop 代理）、Web Audio 声音、framebuffer/evdev 显示、IndexedDB 持久磁盘（设置里可扩容、可重置）、文件导入导出，页面界面已汉化；新版页面是桌面（窗口 / 程序坞 / 应用启动器 / 控制中心 / 预览浏览器 / Wayland 窗口），80+ 个开箱应用（Steam、Chromium / Firefox / Ladybird、VLC / mpv、Xfce / X11、Vulkan、Claude Code / Ollama、Node / Python / Go / Rust、nginx / PostgreSQL、Ubuntu chroot 与 box64 等）首次运行按需下载并装包；聊天工作区挂到 `/mnt/workspace`，模型可用 shell、列目录、读写文件、工作区互传、Python、系统信息、打开、重启、状态共十个 `unkernel_*` 工具；启动器「AI」文件夹内置 **DSH go**——24 MiB 的 Go 单文件 DeepSeek Harness，自带中文 REPL 和可用的 `bash` 工具，不需要 Node.js 和几百 MB 的运行时；NanoVM / WebVM 新增 `fastfetch`；
 - **聊天模式**：仅聊天 / 网页 Agent / PTC / 创造，决定下发哪些客户端工具与往返上限；
+- **Beta 会话**（2.7.37）：侧栏把「开启新对话」拆成两栏，右侧「Beta」进入两种官方实验接口——**对话前缀续写**（写一句「回复开头」，`/beta/chat/completions`）与 **FIM 补全**（给前缀与可选后缀、模型填中间，`/beta/completions`）；用量并入同一账本与统计，不带附件、不走走破甲 / 工具管线；
 - **关键词拒答**：设置 → 模型里配置关键词、大小写与自定义话术，命中用户输入时本地直接拒答，不请求接口，未填 API Key 也能触发；
 - **统计与计费**：用量账本、上下文分类、按模型计费、服务端搜索免费开关；
-- **应用内文档**：侧栏 NanoVM Slim 上方内置「文档」页，26 个小节讲清设置、模式、破甲、附件、记忆、虚拟机与术语，其中「解码与采样参数」逐项解释温度、Top P、max_tokens、思考预算与惩罚项，「Token、上下文、缓存与压缩」讲清计费与窗口；左侧目录 + 蓝色页内链接，手机端目录折叠、表格横向滑动，中文 / English 跟随界面语言切换；
+- **应用内文档**：侧栏 NanoVM Slim 上方内置「文档」页，27 个小节讲清设置、模式、Beta 会话、破甲、附件、记忆、虚拟机与术语，其中「解码与采样参数」逐项解释温度、Top P、max_tokens、思考预算与惩罚项，「Token、上下文、缓存与压缩」讲清计费与窗口；左侧目录 + 蓝色页内链接，手机端目录折叠、表格横向滑动，中文 / English 跟随界面语言切换；
 - **安卓端**：APK 构建、应用内更新检测、NanoVM 联网内置代理；WebVM 因 Android WebView 不支持跨源隔离而只能在浏览器里运行，Unkernel 在 WebView 支持 JSPI 时可直接使用。
 
 ## 文档导航
@@ -73,7 +74,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.36.apk`（113.4 MiB，versionCode 306，SHA-256 `863fa53d34260f39afe4527a2513997a983c10e423d6f710fb695f101eac0858`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.37.apk`（113.5 MiB，versionCode 307，SHA-256 `a77d82412f7501ca426e55eeec029ae3ccee5bb40a9ae56791edf1bf37daf134`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -111,6 +112,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.37**：侧栏「开启新对话」拆成两栏（左普通、右 Beta，手机端不出现省略号）。Beta 提供两种官方实验模式，按会话选择并保持：**对话前缀续写**（`/beta/chat/completions`，输入栏多一格「回复开头」；实测返回不含前缀，界面按 开头 + 续写 拼接，思考与历史照常）与 **FIM 补全**（`/beta/completions`，前缀 / 后缀两格、模型补中间，单次上限 4K）。OpenAI 形态 usage 映射并入既有账本与每日用量，统计与单轮费用不分来源；不支持附件（直接拦截提示）；分支、编辑、归档、置顶、搜索、导出、标题全部沿用。详见 [3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全](docs/zh/03-changes.md#376-侧栏新对话拆两栏beta-前缀续写与-fim-补全2737)。
 
 - **2.7.36**：新增设置 → 遥测分组：伪造每轮 `latest_reminder` 的日期 / 位置 / 语言 / 平台（星期自动推导、一键恢复默认，搜索投毒仍优先）、选择 `safety_check` 风控等级（high/low；破甲或跳过安全审核时字段不下发并压制选择器）、API 请求不带 Referer、删除会话时可选清理其它会话不再引用的云端附件副本。风控审核 Token（`safety_tokens`，官方按输出计费）在会话统计与账户页单列展示，计费口径不变。数据管理新增前往官方开放平台获取 API Key 的引导。详见 [3.75 遥测分区：提醒伪造、风控等级与云端附件清理](docs/zh/03-changes.md#375-遥测分区提醒伪造风控等级与云端附件清理2736)。
 

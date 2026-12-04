@@ -38,9 +38,16 @@ export type DraftAttachment = {
   inline?: boolean
 }
 
-type Draft = { text: string; attachments: DraftAttachment[] }
+type Draft = {
+  text: string
+  attachments: DraftAttachment[]
+  /** Beta 前缀续写：本轮「回复开头」（assistant 前缀），随下一条提问发送 */
+  betaPrefix?: string
+  /** Beta FIM：本轮后缀；prompt 用 text，模型补全两者之间 */
+  fimSuffix?: string
+}
 
-export const EMPTY_DRAFT: Draft = { text: '', attachments: [] }
+export const EMPTY_DRAFT: Draft = { text: '', attachments: [], betaPrefix: '', fimSuffix: '' }
 
 /** 草稿只保存在本次页面的内存中，独立于会话详情缓存；null 是新对话的草稿。 */
 export const useDrafts = create<{ drafts: Map<string | null, Draft> }>(() => ({
@@ -54,7 +61,7 @@ const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) 
   useDrafts.setState((state) => {
     const draft = update(state.drafts.get(sessionId) ?? EMPTY_DRAFT)
     const drafts = new Map(state.drafts)
-    if (draft.text || draft.attachments.length > 0) {
+    if (draft.text || draft.attachments.length > 0 || draft.betaPrefix || draft.fimSuffix) {
       drafts.set(sessionId, draft)
     } else {
       drafts.delete(sessionId)
@@ -64,6 +71,14 @@ const updateDraft = (sessionId: string | null, update: (draft: Draft) => Draft) 
 
 export const setDraftText = (sessionId: string | null, text: string) =>
   updateDraft(sessionId, (draft) => ({ ...draft, text }))
+
+/** Beta 前缀续写的「回复开头」 */
+export const setDraftBetaPrefix = (sessionId: string | null, betaPrefix: string) =>
+  updateDraft(sessionId, (draft) => ({ ...draft, betaPrefix }))
+
+/** Beta FIM 的后缀 */
+export const setDraftFimSuffix = (sessionId: string | null, fimSuffix: string) =>
+  updateDraft(sessionId, (draft) => ({ ...draft, fimSuffix }))
 
 const upload = (attachment: DraftAttachment, apiKey: string) => {
   // 上传任务负责记录错误，输入框的附件卡片展示失败及重试入口。
@@ -233,7 +248,8 @@ export const prepareDraftMessage = (
       blob: attachment.file,
     })
   }
-  return { text, files }
+  // 前缀与后缀的空白有意义（```python\n 这种），原样保留；正文沿用 trim
+  return { text, files, betaPrefix: draft.betaPrefix ?? '', fimSuffix: draft.fimSuffix ?? '' }
 }
 
 export const removeDraftAttachment = (sessionId: string | null, attachmentId: string) => {

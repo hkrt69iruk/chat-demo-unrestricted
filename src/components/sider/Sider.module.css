@@ -99,6 +99,31 @@
   }
 }
 
+/* 「新对话 | Beta」双栏：一行两钮，文字完整显示（不允许出现省略号） */
+.newChatGroup {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.newChatGroup .newChat {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.newChatGroup .newChatMain {
+  flex: 1.4 1 0%;
+}
+
+.newChatGroup .newChatBeta {
+  flex: 1 1 0%;
+  gap: 6px;
+  color: var(--dsw-alias-brand-text);
+}
+
 .newChatIcon {
   display: flex;
   margin-right: 6px;

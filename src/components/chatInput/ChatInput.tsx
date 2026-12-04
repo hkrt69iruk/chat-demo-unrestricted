@@ -28,6 +28,8 @@ import {
   removeDraftAttachment,
   restartDraftAttachment,
   retryDraftAttachment,
+  setDraftBetaPrefix,
+  setDraftFimSuffix,
   setDraftText,
   syncDraftSidecars,
   useDrafts,
@@ -68,7 +70,14 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
   const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
+  const betaPrefix = draft.betaPrefix ?? ''
+  const fimSuffix = draft.fimSuffix ?? ''
   const setText = (value: string) => setDraftText(sessionId, value)
+  // Beta 模式：未建会话时取侧栏「Beta」的待用模式，建会话后取会话上的 betaMode
+  const betaMode = useChatStore((state) =>
+    sessionId === null ? state.pendingBetaMode : (state.sessionCache[sessionId]?.betaMode ?? null)
+  )
+  const beta = betaMode !== null
   const localModel = useSettings((state) => isLocalModel(state.model))
   const draftReady = useUploads(
     (state) => prepareDraftMessage(draft, state.tasks, localModel) !== null
@@ -292,12 +301,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         }
       }}
     >
-      <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
+      {beta ? null : (
+        <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
+      )}
       <div className={styles.textareaWrapper}>
         <textarea
           ref={textareaRef}
           className={clsx(styles.textarea, recording && isMobile && styles.textareaHidden)}
-          placeholder={t('chatInputPlaceholderChat')}
+          placeholder={
+            betaMode === 'fim' ? t('betaFimPromptPlaceholder') : t('chatInputPlaceholderChat')
+          }
           rows={2}
           // 移动端不自动聚焦，避免一打开就弹出键盘
           autoFocus={!isMobile}
@@ -321,6 +334,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             const files = Array.from(event.clipboardData.files)
             if (files.length > 0) {
               event.preventDefault()
+              if (beta) {
+                showToast({ key: 'betaNoAttachments', type: 'error' })
+                return
+              }
               acceptFiles(files)
             }
           }}
@@ -330,6 +347,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           {`${text}\n`}
         </div>
       </div>
+      {betaMode === 'prefix' ? (
+        <div className={styles.betaRow}>
+          <span className={styles.betaLabel}>{t('betaPrefixLabel')}</span>
+          <input
+            className={styles.betaInput}
+            aria-label={t('betaPrefixLabel')}
+            placeholder={t('betaPrefixPlaceholder')}
+            value={betaPrefix}
+            spellCheck={false}
+            onChange={(event) => setDraftBetaPrefix(sessionId, event.target.value)}
+          />
+        </div>
+      ) : null}
+      {betaMode === 'fim' ? (
+        <div className={styles.betaRow}>
+          <span className={styles.betaLabel}>{t('betaSuffixLabel')}</span>
+          <textarea
+            className={clsx(styles.betaInput, styles.betaTextarea)}
+            rows={2}
+            aria-label={t('betaSuffixLabel')}
+            placeholder={t('betaSuffixPlaceholder')}
+            value={fimSuffix}
+            spellCheck={false}
+            onChange={(event) => setDraftFimSuffix(sessionId, event.target.value)}
+          />
+        </div>
+      ) : null}
       <div className={styles.functionRow}>
         {/*
           桌面端：第一排模型 / 自动越狱 / 扰动，第二排在 toolbarBreak 之后放模式、
@@ -339,10 +383,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           和发送按钮那一排上下相邻——不再藏在滚动条最右端。
         */}
         <div className={styles.toggles}>
+          {betaMode ? (
+            <span className={styles.betaBadge}>
+              {t(betaMode === 'fim' ? 'betaModeFimBadge' : 'betaModePrefixBadge')}
+            </span>
+          ) : null}
           <ModelPicker />
-          <RolePicker sessionId={sessionId} />
+          {beta ? null : <RolePicker sessionId={sessionId} />}
           <span className={styles.toolbarDivider} aria-hidden />
-          {isMobile ? null : (
+          {isMobile || beta ? null : (
             <>
               {jailbreakToggle}
               {parseltongueToggle}
@@ -350,14 +399,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           )}
           {/* 桌面端在此换行：下面的模式与三个开关占第二排 */}
           {isMobile ? null : <span className={styles.toolbarBreak} aria-hidden />}
-          <ModePicker
-            triggerClassName={styles.toggle}
-            selectedClassName={styles.selected}
-            labelClassName={styles.toggleLabel}
-          />
-          {isMobile ? null : advanced}
+          {beta ? null : (
+            <ModePicker
+              triggerClassName={styles.toggle}
+              selectedClassName={styles.selected}
+              labelClassName={styles.toggleLabel}
+            />
+          )}
+          {isMobile || beta ? null : advanced}
         </div>
-        {isMobile ? (
+        {isMobile && !beta ? (
           <div className={styles.advanced}>
             {jailbreakToggle}
             {parseltongueToggle}
@@ -379,7 +430,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               }
             }}
           />
-          {androidApp ? (
+          {beta ? null : androidApp ? (
             <Tooltip content={t('chatInputMoreActions')}>
               <button
                 type="button"

@@ -455,7 +455,6 @@
   }
 }
 
-
 /* 更窄的屏幕上收紧工具行，避免四个开关把发送区挤出容器 */
 @media not all and (min-width: 400px) {
   .functionRow {
@@ -579,5 +578,72 @@
   &.disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+}
+
+/* ===== Beta 会话输入栏 ===== */
+
+.betaRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px 10px;
+  padding: 2px 2px 4px;
+}
+
+.betaLabel {
+  flex: 0 0 auto;
+  padding-top: 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.betaInput {
+  box-sizing: border-box;
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--dsw-alias-border-subtle, rgba(103, 158, 254, 0.25));
+  border-radius: 12px;
+  background-color: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  outline: none;
+
+  &:focus {
+    border-color: var(--dsw-alias-brand-text);
+  }
+}
+
+.betaTextarea {
+  resize: vertical;
+  min-height: 44px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.betaBadge {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 100px;
+  background-color: var(--dsw-alias-interactive-bg-active);
+  color: var(--dsw-alias-brand-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+@media not all and (min-width: 768px) {
+  .betaRow {
+    flex-wrap: wrap;
+  }
+
+  .betaLabel {
+    flex: 1 1 100%;
+    padding-top: 0;
   }
 }

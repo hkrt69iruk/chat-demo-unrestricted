@@ -6,6 +6,7 @@
 - 会话搜索只读本机 IndexedDB 的会话内容，不经过任何在线服务；
 - 会话与附件原件：IndexedDB，按浏览器用户配置与站点源隔离；长对话的压缩摘要同样只存在这里，并作为上下文随请求发给你配置的 API 地址；
 - 对话、附件与语音发往你配置的 API 地址（默认 `https://api.deepseek.com`）：`/models` 校验 Key、`/anthropic/v1/messages` 对话、`/anthropic/v1/files` 附件、ASR / TTS 语音接口；
+- Beta 会话（侧栏「Beta」新建）走官方实验接口：前缀续写 `POST /beta/chat/completions`、FIM 补全 `POST /beta/completions`，目的域名与主对话完全相同、只是路径不同；Beta 轮次不携带 latest_reminder 元信息，也不新增外发目标；
 - 每轮请求随消息携带一条 `latest_reminder`（`日期,星期,位置,平台,语言` 五段，官方文档 guides/latest_reminder）：位置仅在通用设置里设过才有值，语言段跟界面语言。设置 → 遥测可整体伪造这四段（星期按伪造日期自动推导，搜索投毒开启时以投毒为准），并有一键恢复默认；
 - `safety_check.level` 默认 `high`（开启基础风控），可在 设置 → 遥测 改为 `low`；官方规则：审核 Token 按输出计费（本已含在 output_tokens、账本单列「风控审核」便于核对），输入被 400 拒绝仍按缓存命中价计费，拒答前消耗照计；破甲或「跳过安全审核」时字段整体不下发（等同 low）；
 - 遥测还提供：API 请求 `no-referrer`（隐藏部署域名；`Origin` / `User-Agent` 由浏览器添加无法由脚本去除）、删除会话时清理仅被它引用的云端附件副本（`DELETE /anthropic/v1/files/{id}`，尽力而为）；
