@@ -90,14 +90,28 @@ export const SessionView = ({
     setResult(null)
   }, [session.id])
 
-  // 侧栏菜单的「分享」请求：目标会话消费后立即清空
+  // 侧栏菜单或单条回复操作栏的「分享」请求：目标会话消费后立即清空。
+  // 从回复进入时预选它所属的那一轮，和官方点击某条回复上的分享一致。
   useEffect(() => {
-    if (pendingShare === session.id) {
-      consumeShareSelect(session.id)
-      setSelected(new Set<string>())
-      setSelecting(true)
+    if (pendingShare !== session.id) {
+      return
     }
-  }, [pendingShare, session.id])
+    const target = useShareSelect.getState().messageId
+    consumeShareSelect(session.id)
+    let initial: ReadonlySet<string> = new Set<string>()
+    if (target !== null) {
+      const messages = getVisibleMessages(session)
+      const index = messages.findIndex((message) => message.id === target)
+      for (let cursor = index; cursor >= 0; cursor -= 1) {
+        if (messages[cursor].role === 'user') {
+          initial = new Set([messages[cursor].id])
+          break
+        }
+      }
+    }
+    setSelected(initial)
+    setSelecting(true)
+  }, [pendingShare, session])
 
   const toggleRound = (id: string) => {
     setSelected((previous) => {

@@ -462,8 +462,8 @@ export const WorkspaceSetting = () => {
           />
           <div className={styles.editorFoot}>
             <span className={styles.counter}>
-              {formatBytes(new TextEncoder().encode(draft.content).length)} · {draft.content.length}{' '}
-              字符
+              {formatBytes(new TextEncoder().encode(draft.content).length)} ·{' '}
+              {t('workspaceEditorChars', { count: draft.content.length })}
             </span>
             <div className={styles.editorActions}>
               <Button size="s" variant="outlined" onClick={() => setDraft(null)}>

@@ -1118,12 +1118,11 @@ const TelemetrySettings = () => {
       {shareBackend === 'paste' ? (
         <pre className={styles.telemetryPreview}>{t('telemetrySharePasteNote')}</pre>
       ) : null}
-      <SettingCell
-        label={t('telemetryShareEncryptLabel')}
-        description={t('telemetryShareEncryptDesc')}
-        status={shareBackend === 'fragment' ? { key: 'telemetryShareEncryptOnlyPaste' } : null}
-        action={
+      <div className={styles.telemetryFields}>
+        <div className={styles.telemetryField}>
+          <span className={styles.telemetryFieldLabel}>{t('telemetryShareEncryptLabel')}</span>
           <Select<ShareEncryptionChoice>
+            className={styles.telemetrySelect}
             ariaLabel={t('telemetryShareEncryptLabel')}
             value={shareEncryption}
             disabled={shareBackend === 'fragment'}
@@ -1136,8 +1135,13 @@ const TelemetrySettings = () => {
             ]}
             onChange={setShareEncryption}
           />
-        }
-      />
+        </div>
+      </div>
+      <pre className={styles.telemetryPreview}>
+        {shareBackend === 'fragment'
+          ? `${t('telemetryShareEncryptOnlyPaste')} ${t('telemetryShareEncryptDesc')}`
+          : t('telemetryShareEncryptDesc')}
+      </pre>
       <SettingCell
         label={t('telemetryShareBurnLabel')}
         description={t('telemetryShareBurnDesc')}
@@ -1181,7 +1185,12 @@ const ChangelogSetting = () => {
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
       title: 'changelogV2738Title',
-      items: ['changelogV2738Features', 'changelogV2738ShareEncrypt'],
+      items: [
+        'changelogV2738Features',
+        'changelogV2738ShareEncrypt',
+        'changelogV2738ShareAction',
+        'changelogV2738I18n',
+      ],
     },
     {
       title: 'changelogV2737Title',

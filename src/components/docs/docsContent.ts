@@ -213,7 +213,7 @@ const zh: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'The share button in the chat header and “Share” in the sidebar session menu switch the chat into a selection mode: pick whole rounds (a question plus its answer) with the round checkboxes, or select all. The bottom bar shows the selected count and “Create and copy”, which writes the link to the clipboard and opens it in a dialog. Settings → Telemetry → Share links switches the backend; links from either mode open without an API key.',
+          text: 'The share button in the chat header, “Share” in the sidebar session menu and the share icon in any reply’s action bar all switch the chat into a selection mode (sharing from an answer preselects its round): pick whole rounds (a question plus its answer) with the round checkboxes, or select all. The bottom bar shows the selected count and “Create and copy”, which writes the link to the clipboard and opens it in a dialog. Settings → Telemetry → Share links switches the backend; links from either mode open without an API key.',
         },
         {
           type: 'ul',

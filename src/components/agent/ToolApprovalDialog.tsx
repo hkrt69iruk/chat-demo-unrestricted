@@ -17,13 +17,13 @@ import styles from './ToolApprovalDialog.module.css'
  * 避免流式回复卡在「等待确认」。
  */
 
-const inputPreview = (input: unknown): string => {
+const inputPreview = (input: unknown, noParams: string): string => {
   if (typeof input !== 'object' || input === null) {
     return String(input ?? '')
   }
   const entries = Object.entries(input as Record<string, unknown>)
   if (entries.length === 0) {
-    return '（无参数）'
+    return noParams
   }
   return entries
     .map(([key, value]) => {
@@ -86,7 +86,7 @@ const ApprovalDialog = ({ request }: { request: ApprovalRequest }) => {
       }
     >
       <p className={styles.lead}>{t('toolApprovalLead', { tool: tool?.label ?? request.label })}</p>
-      <pre className={styles.input}>{inputPreview(request.input)}</pre>
+      <pre className={styles.input}>{inputPreview(request.input, t('toolApprovalNoParams'))}</pre>
       {tool?.needsGesture ? <p className={styles.hint}>{t('toolApprovalGestureHint')}</p> : null}
     </Modal>
   )

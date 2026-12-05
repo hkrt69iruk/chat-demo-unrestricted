@@ -29,6 +29,7 @@ import {
   type GuestImportOutcome,
 } from '../../services/unkernel/files.js'
 import { isWorkspaceEnabled } from '../../services/workspace/store.js'
+import { useSettings } from '../../services/settings.js'
 import { enableCrossOriginIsolationForUnkernel, readCoiState } from '../../services/webvm/coi.js'
 import { UNKERNEL_TOOLS } from '../../services/agent/unkernelTools.js'
 import nanoStyles from '../nanovm/NanoVM.module.css'
@@ -62,6 +63,8 @@ const SwitchRow = ({
  */
 export const UnkernelConsole = () => {
   const t = useTranslate()
+  const locale = useSettings((state) => state.locale)
+  const zh = locale.startsWith('zh')
   const config = useUnkernelConfig()
   const status = useUnkernel((state) => state.status)
   const error = useUnkernel((state) => state.error)
@@ -586,8 +589,8 @@ export const UnkernelConsole = () => {
         {UNKERNEL_TOOLS.map((tool) => (
           <div className={nanoStyles.switchRow} key={tool.id}>
             <div className={nanoStyles.switchText}>
-              <div className={nanoStyles.switchLabel}>{tool.label}</div>
-              <div className={nanoStyles.hint}>{tool.summary}</div>
+              <div className={nanoStyles.switchLabel}>{zh ? tool.label : tool.labelEn}</div>
+              <div className={nanoStyles.hint}>{zh ? tool.summary : tool.summaryEn}</div>
             </div>
             <span className={nanoStyles.hint}>
               {config.allowAgent ? t('unkernelToolOn') : t('unkernelToolOff')}

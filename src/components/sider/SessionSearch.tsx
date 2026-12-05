@@ -45,8 +45,8 @@ const BranchIcon = () => (
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-/** 今天显示 HH:mm，昨天显示「昨天」，同年显示 M月D日 */
-const formatHitTime = (timestamp: number) => {
+/** 今天显示 HH:mm，昨天显示「昨天」，同年显示月日，跨年显示完整日期（跟随界面语言） */
+const formatHitTime = (timestamp: number, t: ReturnType<typeof useTranslate>) => {
   const date = new Date(timestamp)
   const now = new Date()
   if (date.toDateString() === now.toDateString()) {
@@ -55,12 +55,14 @@ const formatHitTime = (timestamp: number) => {
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) {
-    return '昨天'
+    return t('searchYesterday')
   }
+  const month = date.getMonth() + 1
+  const day = date.getDate()
   if (date.getFullYear() === now.getFullYear()) {
-    return `${date.getMonth() + 1}月${date.getDate()}日`
+    return t('searchDateSameYear', { month, day })
   }
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+  return t('searchDateFull', { year: date.getFullYear(), month, day })
 }
 
 /**
@@ -231,7 +233,7 @@ export const SessionSearch = ({ onClose }: { onClose: () => void }) => {
                           <span className={styles.resultTitle}>
                             {hit.sessionTitle || t('untitledChat')}
                           </span>
-                          <span className={styles.resultTime}>{formatHitTime(hit.updatedAt)}</span>
+                          <span className={styles.resultTime}>{formatHitTime(hit.updatedAt, t)}</span>
                         </span>
                         <span className={styles.resultSnippetRow}>
                           {hit.totalBranches > 1 ? (

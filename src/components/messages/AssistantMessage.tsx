@@ -22,6 +22,8 @@ import type { AssistantMessage as AssistantMessageType } from '../../services/ch
 import { applySTMs, getEnabledModules } from '../../services/unrestricted/stm.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
+import { IconShareOutline16 } from '../base/icons.js'
+import { requestShareSelect } from '../share/shareSelectState.js'
 import { Button } from '../base/Button.js'
 import { showToast } from '../base/toastState.js'
 import { rateReply } from '../../services/chat/feedbackStore.js'
@@ -216,6 +218,13 @@ export const AssistantMessage = memo(function AssistantMessage({
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
             {copyText ? <CopyButton text={copyText} /> : null}
+            <IconButton
+              icon={<IconShareOutline16 />}
+              tooltip={t('shareEntry')}
+              tooltipPlacement="bottom"
+              disabled={busy}
+              onClick={() => requestShareSelect(sessionId, message.id)}
+            />
             {responseText && !refused ? (
               <ReadAloudButton
                 sessionId={sessionId}

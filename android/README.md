@@ -17,7 +17,7 @@
 `android/deepseek-unrestricted-2.7.38.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 308，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`c79fe476a62736a5b005de5fe7cca80078900ec386c1982f725153af7c04d9bc`（约 113.5 MiB，118,987,765 字节）。
+SHA-256：`34bac5ef097514ad63134e6d2c5e5aa1f9ef81332fddfefc3bd3d195a4fafe47`（约 113.5 MiB，118,991,861 字节）。
 
 ## 上传 Release
 

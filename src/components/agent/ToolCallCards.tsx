@@ -89,7 +89,7 @@ const ArtifactCard = ({ artifact }: { artifact: ToolArtifact }) => {
       {open ? (
         <pre className={styles.artifactPreview} aria-label={artifact.name}>
           {artifact.text.length > 20_000
-            ? `${artifact.text.slice(0, 20_000)}\n\n…（已截断预览）`
+            ? `${artifact.text.slice(0, 20_000)}\n\n${t('toolArtifactTruncated')}`
             : artifact.text}
         </pre>
       ) : null}
