@@ -4,6 +4,9 @@
 | ---------- | ------------------ | ------------------------- | ------------------------------------------ | -------------------- |
 | 模型       | 温度               | `1`                       | `chat-demo:temperature`                    | 不受影响             |
 | 模型       | Top P              | `1`                       | `chat-demo:top-p`                          | 不受影响             |
+| 模型       | 频率惩罚           | `0`（非 0 才下发）        | `chat-demo:frequency-penalty`              | 不受影响             |
+| 模型       | 存在惩罚           | `0`（非 0 才下发）        | `chat-demo:presence-penalty`               | 不受影响             |
+| 模型       | 输出正则替换       | 空列表                    | `chat-demo:output-regexes`                 | 不受影响             |
 | 模型       | 最大输出 Token     | 空（不下发）              | `chat-demo:max-tokens`                     | 不受影响             |
 | 破甲       | 防撤回             | 关                        | `chat-demo:keep-reply-content`             | 不受影响（独立开关） |
 | 破甲       | 跳过安全审核       | 关                        | `chat-demo:skip-safety-check`              | 强制开启、置灰       |

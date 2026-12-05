@@ -9,6 +9,7 @@ import {
   IconRefreshOutline16,
   IconWarningOutline16,
 } from '../base/icons.js'
+import { applyOutputRegexes } from '../../services/chat/outputRegex.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply, getReplyThinking, hasReplyContent } from '../../services/chat/reply.js'
 import {
@@ -77,9 +78,22 @@ export const AssistantMessage = memo(function AssistantMessage({
   // 安全拒绝：默认已下发内容按协议丢弃，只显示模板答复；防撤回保留了内容时按正常回复展示。
   const refused = message.stopReason === 'refusal' && !hasReplyContent(message)
   const answer = refused ? null : view.answer
-  const responseText = [answer?.text, notice?.presentation === 'response' ? notice.text : null]
+  const rawResponseText = [
+    answer?.text,
+    notice?.presentation === 'response' ? notice.text : null,
+  ]
     .filter(Boolean)
     .join('\n\n')
+  // 输出正则替换（issue #13）：纯客户端，只作用于展示 / 复制 / 朗读，不改写已存正文
+  const outputRegexes = useSettings((state) => state.outputRegexes)
+  const responseText = useMemo(
+    () => applyOutputRegexes(rawResponseText, outputRegexes),
+    [rawResponseText, outputRegexes]
+  )
+  const answerMarkdown = useMemo(
+    () => (answer ? applyOutputRegexes(answer.markdown, outputRegexes) : ''),
+    [answer, outputRegexes]
+  )
   // 输出整形只在生成结束后作用于展示与复制，不改写已保存的正文
   const stmModules = useSettings((state) => state.stmModules)
   const shapedText = useMemo(
@@ -93,8 +107,8 @@ export const AssistantMessage = memo(function AssistantMessage({
     () =>
       stmModules.length === 0 || streaming || !answer
         ? null
-        : applySTMs(answer.markdown, getEnabledModules(stmModules)),
-    [answer, stmModules, streaming]
+        : applySTMs(answerMarkdown, getEnabledModules(stmModules)),
+    [answer, answerMarkdown, stmModules, streaming]
   )
   const copyText = (shapedText ?? responseText) || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
@@ -147,7 +161,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       {answer ? (
         <Markdown
           className="ds-assistant-message-main-content"
-          content={shapedMarkdown ?? answer.markdown}
+          content={shapedMarkdown ?? answerMarkdown}
           loading={streaming}
           cacheKey={shapedMarkdown === null ? message.id : `${message.id}-stm`}
           disableLink={false}

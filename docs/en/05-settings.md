@@ -4,6 +4,9 @@
 | ----------------- | ------------------------------------ | ---------------------------- | ------------------------------------------ | ------------------------------- |
 | Model             | Temperature                          | `1`                          | `chat-demo:temperature`                    | Unaffected                      |
 | Model             | Top P                                | `1`                          | `chat-demo:top-p`                          | Unaffected                      |
+| Model             | Frequency penalty                    | `0` (sent only when non-zero) | `chat-demo:frequency-penalty`             | Unaffected                      |
+| Model             | Presence penalty                     | `0` (sent only when non-zero) | `chat-demo:presence-penalty`              | Unaffected                      |
+| Model             | Output regex replace                 | empty list                   | `chat-demo:output-regexes`                 | Unaffected                      |
 | Model             | Max output tokens                    | empty (not sent)             | `chat-demo:max-tokens`                     | Unaffected                      |
 | Jailbreak         | Anti-retraction                      | off                          | `chat-demo:keep-reply-content`             | Unaffected (independent switch) |
 | Jailbreak         | Skip safety check                    | off                          | `chat-demo:skip-safety-check`              | Forced on, disabled             |

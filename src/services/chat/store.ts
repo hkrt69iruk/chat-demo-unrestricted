@@ -2281,6 +2281,12 @@ const runBetaTurn = async (
               : {
                   ...(settings.temperature !== 1 ? { temperature: settings.temperature } : {}),
                   ...(settings.topP !== 1 ? { top_p: settings.topP } : {}),
+                  ...(settings.frequencyPenalty !== 0
+                    ? { frequency_penalty: settings.frequencyPenalty }
+                    : {}),
+                  ...(settings.presencePenalty !== 0
+                    ? { presence_penalty: settings.presencePenalty }
+                    : {}),
                 }),
           },
           controller.signal
@@ -2441,6 +2447,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           promptPreset,
           temperature,
           topP,
+          frequencyPenalty,
+          presencePenalty,
           unrestricted,
           autoTune,
           autoTuneStrategy,
@@ -2682,6 +2690,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                   : {}),
                 temperature: autoTuned?.params.temperature ?? temperature,
                 top_p: autoTuned?.params.top_p ?? topP,
+                // 惩罚滑块（issue #13）：0 时完全不下发，请求体与旧版逐字节一致，不动提示词缓存
+                ...(frequencyPenalty !== 0 ? { frequency_penalty: frequencyPenalty } : {}),
+                ...(presencePenalty !== 0 ? { presence_penalty: presencePenalty } : {}),
                 ...(maxTokens === null ? {} : { max_tokens: maxTokens }),
                 // 大输入时三项都不下发：任意一项都会让服务端改用 32768 token 的用户输入上限
                 ...(stripDeepseekExtensions

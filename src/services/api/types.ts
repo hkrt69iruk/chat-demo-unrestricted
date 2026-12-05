@@ -234,6 +234,10 @@ export type CreateMessageRequest = {
   temperature?: number
   /** 核采样阈值 0–1 */
   top_p?: number
+  /** 频率惩罚 -2–2；0 时不下发（OpenAI 兼容端点正式支持，Anthropic 兼容端点容忍） */
+  frequency_penalty?: number
+  /** 存在惩罚 -2–2；0 时不下发 */
+  presence_penalty?: number
   /** 本次回复的输出上限（含思考 token）；不传时由服务端决定 */
   max_tokens?: number
   /** 不传表示本轮不声明任何服务端工具 */
@@ -358,6 +362,10 @@ export type BetaChatCompletionRequest = {
   max_tokens?: number
   temperature?: number
   top_p?: number
+  /** 频率惩罚；0 时不下发 */
+  frequency_penalty?: number
+  /** 存在惩罚；0 时不下发 */
+  presence_penalty?: number
   stop?: string[]
 }
 

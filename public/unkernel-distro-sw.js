@@ -17,9 +17,11 @@
  * 206 + Content-Range。文件名自带内容哈希，缓存永不失效。
  *
  * scope 要盖住 /unkernel/ 本身：SW 只处理它控制的客户端发出的请求，unkernel
- * 页面在 /unkernel/ 下，它的镜像 fetch 才会进来。除 distro 切片外一律原样透传，
- * 不影响跨源隔离（同源 iframe 继承父页面）与 vm-sw（scope /unkernel/vm/ 更具体）。
- * APK 的本地服务 Range 本来就是对的，应用不会在 APK 内注册这个 worker。
+ * 页面在 /unkernel/ 下，它的镜像 fetch 才会进来。除 distro 切片外的同源 GET/HEAD
+ * 透传时补上与 coi-sw 相同的 COOP/COEP/CRP 头——本 scope 比 coi-sw（/）更具体，
+ * 会接管 unkernel iframe 的导航响应，缺了这组头 Firefox 会拒绝加载（COEP_FAILED）。
+ * vm-sw（scope /unkernel/vm/）更具体，预览功能不受影响。APK 的本地服务 Range
+ * 本来就是对的，应用不会在 APK 内注册这个 worker。
  */
 'use strict'
 
@@ -122,10 +124,44 @@ async function serve(request) {
 
 self.__parseRange = parseRange
 
+/*
+ * 非 distro 的同源请求（页面导航、JS/CSS/wasm）：必须像 coi-sw 一样透传并补上
+ * COOP/COEP/CRP。这个 worker 的 scope（/unkernel/）比 coi-sw（/）更具体，会接管
+ * unkernel iframe 的导航响应；少了这组头，Firefox 在 COEP 隔离的父页面里会直接
+ * 拒绝加载该页面（NS_ERROR_DOM_COEP_FAILED：安全配置与上个页面不一致）。
+ */
+async function passthrough(request) {
+  const response = await fetch(request)
+  if (response.status === 0 || response.type === 'opaque') {
+    return response
+  }
+  const headers = new Headers(response.headers)
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  headers.set('Cross-Origin-Embedder-Policy', 'credentialless')
+  headers.set('Cross-Origin-Resource-Policy', 'cross-origin')
+  if (response.redirected) {
+    headers.set('location', response.url)
+    return new Response(null, { headers, status: 301, statusText: response.statusText })
+  }
+  return new Response(request.method === 'HEAD' ? null : response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  })
+}
+
 self.addEventListener('fetch', (event) => {
-  if (!isDistro(event.request)) {
+  const request = event.request
+  if (isDistro(request)) {
+    event.respondWith(serve(request))
     return
   }
-  console.log('[distro-sw] intercept', event.request.url)
-  event.respondWith(serve(event.request))
+  // 其余只接管同源 GET/HEAD（与 coi-sw 同样的范围），其它一律放行
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return
+  }
+  if (new URL(request.url).origin !== self.location.origin) {
+    return
+  }
+  event.respondWith(passthrough(request))
 })

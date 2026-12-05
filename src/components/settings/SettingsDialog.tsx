@@ -22,6 +22,7 @@ import {
   IconTerminalOutline16,
   IconTelemetryOutline16,
   IconThinkOutline16,
+  IconTrashOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
 import {
@@ -110,6 +111,9 @@ import {
   setTemperature,
   setThemePreference,
   setTopP,
+  setFrequencyPenalty,
+  setPresencePenalty,
+  setOutputRegexes,
   setTtsVoice,
   setUnrestricted,
   useSettings,
@@ -138,11 +142,14 @@ import { formatCustomCotContext } from '../../services/chat/customCot.js'
 import { DEFAULT_CUSTOM_COT } from '../../services/chat/defaultCot.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ParamControl } from './ParamControls.js'
+import { createId } from '../../utils/id.js'
+import type { OutputRegexRule } from '../../services/chat/outputRegex.js'
 import { StatsSettings } from './StatsSettings.js'
 import { AgentToolsSetting } from './AgentToolsSetting.js'
 import { WorkspaceSetting } from './WorkspaceSetting.js'
@@ -1871,10 +1878,103 @@ const ChangelogSetting = () => {
  * 模型参数与回复开关：采样温度、Top P、每次回复的输出上限、流式输出与自动压缩。
  * 防撤回、跳过安全审核、拒绝后继续生成等绕过项集中在「破甲」页。
  */
+/**
+ * 输出正则替换规则编辑（issue #13）：规则只在本机生效，
+ * 作用于回答的展示 / 复制 / 朗读，不写回已保存的正文。
+ */
+const OutputRegexRules = () => {
+  const t = useTranslate()
+  const rules = useSettings((state) => state.outputRegexes)
+  const patch = (id: string, next: Partial<OutputRegexRule>) =>
+    setOutputRegexes(rules.map((rule) => (rule.id === id ? { ...rule, ...next } : rule)))
+  const isPatternValid = (pattern: string, flags: string) => {
+    if (pattern === '') {
+      return true
+    }
+    try {
+      void new RegExp(pattern, flags)
+      return true
+    } catch {
+      return false
+    }
+  }
+  return (
+    <div className={styles.regexBlock}>
+      <div className={styles.regexHeader}>
+        <div className={styles.regexTitle}>{t('settingsOutputRegex')}</div>
+        <Button
+          size="s"
+          variant="outlined"
+          onClick={() =>
+            setOutputRegexes([
+              ...rules,
+              { id: createId(), pattern: '', flags: 'g', replacement: '', enabled: true },
+            ])
+          }
+        >
+          {t('outputRegexAdd')}
+        </Button>
+      </div>
+      <div className={styles.regexDesc}>{t('settingsOutputRegexDescription')}</div>
+      {rules.length === 0 ? (
+        <div className={styles.regexEmpty}>{t('outputRegexEmpty')}</div>
+      ) : (
+        rules.map((rule) => (
+          <div key={rule.id} className={styles.regexRow}>
+            <input
+              className={styles.telemetryInput}
+              aria-label={t('outputRegexPattern')}
+              placeholder={t('outputRegexPattern')}
+              maxLength={500}
+              spellCheck={false}
+              value={rule.pattern}
+              onChange={(event) => patch(rule.id, { pattern: event.target.value })}
+            />
+            <input
+              className={styles.regexFlags}
+              aria-label={t('outputRegexFlags')}
+              title={t('outputRegexFlags')}
+              maxLength={7}
+              spellCheck={false}
+              value={rule.flags}
+              onChange={(event) => patch(rule.id, { flags: event.target.value })}
+            />
+            <input
+              className={styles.telemetryInput}
+              aria-label={t('outputRegexReplacement')}
+              placeholder={t('outputRegexReplacement')}
+              maxLength={2000}
+              spellCheck={false}
+              value={rule.replacement}
+              onChange={(event) => patch(rule.id, { replacement: event.target.value })}
+            />
+            <Switch
+              checked={rule.enabled}
+              onChange={(enabled) => patch(rule.id, { enabled })}
+              label={t('outputRegexEnabled')}
+            />
+            <IconButton
+              size="xs"
+              icon={<IconTrashOutline16 />}
+              tooltip={t('outputRegexDelete')}
+              onClick={() => setOutputRegexes(rules.filter((item) => item.id !== rule.id))}
+            />
+            {!isPatternValid(rule.pattern, rule.flags) ? (
+              <span className={styles.regexInvalid}>{t('outputRegexInvalid')}</span>
+            ) : null}
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
 const ModelSettings = () => {
   const t = useTranslate()
   const temperature = useSettings((state) => state.temperature)
   const topP = useSettings((state) => state.topP)
+  const frequencyPenalty = useSettings((state) => state.frequencyPenalty)
+  const presencePenalty = useSettings((state) => state.presencePenalty)
   const maxTokens = useSettings((state) => state.maxTokens)
   const model = useSettings((state) => state.model)
   const streamOutput = useSettings((state) => state.streamOutput)
@@ -1937,6 +2037,39 @@ const ModelSettings = () => {
           />
         }
       />
+      <SettingCell
+        label={t('settingsFrequencyPenalty')}
+        description={t('settingsFrequencyPenaltyDescription')}
+        status={null}
+        className={paramStyles.cell}
+        action={
+          <ParamControl
+            label={t('settingsFrequencyPenalty')}
+            value={frequencyPenalty}
+            min={-2}
+            max={2}
+            step={0.1}
+            onChange={(value) => setFrequencyPenalty(value ?? 0)}
+          />
+        }
+      />
+      <SettingCell
+        label={t('settingsPresencePenalty')}
+        description={t('settingsPresencePenaltyDescription')}
+        status={null}
+        className={paramStyles.cell}
+        action={
+          <ParamControl
+            label={t('settingsPresencePenalty')}
+            value={presencePenalty}
+            min={-2}
+            max={2}
+            step={0.1}
+            onChange={(value) => setPresencePenalty(value ?? 0)}
+          />
+        }
+      />
+      <OutputRegexRules />
       <SettingCell
         label={t('settingsMaxTokens')}
         description={t('settingsMaxTokensDescription')}

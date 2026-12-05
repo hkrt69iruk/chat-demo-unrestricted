@@ -117,7 +117,7 @@ export const en = {
   telemetryShareEndpointLabel: 'Paste service endpoint',
   telemetrySharePasteNote: 'Opening a share link only fetches from pastes.dev, gist.githubusercontent.com and the host entered here, so a crafted link cannot turn the page into a proxy.',
   changelogV2741Title: 'v2.7.41 · 2026-12',
-  changelogV2741Features: 'unkernel gains a distro-image repair layer: a Service Worker scoped to /unkernel/ downloads each .erofs image once in full, caches it, and answers every Range request with an exact local 206 + Content-Range slice — so Linux boots even when the CDN or reverse proxy in front of the site mangles Range passthrough (measured on Dooki CDN: range bodies over-long or with wrong content; a 307 to raw does not help either, since cross-origin responses hide Content-Range from page scripts). Verified by booting Alpine against a server with no Range support at all and running a command inside the guest. The APK skips the worker — its local server already handles Range correctly.',
+  changelogV2741Features: 'unkernel gains a distro-image repair layer: a Service Worker scoped to /unkernel/ downloads each .erofs image once in full, caches it, and answers every Range request with an exact local 206 + Content-Range slice — so Linux boots even when the CDN or reverse proxy in front of the site mangles Range passthrough (measured on Dooki CDN: range bodies over-long or with wrong content; a 307 to raw does not help either, since cross-origin responses hide Content-Range from page scripts). Verified by booting Alpine against a server with no Range support at all and running a command inside the guest. The APK skips the worker — its local server already handles Range correctly. Also new: frequency / presence penalty sliders in Settings → Model (only sent when non-zero, so the default keeps prompt caching untouched) and client-side output regex replace rules (issue #13).',
   changelogV2740Title: 'v2.7.40 · 2026-12',
   changelogV2740Features: 'APK adaptations: the UI now follows the system dark (night) mode — page, status bar and navigation bar switch together; relaunching right after backing out reuses the local server, fixing the “bind failed: EADDRINUSE” startup error page; the back gesture now unwinds one layer at a time (share selection, shared page, drawer, docs, dialogs) before leaving the app; the share “Select conversation” page matches the official design — square checkboxes beside every message, tap a row to toggle it, with a “Select all” checkbox and a “Create share link” button in the bottom bar; fixed the docs “Share links” chapter showing no Chinese translation in the Chinese UI (the English chapter had been misplaced inside the Chinese document).',
   changelogV2739Title: 'v2.7.39 · 2026-12',
@@ -947,6 +947,23 @@ export const en = {
   settingsTopP: 'Top P',
   settingsTopPDescription:
     'Nucleus sampling threshold from 0.01 to 1. Usually adjust only one of temperature and Top P.',
+  settingsFrequencyPenalty: 'Frequency penalty',
+  settingsFrequencyPenaltyDescription:
+    'frequency_penalty, -2 to 2, default 0: penalises tokens by how often they already appeared — the bigger it is, the harder verbal tics survive. Sent in the request only when non-zero; the OpenAI-compatible endpoint supports it officially and the Anthropic-compatible endpoint accepts it too. At 0 the payload is byte-for-byte what it used to be, so prompt caching is untouched.',
+  settingsPresencePenalty: 'Presence penalty',
+  settingsPresencePenaltyDescription:
+    'presence_penalty, -2 to 2, default 0: penalises a token as soon as it appeared at all, nudging the model onto new topics; 0.2–0.6 is a mild anti-repetition range. Same send-only-when-non-zero rule as frequency penalty. AutoTune-computed penalties still only pick the strategy and are not sent.',
+  settingsOutputRegex: 'Output regex replace',
+  settingsOutputRegexDescription:
+    'Applied locally in the browser: every enabled rule rewrites the display, copy and read-aloud text of replies in order (JS regex, global by default; invalid patterns are skipped). Ideal for stripping verbal tics like “slightly tilts head” and formatting glitches. Saved message text is never rewritten — disable or delete a rule and the original is right back; zero token cost, no effect on prompt caching.',
+  outputRegexAdd: 'Add rule',
+  outputRegexEmpty: 'No rules yet. Example: pattern \\bslightly tilts (?:her|his|their) head\\b with an empty replacement removes the tic.',
+  outputRegexPattern: 'Pattern (regex)',
+  outputRegexFlags: 'Flags',
+  outputRegexReplacement: 'Replace with',
+  outputRegexEnabled: 'Enable this rule',
+  outputRegexDelete: 'Delete this rule',
+  outputRegexInvalid: 'Invalid regex; this rule is skipped for now',
   settingsMaxTokens: 'Max output tokens',
   settingsMaxTokensDescription:
     'Cap for each reply, including thinking. Leave empty to use the server default.',

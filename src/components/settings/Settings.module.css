@@ -1169,3 +1169,65 @@
     flex: 1 1 100%;
   }
 }
+
+/* 输出正则替换规则编辑（设置 → 模型） */
+.regexBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+
+.regexHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.regexTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.regexDesc {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: pre-wrap;
+}
+
+.regexEmpty {
+  font-size: 13px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.regexRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.regexFlags {
+  box-sizing: border-box;
+  width: 56px;
+  padding: 7px 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+.regexInvalid {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--dsw-alias-state-error-primary);
+}

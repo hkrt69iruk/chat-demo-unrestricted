@@ -65,9 +65,10 @@ test('isDistro 判定：只接同源 .erofs GET/HEAD', () => {
   const distro = mk('http://localhost:8090/unkernel/distros/alpine-4253.erofs')
   fetchHandler(distro)
   assert.equal(distro.responded, true)
+  // 非 distro 的同源请求也要接管（透传 + COOP/COEP/CRP 头，见 Firefox COEP_FAILED）
   const page = mk('http://localhost:8090/unkernel/index.html')
   fetchHandler(page)
-  assert.equal(page.responded, undefined)
+  assert.equal(page.responded, true)
   const foreign = mk('https://evil.example/unkernel/distros/a.erofs')
   fetchHandler(foreign)
   assert.equal(foreign.responded, undefined)

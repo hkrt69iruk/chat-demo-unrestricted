@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { normalizeOutputRegexRule, type OutputRegexRule } from './chat/outputRegex.js'
 import { DEFAULT_CUSTOM_COT } from './chat/defaultCot.js'
 import type { TtsVoice } from './api/speech.js'
 import type { ChatModel } from './api/types.js'
@@ -136,6 +137,12 @@ type Settings = {
   temperature: number
   /** 核采样阈值 0–1，默认 1 */
   topP: number
+  /** frequency_penalty -2–2，默认 0；只在非 0 时随请求下发 */
+  frequencyPenalty: number
+  /** presence_penalty -2–2，默认 0；只在非 0 时随请求下发 */
+  presencePenalty: number
+  /** 输出正则替换规则：客户端作用于回答的展示/复制/朗读，不改已存正文 */
+  outputRegexes: OutputRegexRule[]
   /** 每次回复的最大输出 Token；null 表示使用服务端默认值 */
   maxTokens: number | null
   /** 解除限制模式：把系统提示词换成破限提示词，并把安全审核降到默认档 */
@@ -297,6 +304,9 @@ const KEYS = {
   attachmentPoison: 'chat-demo:attachment-poison',
   temperature: 'chat-demo:temperature',
   topP: 'chat-demo:top-p',
+  frequencyPenalty: 'chat-demo:frequency-penalty',
+  presencePenalty: 'chat-demo:presence-penalty',
+  outputRegexes: 'chat-demo:output-regexes',
   maxTokens: 'chat-demo:max-tokens',
   unrestricted: 'chat-demo:unrestricted',
   keepReplyContent: 'chat-demo:keep-reply-content',
@@ -453,6 +463,24 @@ const initialNumber = (key: string, fallback: number, min: number, max: number):
   }
   const value = Number(raw)
   return Number.isFinite(value) && value >= min && value <= max ? value : fallback
+}
+
+const initialOutputRegexes = (): OutputRegexRule[] => {
+  const raw = read(KEYS.outputRegexes)
+  if (raw === null || raw === '') {
+    return []
+  }
+  try {
+    const value: unknown = JSON.parse(raw)
+    if (!Array.isArray(value)) {
+      return []
+    }
+    return value
+      .map((item) => normalizeOutputRegexRule(item))
+      .filter((item): item is OutputRegexRule => item !== null)
+  } catch {
+    return []
+  }
 }
 
 const MEMORY_DIMENSIONS = [64, 128, 256, 384, 768] as const
@@ -639,6 +667,9 @@ export const useSettings = create<Settings>(() => ({
   customTool: initialCustomTool(),
   temperature: initialNumber(KEYS.temperature, 1, 0, 2),
   topP: initialNumber(KEYS.topP, 1, 0.01, 1),
+  frequencyPenalty: initialNumber(KEYS.frequencyPenalty, 0, -2, 2),
+  presencePenalty: initialNumber(KEYS.presencePenalty, 0, -2, 2),
+  outputRegexes: initialOutputRegexes(),
   maxTokens: initialMaxTokens(),
   unrestricted: read(KEYS.unrestricted) === 'true',
   keepReplyContent: read(KEYS.keepReplyContent) === 'true',
@@ -834,6 +865,24 @@ export const setTopP = (topP: number) => {
   const value = Math.min(1, Math.max(0.01, Number(topP.toFixed(2))))
   write(KEYS.topP, String(value))
   useSettings.setState({ topP: value })
+}
+
+export const setFrequencyPenalty = (frequencyPenalty: number) => {
+  const value = Math.min(2, Math.max(-2, Number(frequencyPenalty.toFixed(2))))
+  write(KEYS.frequencyPenalty, String(value))
+  useSettings.setState({ frequencyPenalty: value })
+}
+
+export const setPresencePenalty = (presencePenalty: number) => {
+  const value = Math.min(2, Math.max(-2, Number(presencePenalty.toFixed(2))))
+  write(KEYS.presencePenalty, String(value))
+  useSettings.setState({ presencePenalty: value })
+}
+
+/** 整体替换输出正则规则列表（编辑弹窗按完整数组提交） */
+export const setOutputRegexes = (outputRegexes: OutputRegexRule[]) => {
+  write(KEYS.outputRegexes, JSON.stringify(outputRegexes))
+  useSettings.setState({ outputRegexes })
 }
 
 /** 传 null 表示使用服务端默认值，不写入请求 */
@@ -1299,6 +1348,9 @@ export const resetSettings = () => {
     customTool: DEFAULT_CUSTOM_INJECTION,
     temperature: 1,
     topP: 1,
+    frequencyPenalty: 0,
+    presencePenalty: 0,
+    outputRegexes: [],
     maxTokens: null,
     unrestricted: false,
     keepReplyContent: false,

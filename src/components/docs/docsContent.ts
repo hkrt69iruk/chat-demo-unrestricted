@@ -67,7 +67,7 @@ const zh: DocsDoc = {
               '通用设置',
               '主题、界面语言、朗读音色、位置、随对话更新的标题、回复展示（思考内容自动折叠）、每日用量与提醒',
             ],
-            ['模型', '当前模型、流式输出、温度、Top P、最大输出、自动压缩、关键词拒答'],
+            ['模型', '当前模型、流式输出、温度、Top P、频率/存在惩罚、输出正则替换、最大输出、自动压缩、关键词拒答'],
             ['角色', '角色卡：昵称、性别、人设、头像、自动记忆；会话在输入栏选角色'],
             ['本地模型', 'WebGPU 探测、WebLLM 模型目录、MLC-LLM API、模型包导入、缓存与上下文窗口'],
             [
@@ -333,6 +333,8 @@ const zh: DocsDoc = {
           rows: [
             ['温度 temperature', '1', '只影响采样；思考模式下服务端按 1 处理'],
             ['Top P', '1', '核采样阈值'],
+            ['频率惩罚 frequency_penalty', '0', '-2–2，按 token 出现次数惩罚重复；非 0 才下发'],
+            ['存在惩罚 presence_penalty', '0', '-2–2，token 出现过即惩罚、鼓励新话题；非 0 才下发'],
             ['最大输出 max_tokens', '跟随模型', '含思考 token；留空由服务端决定'],
             ['思考深度', '关闭', '0–4 档，映射到 budget_tokens 与 reasoning_effort'],
             ['自动压缩', '关闭', '开启后窗口 80% 触发，摘要替换旧历史'],
@@ -394,6 +396,25 @@ const zh: DocsDoc = {
         {
           type: 'p',
           text: 'max_tokens 是本次回复的输出上限，包含思考 token。留空表示由服务端决定；范围 1–65536。触到上限时 stop_reason 为 max_tokens，界面会显示「达到输出上限」，长文建议分段续写而不是一次拉满。',
+        },
+        { type: 'h3', text: '频率惩罚与存在惩罚（frequency_penalty / presence_penalty）' },
+        {
+          type: 'p',
+          text: '两者范围 -2–2，默认 0，在「设置 → 模型」用滑块调节。frequency_penalty 按 token 已经出现的次数累加惩罚（对口头禅式的高频短语最有效）；presence_penalty 只要 token 出现过就惩罚一次（更鼓励换新话题）。轻度抑制重复建议 0.2–0.6，过高会让用词变得生硬、甚至回避必要的代称。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '只在非 0 时才把这两个字段写进请求：值为 0 时请求体与旧版逐字节一致，不会打断提示词缓存。',
+            'OpenAI 兼容端点正式支持这两个参数；Anthropic 兼容端点（含思考模式）实测接受并透传采样。',
+            '自动调参算出的 penalty 仍只用于选择策略、不额外下发，避免与手动滑块互相覆盖。',
+            '配合「输出正则替换」：滑块从采样端降低重复概率，正则把漏网的固定口头禅直接从展示里抹掉，两者都是零 token 成本。',
+          ],
+        },
+        { type: 'h3', text: '输出正则替换（客户端规则）' },
+        {
+          type: 'p',
+          text: '「设置 → 模型 → 输出正则替换」可添加若干规则，每条是 JS 正则（默认补 g 全局标志）+ 替换文本，按顺序依次应用；无效正则或运行期抛错的规则自动跳过。规则只作用于回答的展示、复制与朗读，不写回已保存的正文——关掉或删除规则，原文立刻回来。典型用法：匹配 \\bslightly tilts (?:her|his|their) head\\b 并替换为空，去掉每几句一次的动作口头禅；或清理多余的 Markdown 残留。全程在本机进行，零 token 成本，也不影响提示词缓存。',
         },
         { type: 'h3', text: '思考深度与预算（reasoning effort / budget_tokens）' },
         {
@@ -1066,7 +1087,7 @@ const en: DocsDoc = {
             ],
             [
               'Model',
-              'Model, streaming, temperature, top_p, max output, auto compression, keyword refusal',
+              'Model, streaming, temperature, top_p, frequency / presence penalty, output regex replace, max output, auto compression, keyword refusal',
             ],
             [
               'Roles',
@@ -1361,6 +1382,8 @@ const en: DocsDoc = {
           rows: [
             ['temperature', '1', 'Sampling only; thinking mode is pinned to 1 by the server'],
             ['top_p', '1', 'Nucleus sampling threshold'],
+            ['frequency_penalty', '0', '-2 to 2, penalises tokens by how often they appeared; sent only when non-zero'],
+            ['presence_penalty', '0', '-2 to 2, penalises any token that appeared, favouring new topics; sent only when non-zero'],
             ['max_tokens', 'model default', 'Includes thinking tokens; empty means server default'],
             ['Thinking depth', 'off', '0–4 maps to budget_tokens and reasoning_effort'],
             [
@@ -1434,6 +1457,25 @@ const en: DocsDoc = {
         {
           type: 'p',
           text: 'max_tokens is the output cap for one reply, thinking tokens included. Empty means the server decides; the range is 1–65536. When the cap is hit, stop_reason is max_tokens and the UI says the output limit was reached; for long text, continuing in segments is more reliable than one huge cap.',
+        },
+        { type: 'h3', text: 'Frequency and presence penalty (frequency_penalty / presence_penalty)' },
+        {
+          type: 'p',
+          text: 'Both range from -2 to 2, default 0, and live on sliders in Settings → Model. frequency_penalty grows with how often a token already appeared (the sharper tool against verbal tics); presence_penalty fires once per token that appeared at all and pushes toward new topics. For mild de-duplication 0.2–0.6 works well; too high and the wording turns stiff, even avoiding necessary pronouns.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'The two fields are only added to the request when non-zero: at 0 the payload is byte-for-byte what it used to be, so prompt caching is never broken.',
+            'The OpenAI-compatible endpoint supports them officially; the Anthropic-compatible endpoint (including thinking mode) accepts and forwards the sampling in practice.',
+            'AutoTune-computed penalties still only pick the strategy and are not sent, so they never fight the manual sliders.',
+            'Pair them with Output regex replace: the sliders lower the probability of repetition at sampling time, the regex strips any fixed tic that still slips through — both at zero token cost.',
+          ],
+        },
+        { type: 'h3', text: 'Output regex replace (client-side rules)' },
+        {
+          type: 'p',
+          text: 'Settings → Model → Output regex replace lets you add rules, each a JS regex (a g flag is always added) plus a replacement, applied in order; invalid or throwing patterns are skipped. Rules affect the display, copy and read-aloud of replies only and never rewrite saved message text — disable or delete a rule and the original is right back. Typical use: match \\bslightly tilts (?:her|his|their) head\\b with an empty replacement to drop a per-few-sentences action tic, or clean stray Markdown. Everything runs locally at zero token cost and does not disturb prompt caching.',
         },
         { type: 'h3', text: 'Thinking depth (reasoning_effort / budget_tokens)' },
         {
