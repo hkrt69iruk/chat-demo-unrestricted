@@ -200,7 +200,7 @@ export const attachUnkernelFrame = (frame: HTMLIFrameElement) => {
       useUnkernel.setState({
         status: 'error',
         error:
-          'unkernel 页面被重定向到了其他源（CDN 307），该源拒绝被嵌入、HTML 还会按纯文本返回，无法加载。请把 CDN 的重定向规则只限定在 /unkernel/distros/ 镜像文件上，让 index.html 与 assets 继续由本站直接返回。',
+          'unkernel 页面被重定向到了其他源（CDN 307），该源拒绝被嵌入、HTML 还会按纯文本返回，无法加载。请取消 CDN 对 /unkernel/ 的重定向规则；注意单独把 distro 镜像 307 到 raw.githubusercontent.com 也不行——跨源响应里 Content-Range 对页面脚本不可见，加载器会报「server does not support Range requests」。CDN 必须同源透传 Range（该路径改回源直连即可）。',
       })
       return
     }
