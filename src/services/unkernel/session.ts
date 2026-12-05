@@ -184,6 +184,26 @@ export const attachUnkernelFrame = (frame: HTMLIFrameElement) => {
       useUnkernel.setState({ status: 'error', error: fatal })
       return
     }
+    // 页面被重定向到别的源（例如 CDN 把整段 /unkernel/ 307 到
+    // raw.githubusercontent.com）：iframe 拿不到 contentDocument，或落在
+    // about: 错误页上。这类源要么拒绝被嵌入（X-Frame-Options: deny），
+    // 要么把 HTML 按 text/plain 返回，页面永远启动不了——提前给出可执行的
+    // 提示，而不是空等 120 秒。
+    let doc: Document | null = null
+    try {
+      doc = frame.contentDocument
+    } catch {
+      doc = null
+    }
+    const docUrl = doc === null ? '' : doc.URL
+    if ((doc === null || docUrl.startsWith('about:')) && Date.now() - startedAt > 3000) {
+      useUnkernel.setState({
+        status: 'error',
+        error:
+          'unkernel 页面被重定向到了其他源（CDN 307），该源拒绝被嵌入、HTML 还会按纯文本返回，无法加载。请把 CDN 的重定向规则只限定在 /unkernel/distros/ 镜像文件上，让 index.html 与 assets 继续由本站直接返回。',
+      })
+      return
+    }
     if (Date.now() - startedAt > 120_000) {
       useUnkernel.setState({
         status: 'error',
