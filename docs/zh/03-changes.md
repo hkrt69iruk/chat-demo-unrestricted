@@ -1777,3 +1777,16 @@ if (toolUse) { ... } else {
 | Playwright（390×844 移动视口）：逐条勾选 / 整行点选 / 全选 / 底部按钮、`__dshNightMode` 切暗、返回手势 7 层（选择、抽屉、设置、弹窗、分享页、文档）、中英文档章节 | 25 项全部通过 |
 | `node --test`（133 项，含新增 nativeBack 栈 3 项）/ `pnpm type` / `pnpm lint` | 通过 |
 | javac（minSdk 24 / target 34）与 APK 签名构建 | 通过（versionCode 310） |
+
+### 3.80 发行版镜像修复层（2.7.41）
+
+- **问题链**：生产站套在 Dooki CDN 后面，实测它对 Range 请求的回答是坏的——`bytes=0-262143` 返回 262650 字节（前缀正确但多给尾巴）、其余 range 一律返回同一块 15250 字节的错位切片、`Content-Range` 总长也报错值；不带 Range 的完整下载则完全正确。unkernel 按 256 KiB 分片 Range 读取 `.erofs` 镜像，于是停在「longer than asked」/「server does not support Range requests」。曾尝试把 `/unkernel/` 整段 307 到 raw.githubusercontent.com：raw 的 Range 精确，但 HTML/JS 按 text/plain 发送且带 X-Frame-Options: deny，页面本身无法加载；只重定向 distros 也不行——浏览器会带着 Range 跟随跨源重定向、raw 也返回精确 206，但跨源响应默认不把 `Content-Range` 暴露给页面脚本（raw 不发 Access-Control-Expose-Headers），加载器读不到总长照样失败。
+- **修复层**：新增 `public/unkernel-distro-sw.js`（scope `/unkernel/`，由 `ensureDistroSw()` 在应用启动与打开面板时注册；APK 与不安全上下文自动跳过）。它只拦截 `/unkernel/distros/*.erofs`：第一次用不带 Range 的完整 GET 取回整个镜像（完整下载在任何 CDN 上都是对的），存进 Cache Storage（文件名自带内容哈希，永不失效），之后每个 Range 请求从本地字节切片，返回标准 `206 + Content-Range + Accept-Ranges`；其余请求原样透传，不影响 coi-sw（scope `/`）与 vm-sw（scope `/unkernel/vm/`）。整镜像下载失败时退回原始网络路径，行为与不注册完全一致。
+- **为什么不能直接取消加载器的判定**：实测只有第 0 块 range 的内容是正确的，其余 range 返回的都是同一块错位数据——放宽「longer than asked」只会把干净失败变成静默挂载损坏文件系统，判定本身是对的，坏的是数据。
+- **验证**：把 `dist/` 挂在完全不支持 Range 的 python http.server 上（等价坏 CDN），Playwright 实测：三段 range（头部 256 KiB / 中段 1000 字节 / 尾部 16848 字节）全部 206 且 SHA-256 与本地文件一致；unkernel 页面被 SW 接管后真实启动 Alpine，guest 内 `echo` 返回 `ok-3`。新增 `tests/distro-sw.test.mjs`（5 项：range 解析边界与拦截判定）。
+
+| 检查 | 结果 |
+| --- | --- |
+| Playwright：坏 CDN 下 range 切片、真实启动 Linux、guest 执行命令 | 通过 |
+| `node --test`（138 项，含新增 5 项）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
+| APK（versionCode 311）：不注册 SW，内置服务行为不变 | 通过 |

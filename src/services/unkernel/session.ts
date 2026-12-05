@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { unkernelConfig, useUnkernelConfig } from './config.js'
+import { ensureDistroSw } from './distroSw.js'
 
 /**
  * unkernel 的宿主状态。
@@ -96,6 +97,8 @@ export const openUnkernel = () => {
   if (!useUnkernelConfig.getState().enabled) {
     return
   }
+  // CDN 的 Range 透传坏时靠这个 SW 本地切片镜像（APK 内自动跳过）
+  void ensureDistroSw()
   useUnkernel.setState({ open: true, mounted: true })
 }
 

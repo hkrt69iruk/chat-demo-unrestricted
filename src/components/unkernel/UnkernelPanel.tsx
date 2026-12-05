@@ -5,6 +5,7 @@ import { IconCloseOutline16, IconSettingsOutline16 } from '../base/icons.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { consumePendingUnkernelBoot } from '../../services/webvm/coi.js'
 import { useUnkernelConfig, unkernelUrl } from '../../services/unkernel/config.js'
+import { ensureDistroSw } from '../../services/unkernel/distroSw.js'
 import {
   attachUnkernelFrame,
   closeUnkernel,
@@ -37,6 +38,13 @@ export const UnkernelPanel = () => {
       openUnkernel()
     }
   }, [])
+
+  // 应用一启动就把 distro 修复 SW 注册好：坏 CDN 下首次打开面板就能赶上切片
+  useEffect(() => {
+    if (config.enabled) {
+      void ensureDistroSw()
+    }
+  }, [config.enabled])
 
   useEffect(() => {
     if (!mounted) {

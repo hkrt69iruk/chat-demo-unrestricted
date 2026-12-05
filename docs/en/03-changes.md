@@ -1777,3 +1777,16 @@ A full-project audit was run and the findings fixed, all without changing existi
 | Playwright (390×844 mobile viewport): per-message checkboxes, row tap, select all, bottom bar, `__dshNightMode` dark switch, back gesture across 7 layers (selection, drawer, settings, dialog, shared page, docs), zh/en doc chapters | 25/25 pass |
 | `node --test` (133 incl. 3 new nativeBack stack tests) / `pnpm type` / `pnpm lint` | pass |
 | javac (minSdk 24 / target 34) and signed APK build | pass (versionCode 310) |
+
+### 3.80 Distro image repair layer (2.7.41)
+
+- **The problem chain**: the production site sits behind Dooki CDN, whose Range answers were measured to be broken — `bytes=0-262143` comes back as 262650 bytes (correct prefix, extra tail), every other range returns the same misaligned 15250-byte slice, and `Content-Range` even claims a wrong total; downloads without Range are perfectly correct. unkernel reads `.erofs` images in 256 KiB Range chunks, so boot stops at “longer than asked” / “server does not support Range requests”. 307-redirecting `/unkernel/` to raw.githubusercontent.com was tried: raw’s Range handling is exact, but it serves HTML/JS as text/plain with X-Frame-Options: deny, so the page itself cannot load; redirecting only the distros fails too — browsers do carry Range across the cross-origin redirect and raw does return an exact 206, but cross-origin responses hide `Content-Range` from page scripts (raw sends no Access-Control-Expose-Headers), which is what the loader needs for the total size.
+- **The repair layer**: a new `public/unkernel-distro-sw.js` (scope `/unkernel/`, registered by `ensureDistroSw()` at app start and when the panel opens; skipped in the APK and insecure contexts). It intercepts only `/unkernel/distros/*.erofs`: the first request downloads the whole image without Range (full downloads are correct on every CDN) and caches it in Cache Storage (file names carry content hashes, so entries never go stale); every later Range request is served as an exact local `206 + Content-Range + Accept-Ranges` slice. Everything else passes through untouched, so coi-sw (scope `/`) and vm-sw (scope `/unkernel/vm/`) keep working. If the full download fails the worker falls back to the original network path — behaviour is identical to not registering it.
+- **Why the loader check must stay**: only chunk 0 had correct content in the measurements; every other range returned the same misaligned slice. Relaxing “longer than asked” would turn a clean failure into silently mounting a corrupt filesystem — the check is right, the data is wrong.
+- **Verification**: `dist/` served over python http.server, which has no Range support at all (the broken-CDN equivalent). Playwright: three ranges (first 256 KiB, a 1000-byte middle slice, the 16848-byte tail) all come back 206 with SHA-256 matching the local file; the controlled unkernel page really boots Alpine and `echo` inside the guest returns `ok-3`. New `tests/distro-sw.test.mjs` (5 tests: range-parsing edges and interception rules).
+
+| Check | Result |
+| --- | --- |
+| Playwright: range slices, real Linux boot and guest exec through a Range-broken server | pass |
+| `node --test` (138 incl. 5 new) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
+| APK (versionCode 311): worker not registered, local server behaviour unchanged | pass |

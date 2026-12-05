@@ -93,6 +93,8 @@ export const createConfig = ({
         { from: path.resolve(root, 'NOTICE'), to: 'NOTICE', toType: 'file' },
         // WebVM 的跨源隔离 shim：必须放在站点根目录，注册后作用于整个应用
         { from: path.resolve(root, 'public/coi-sw.js'), to: 'coi-sw.js', toType: 'file' },
+        // unkernel 发行版镜像修复 SW：根目录脚本，注册时 scope 收窄到 /unkernel/distros/
+        { from: path.resolve(root, 'public/unkernel-distro-sw.js'), to: 'unkernel-distro-sw.js', toType: 'file' },
         // NanoVM 的 PyBot 工具链快照（来自 huggingface/pybot，Apache-2.0），安装时离线解压
         { from: path.resolve(root, 'public/pybot.zip'), to: 'pybot.zip', toType: 'file' },
         // unkernel 的完整网页与内核/镜像，放在 /unkernel/ 下作为 iframe 载入。

@@ -114,6 +114,8 @@ export const zh = {
   telemetryShareSitePlaceholder: '留空使用当前页面地址',
   telemetryShareEndpointLabel: '粘贴服务地址',
   telemetrySharePasteNote: '读取分享时只放行 pastes.dev、gist.githubusercontent.com 与这里填写的主机，避免链接把页面当任意请求代理。',
+  changelogV2741Title: 'v2.7.41 · 2026-12',
+  changelogV2741Features: 'unkernel 新增发行版镜像修复层：/unkernel/ scope 的 Service Worker 把 .erofs 镜像一次性完整取回并缓存，之后所有 Range 请求由本地切片、返回标准 206 + Content-Range——即使站点前面的 CDN / 反代把 Range 透传做坏了（实测 Dooki CDN：range 返回体超长或内容错位；307 重定向到 raw 也不行：跨源响应里 Content-Range 对页面脚本不可见），Linux 也能正常启动；已在完全不支持 Range 的服务器上实测启动 Alpine 并在 guest 内执行命令。APK 不注册该 worker（内置服务 Range 本来就是对的）。',
   changelogV2740Title: 'v2.7.40 · 2026-12',
   changelogV2740Features: 'APK 端适配：界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色；返回手势退出后立刻重进改为复用本地服务，修复「bind failed: EADDRINUSE」启动失败；返回手势按层关闭浮层——分享选择页、分享页、侧栏抽屉、项目文档、弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行勾选，底部为「全选」复选框与「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题。',
   changelogV2739Title: 'v2.7.39 · 2026-12',
