@@ -75,7 +75,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.39.apk`（113.5 MiB，versionCode 309，SHA-256 `623d5d1becd4d093932d3adbaa79e312b021788053e97480aad9ede5478967e6`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.40.apk`（113.5 MiB，versionCode 310，SHA-256 `b14744ee689f7f88d22d83cd1545a803fb4bb2bbe44bb6fc4df39bb5b33dc50c`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -113,6 +113,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.40**：APK 端适配。界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色（原生注入 `__dshNightMode` 桥接，老版 WebView 媒体查询不可靠时也能正确切换）；返回手势退出后立刻重进不再出现「bind failed: EADDRINUSE」启动失败页——本地静态服务在 Activity 重启间复用，绑不上时先重试再探测，端口上就是本应用服务时直接接管；返回手势按层消费：先退出分享选择模式、分享页、侧栏抽屉、项目文档、最上层弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行即勾选该轮、底部「全选」复选框 +「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题（英文章节被错放进了中文文档，而英文文档原本没有分享章节）。APK versionCode 升至 310。详见 [3.79 APK 深色模式、返回手势与启动修复](docs/zh/03-changes.md#379-apk-深色模式返回手势与启动修复2740)。
 
 - **2.7.39**：分享站点地址默认填 `https://chat-unrestricted.fur0.com`，APK 里生成的链接不再指向 `127.0.0.1` 而是线上站点；enclosed 代理默认改为 `https://worker.fur0.com`（大陆访问更稳），Worker 同时放行网页端与 `http://127.0.0.1:18765`，APK 内也能用服务端过期与阅后删除；enclosed 不可用时自动回退 pastes.dev 并提示。APK versionCode 升至 309。详见 [3.78 分享站点默认值与 APK 适配](docs/zh/03-changes.md#378-分享站点默认值与-apk-适配2739)。
 

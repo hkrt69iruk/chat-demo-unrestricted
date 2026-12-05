@@ -1763,3 +1763,17 @@ if (toolUse) { ... } else {
 | Node：enclosed TTL / 读取解析 / 上传请求体、默认站点地址、回退分支 | 通过 |
 | 浏览器（127.0.0.1:18765 模拟 APK）：创建、打开、二次打开、回退提示 | 通过 |
 | `pnpm type` / `pnpm lint` / `pnpm test`（130 项）/ `pnpm build` | 通过 |
+
+### 3.79 APK 深色模式、返回手势与启动修复（2.7.40）
+
+- **跟随系统深色模式**：APK 新增 `res/values-night/styles.xml`，窗口底色、状态栏 / 导航栏在夜间改深色、图标取反；`MainActivity` 不再写死白色，`onConfigurationChanged`（manifest 已声明 `uiMode`，切换不重建 Activity）同步系统栏与 WebView 底色。页面侧新增原生桥接：注入 `window.__dshNightMode`（1 暗 / 0 亮）并派发 `dsh-night-mode` 事件，`theme.ts` 在「跟随系统」时优先采信该值，老版 WebView 的 `prefers-color-scheme` 不可靠也能正确切换；手动指定浅色 / 深色的设置仍然优先于系统。
+- **修复返回退出后重进的 EADDRINUSE**：本地静态服务改为进程内单例复用（`LocalServer.obtain`）。此前返回手势退出走 `finish()`，进程通常还活着，立刻重进时新 Activity 在旧实例关闭监听套接字之前 `bind`，报「bind failed: EADDRINUSE (Address already in use)」并停在错误页。现在 Activity 销毁不再关闭服务；绑定失败先短重试，再探测 `127.0.0.1:18765/index.html` 是否带本应用注入标记，是则直接接管复用；只有端口真被别的程序占用才显示错误页（错误页文案同步更新并适配深色）。
+- **返回手势按层消费**：新增 `src/services/nativeBack.ts` 处理器栈，`window.__dshNativeBack()` 由原生返回键调用，后激活的浮层优先消费：分享选择模式（=顶栏「取消」）→ 分享页（回应用本体）→ 侧栏抽屉 → 项目文档 / 实验台 → 最上层弹窗（Modal 与 Esc 同层语义），全部为空时才走网页历史，仍没有则退出应用。浏览器里该栈无人调用，零影响。
+- **分享「选择对话」页对标官方**：勾选框从「每条提问一个圆点」改为**每条消息左侧一个方形勾选框**（提问与回答都显示，点任一框或整行都勾选整轮）；选择模式下提问气泡改为靠左圆角矩形、隐藏消息操作栏，与官方截图一致；底部操作条改为左侧「全选」复选框、右侧带链接图标的「创建分享链接」主按钮（文案由「创建并复制」更名，行为不变：仍写剪贴板并弹窗）。
+- **修复应用内文档 Share links 无中文**：英文「Share links」章节此前被误写进中文文档数组（中文界面因此在中文章节后多出一节英文，且英文文档完全没有分享章节）。现在中文文档只保留「分享链接」，英文文档补上对应的「Share links」章节，两版描述同步 2.7.40 的选择页与 Worker 默认值；平台章节新增 APK 深色模式与返回手势说明。
+
+| 检查 | 结果 |
+| --- | --- |
+| Playwright（390×844 移动视口）：逐条勾选 / 整行点选 / 全选 / 底部按钮、`__dshNightMode` 切暗、返回手势 7 层（选择、抽屉、设置、弹窗、分享页、文档）、中英文档章节 | 25 项全部通过 |
+| `node --test`（133 项，含新增 nativeBack 栈 3 项）/ `pnpm type` / `pnpm lint` | 通过 |
+| javac（minSdk 24 / target 34）与 APK 签名构建 | 通过（versionCode 310） |

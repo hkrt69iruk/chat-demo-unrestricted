@@ -1,10 +1,11 @@
 import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
+import { IconCheckOutline16, IconLinkOutline16 } from '../base/icons.js'
 import styles from './ShareSelectBar.module.css'
 
 /**
- * 分享选择模式的操作条：贴着输入框的位置显示已选轮数、全选与「创建并复制」，
- * 与官方分享面板的底部操作条一致。
+ * 分享选择模式的操作条：贴着输入框的位置显示，左侧「全选」复选框、
+ * 右侧带链接图标的「创建分享链接」主按钮，布局对标官方选择页。
  */
 export const ShareSelectBar = ({
   count,
@@ -23,12 +24,23 @@ export const ShareSelectBar = ({
   const allSelected = total > 0 && count === total
   return (
     <div className={styles.bar}>
-      <span className={styles.count}>{t('shareSelectedCount', { n: count })}</span>
-      <button type="button" className={styles.toggle} onClick={onToggleAll} disabled={total === 0}>
-        {allSelected ? t('shareSelectAllClear') : t('shareSelectAll')}
+      <button
+        type="button"
+        className={styles.selectAll}
+        onClick={onToggleAll}
+        disabled={total === 0}
+        aria-pressed={allSelected}
+      >
+        <span className={styles.checkbox} data-checked={allSelected ? '' : undefined}>
+          {allSelected ? <IconCheckOutline16 /> : null}
+        </span>
+        <span className={styles.selectAllLabel}>{t('shareSelectAll')}</span>
       </button>
-      <Button size="m" onClick={onCreate} disabled={count === 0 || creating}>
-        {creating ? t('shareCreating') : t('shareCreateLinkButton')}
+      <Button className={styles.create} onClick={onCreate} disabled={count === 0 || creating}>
+        <span className={styles.createInner}>
+          <IconLinkOutline16 />
+          <span>{creating ? t('shareCreating') : t('shareCreateLinkButton')}</span>
+        </span>
       </Button>
     </div>
   )

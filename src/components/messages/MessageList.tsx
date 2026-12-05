@@ -205,15 +205,23 @@ export const MessageList = ({
                       selection && styles.roundSelectable,
                       selected && styles.roundSelected
                     )}
+                    onClick={
+                      selection && roundId !== undefined
+                        ? () => selection.onToggle(roundId)
+                        : undefined
+                    }
                   >
-                    {selection && message.role === 'user' ? (
+                    {selection && roundId !== undefined ? (
                       <button
                         type="button"
                         className={styles.roundCheck}
                         data-checked={selected ? '' : undefined}
                         aria-pressed={selected}
                         aria-label={t('shareSelectMessage')}
-                        onClick={() => selection.onToggle(message.id)}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          selection.onToggle(roundId)
+                        }}
                       >
                         {selected ? <IconCheckOutline16 /> : null}
                       </button>
@@ -229,6 +237,7 @@ export const MessageList = ({
                           busy={streaming}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
+                          selecting={selection !== undefined}
                         />
                       ) : (
                         <AssistantMessage
@@ -239,6 +248,7 @@ export const MessageList = ({
                           busy={streaming}
                           versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                           onSelectVersion={selectVersion}
+                          selecting={selection !== undefined}
                         />
                       )}
                     </div>

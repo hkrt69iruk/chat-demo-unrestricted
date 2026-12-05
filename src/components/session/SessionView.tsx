@@ -28,6 +28,7 @@ import {
   uploadPaste,
 } from '../../services/share/paste.js'
 import { resolveShareBase, shareUrl, type ShareRoute } from '../../services/share/route.js'
+import { useBackHandler } from '../../services/nativeBack.js'
 import { copyText } from '../../utils/clipboard.js'
 import { createId } from '../../utils/id.js'
 import { Button } from '../base/Button.js'
@@ -119,8 +120,7 @@ export const SessionView = ({
     setSelecting(true)
   }, [pendingShare, session])
 
-  const toggleRound = (id: string) => {
-    setSelected((previous) => {
+  const toggleRound = (id: string) => {    setSelected((previous) => {
       const next = new Set(previous)
       if (next.has(id)) {
         next.delete(id)
@@ -141,6 +141,9 @@ export const SessionView = ({
     setSelecting(false)
     setSelected(new Set<string>())
   }
+
+  // APK 返回手势：退出选择模式，和顶栏「取消」一致
+  useBackHandler(selecting, cancelSelect)
 
   const requestCreate = () => {
     const settings = useSettings.getState()

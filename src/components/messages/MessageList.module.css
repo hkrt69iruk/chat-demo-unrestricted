@@ -46,14 +46,20 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* 分享选择模式：左侧圆形勾选，命中轮次的整行带浅色底 */
+/* 分享选择模式：每条消息左侧方形勾选，整行可点，命中轮次的整行带浅色底 */
 .round {
   display: flex;
   align-items: flex-start;
 }
 
 .roundSelectable {
-  gap: 8px;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* 勾选模式下正文不响应内部按钮 / 链接，点击统一落到整行切换勾选 */
+.roundSelectable .roundBody {
+  pointer-events: none;
 }
 
 .roundBody {
@@ -66,12 +72,12 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 12px;
+  width: 22px;
+  height: 22px;
+  margin-top: 10px;
   padding: 0;
   border: 1.5px solid var(--dsw-alias-border-l2);
-  border-radius: 50%;
+  border-radius: 6px;
   background: var(--dsw-alias-bg-base);
   color: #fff;
   cursor: pointer;

@@ -13,6 +13,7 @@ import { decryptShare, unlockShareSecret } from '../../services/share/crypto.js'
 import { isShareBurned, markShareBurned } from '../../services/share/burn.js'
 import { isShareExpired } from '../../services/share/expiry.js'
 import { clearShareRoute, type ShareRoute } from '../../services/share/route.js'
+import { useBackHandler } from '../../services/nativeBack.js'
 import { Button } from '../base/Button.js'
 import { Toast } from '../base/Toast.js'
 import { showToast } from '../base/toastState.js'
@@ -45,6 +46,9 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
   const [importing, setImporting] = useState(false)
   const [password, setPassword] = useState('')
   const [unlocking, setUnlocking] = useState(false)
+
+  // APK 返回手势：分享页先回到应用本体，再按返回才退出
+  useBackHandler(true, clearShareRoute)
 
   const applyPayload = useCallback((payload: SharedPayload | null) => {
     if (!payload) {

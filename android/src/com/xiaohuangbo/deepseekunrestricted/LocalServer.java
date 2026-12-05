@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.BindException;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -44,8 +45,12 @@ final class LocalServer implements Closeable {
         }
     });
     private volatile boolean running;
+    /** 接管模式：端口由别的进程（上一个还没退干净的本应用）持有，这里只当作可用句柄 */
+    private final boolean adopted;
     private ServerSocket serverSocket;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    /** 进程内共享的服务实例：Activity 销毁不关闭它，返回手势退出后重进直接复用 */
+    private static LocalServer shared;
     /** 注入到 index.html 的随机 token：本地代理只接受带它的请求，避免被别的页面当成开放代理 */
     private final String proxyToken = Long.toHexString(SECURE_RANDOM.nextLong()) + Long.toHexString(SECURE_RANDOM.nextLong());
 
@@ -53,9 +58,99 @@ final class LocalServer implements Closeable {
         return proxyToken;
     }
 
-    LocalServer(Context context, int port) {
-        this.context = context.getApplicationContext();
+    private LocalServer(Context context, int port) {
+        this(context, port, false);
+    }
+
+    private LocalServer(Context context, int port, boolean adopted) {
+        this.context = context == null ? null : context.getApplicationContext();
         this.port = port;
+        this.adopted = adopted;
+        this.running = adopted;
+    }
+
+    /**
+     * 取一个可用的本地服务：
+     * 1. 本进程已有实例在监听 → 直接复用（修复返回手势退出后重进的 EADDRINUSE）；
+     * 2. 绑定失败 → 短暂重试（上一个实例可能正在销毁）；
+     * 3. 仍失败 → 探测端口上是否就是本应用的旧服务（index.html 带注入标记）→ 接管；
+     * 4. 都不是 → 抛出原始异常，由界面提示端口被占用。
+     */
+    static synchronized LocalServer obtain(Context context, int port) throws IOException {
+        LocalServer existing = shared;
+        if (existing != null && existing.isAlive()) {
+            return existing;
+        }
+        shared = null;
+        IOException last = null;
+        for (int attempt = 0; attempt < 6; attempt += 1) {
+            LocalServer server = new LocalServer(context, port);
+            try {
+                server.start();
+                shared = server;
+                return server;
+            } catch (BindException bindError) {
+                last = bindError;
+                if (probeServesOurApp(port)) {
+                    return new LocalServer(null, port, true);
+                }
+                try {
+                    Thread.sleep(250);
+                } catch (InterruptedException interruptError) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            } catch (IOException other) {
+                last = other;
+                break;
+            }
+        }
+        if (last == null) {
+            last = new IOException("bind failed");
+        }
+        throw last;
+    }
+
+    boolean isAlive() {
+        if (!running) {
+            return false;
+        }
+        if (adopted) {
+            return probeServesOurApp(port);
+        }
+        ServerSocket socket = serverSocket;
+        return socket != null && !socket.isClosed();
+    }
+
+    /** 端口上如果就是本应用（旧进程 / 未销毁实例）的服务，直接接管而不是报错 */
+    private static boolean probeServesOurApp(int port) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(
+                "http://127.0.0.1:" + port + "/index.html").openConnection();
+            connection.setConnectTimeout(800);
+            connection.setReadTimeout(800);
+            connection.setRequestMethod("GET");
+            if (connection.getResponseCode() != 200) {
+                return false;
+            }
+            try (InputStream input = connection.getInputStream()) {
+                byte[] head = new byte[4096];
+                int total = 0;
+                int read;
+                while (total < head.length && (read = input.read(head, total, head.length - total)) > 0) {
+                    total += read;
+                }
+                return new String(head, 0, total, StandardCharsets.UTF_8)
+                    .contains("nanovm-app");
+            }
+        } catch (Exception error) {
+            return false;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
     }
 
     void start() throws IOException {
@@ -624,7 +719,16 @@ final class LocalServer implements Closeable {
 
     @Override
     public void close() {
+        synchronized (LocalServer.class) {
+            if (shared == this) {
+                shared = null;
+            }
+        }
         running = false;
+        if (adopted) {
+            // 端口属于旧实例，不归我们关
+            return;
+        }
         if (serverSocket != null) {
             try {
                 serverSocket.close();

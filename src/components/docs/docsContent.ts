@@ -190,13 +190,13 @@ const zh: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: '会话页右上角的分享按钮、侧栏会话「…」菜单里的「分享」，都会把会话切换成勾选模式：左侧圆点按「组对话」勾选（一条提问连同它的回答），可以全选；底部操作条显示已选组数并给出「创建并复制」，链接会直接写进剪贴板并弹窗展示。分享方式在 设置 → 遥测 → 分享链接 里切换，两种模式生成的链接都能被任何人打开，不需要 API Key。',
+          text: '会话页右上角的分享按钮、侧栏会话「…」菜单里的「分享」和任意回复操作栏里的分享图标，都会把会话切换成勾选模式（对标官方「选择对话」页：从某条回复进入会预选它所在的那一轮）：每条消息左侧出现方形勾选框，点勾选框或整行即可按「组对话」勾选（一条提问连同它的回答）；底部操作条左侧是「全选」复选框，右侧是带链接图标的「创建分享链接」按钮，链接会直接写进剪贴板并弹窗展示。分享方式在 设置 → 遥测 → 分享链接 里切换，两种模式生成的链接都能被任何人打开，不需要 API Key。',
         },
         {
           type: 'ul',
           items: [
             '**URL 片段**（默认）：整段对话压缩后放进链接的 # 片段，不上传任何服务器，删除会话也不会让旧链接失效。代价是链接随内容变长：单轮通常 1–2 KB，微信、QQ 这类客户端超过约 2 KB 就可能截断，所以整条链接超过 16000 字符会直接拒绝；分享长会话请改用第三方粘贴。',
-            '**第三方粘贴**：把同一段压缩载荷上传到公共粘贴服务（默认 pastes.dev），链接里只带一个短地址，因此链接短、长会话也能分享。代价是内容离开本机、由第三方公开托管，能否删除取决于服务方，分享前请确认没有隐私内容。读取时只放行 pastes.dev 与设置里填写的主机，避免构造出来的链接触发任意请求。',
+            '**第三方粘贴**：把同一段压缩载荷上传到粘贴服务（默认 enclosed），链接里只带一个短地址，因此链接短、长会话也能分享。代价是内容离开本机、由第三方公开托管，能否删除取决于服务方，分享前请确认没有隐私内容。读取时只放行 pastes.dev 与设置里填写的主机，避免构造出来的链接触发任意请求。',
             '分享内容只包含正文与思维链：附件、工具调用、用量、分支、系统提示词都不会出现在链接里；正在生成（流式输出未结束）时不能进入分享模式。',
             '分享页是只读的：顶部标注「分享的对话」与 AI 生成提示，思维链默认折叠，代码块可以复制。',
             '点分享页底部的「继续对话」会把内容导入成本地新会话（消息 id 全部重建、不带用量），随后可以直接在输入框接着提问；「打开应用」只关闭分享页。',
@@ -204,30 +204,6 @@ const zh: DocsDoc = {
             '**存储服务**：默认 **enclosed**（经自建转发 Worker 调用 enclosed.cc，过期与阅后即焚由服务端执行，TTL 10 分钟 ~ 30 天）；也可选 pastes.dev（免令牌）、GitHub Gist（填一个仅有 gist 权限的令牌，创建公开 Gist，支持覆盖与删除）或自定义服务（兼容 pastes.dev 协议）。读取时只放行这几类主机；设置里的代理地址与 Gist 令牌都只存本机。',
             '**阅后即焚**：enclosed 服务由服务端在首次读取后删除，是真正的一次性链接；pastes.dev / Gist / 自定义服务没有删除接口，只能在本机记录焚毁标记（换设备仍可打开）。URL 片段模式下这两项设置会置灰并注明。',
             'APK 与本地打开时页面地址不是公网地址，需要在 设置 → 遥测 → 分享站点地址 里填写线上站点，生成的链接才能被其他人打开。',
-          ],
-        },
-      ],
-    },
-    {
-      id: 'share',
-      title: 'Share links',
-      blocks: [
-        {
-          type: 'p',
-          text: 'The share button in the chat header, “Share” in the sidebar session menu and the share icon in any reply’s action bar all switch the chat into a selection mode (sharing from an answer preselects its round): pick whole rounds (a question plus its answer) with the round checkboxes, or select all. The bottom bar shows the selected count and “Create and copy”, which writes the link to the clipboard and opens it in a dialog. Settings → Telemetry → Share links switches the backend; links from either mode open without an API key.',
-        },
-        {
-          type: 'ul',
-          items: [
-            '**URL fragment** (default): the conversation is compressed into the link’s # fragment, never uploaded anywhere, and deleting the chat does not break old links. The cost is length: one round is usually 1–2 KB, and messengers such as WeChat or QQ can truncate anything over roughly 2 KB, so a link over 16,000 characters is refused; use a paste for long conversations.',
-            '**Third-party paste**: the same compressed payload is uploaded to a public paste service (pastes.dev by default), and the link only carries a short address, so it stays short and long chats fit. The trade-off is that the content leaves the device and is hosted publicly; whether it can be deleted depends on the provider, so check for private data before sharing. Opening a link only fetches from pastes.dev and the host set in Settings, so crafted links cannot turn the page into an open proxy.',
-            'Only message text and thinking are shared: attachments, tool calls, usage, branches and system prompts never appear in a link. Sharing is blocked while a reply is still streaming.',
-            'The shared page is read-only: it shows a “Shared conversation” badge, the AI-content warning, thinking collapsed by default, and code blocks can be copied.',
-            'The button at the bottom, “Continue chat”, imports the content into a new local chat (message IDs are rebuilt and usage is dropped), after which you can keep typing immediately; “Open app” just closes the shared page.',
-            '**Encrypted sharing** (Settings → Telemetry, POC, modelled on enclosed): with a paste backend the payload is compressed and encrypted on this device, so the paste service only stores ciphertext and the key lives in the link’s # fragment. Choose AES-256-GCM, RSA-OAEP-3072, ECDH P-256 + HKDF-SHA-256 or ML-KEM-768 (post-quantum, FIPS 203); for RSA / ECDH / ML-KEM the private key is in the link as well, so whoever holds the link can decrypt. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered. Creating an encrypted share can also set an access password (PBKDF2-SHA256 with 210,000 iterations; the password is never uploaded and only the salt travels in the link) and an expiry (1 hour / 24 hours / 7 days / 30 days / never, checked on read), or neither.',
-            '**Storage service**: **enclosed** is the default — through your own proxy Worker it calls enclosed.cc, where expiry and burn-after-reading run server-side (TTL 10 minutes to 30 days); pastes.dev (no token), GitHub Gist (a gist-scoped token creates a public gist and supports overwrite / delete) and a custom pastes.dev-compatible service are also available. Reading only allows those hosts; the proxy address and the gist token stay on this device.',
-            '**Burn after reading**: with the enclosed service the note is deleted server-side on the first read, so it is a true one-time link; pastes.dev / Gist / custom services have no deletion API, so the app only marks the link burnt in this browser (another device can still open it). For URL fragments both settings grey out.',
-            'When opened from the APK or a local file the current address is not public, so set Share site address in Settings → Telemetry to your hosted site before the links can be opened by others.',
           ],
         },
       ],
@@ -905,6 +881,8 @@ const zh: DocsDoc = {
           items: [
             '手机上的文档页：目录折叠成顶部「目录」按钮，正文单列、表格横向滑动，滚过首屏后右下角出现「↑ 目录」。',
             'APK 的数据存在应用自己的 WebView 里，卸载 APK 会连同聊天与附件一起删除，重要数据先导出。',
+            'APK 跟随系统深浅色：主题保持「跟随系统」时，界面随手机夜间模式自动切换，状态栏与导航栏同步变色；在 设置 → 通用 里手动指定浅色 / 深色则覆盖系统设置。',
+            'APK 的返回手势按层消费：先退出分享选择模式、分享页、抽屉或当前弹窗，都没有时才退出应用；返回手势退出后立刻重进会复用本地服务，不再出现端口占用（EADDRINUSE）提示。',
             '网页版与 APK 的数据互不相通；换端时用「导出 / 导入历史对话」迁移。',
             '更新 APK 直接覆盖安装即可保留数据；网页版刷新即用最新版本。',
           ],
@@ -1221,6 +1199,30 @@ const en: DocsDoc = {
             'Titles come from the first prompt or the server by default. With Settings → General → **Conversation-following titles** on, every new prompt (and edited prompt branch) re-evaluates the title from all user messages on the active branch: an adequate title is kept verbatim and only a material topic shift rewrites it. Each evaluation is a lightweight `max_tokens: 64` request with thinking disabled and does count toward usage; a chat you renamed by hand is pinned and never overwritten; inputs over 4096 bytes or a failed request keep the existing title.',
             'Long chats can be compressed manually or automatically (see [Stats](#stats)), with the summary replacing the compressed history.',
             'The magnifier in the sidebar or collapsed sidebar (Ctrl/⌘+K) searches every chat by keyword; results show a snippet and branch badge, and clicking jumps to it. Search runs entirely in local IndexedDB.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'share',
+      title: 'Share links',
+      blocks: [
+        {
+          type: 'p',
+          text: 'The share button in the chat header, “Share” in the sidebar session menu and the share icon in any reply’s action bar all switch the chat into a selection mode (sharing from an answer preselects its round): every message shows a square checkbox on its left, and tapping the box or the whole row toggles that round (a question plus its answer). The bottom bar has a “Select all” checkbox on the left and the “Create share link” button on the right; the link is written to the clipboard and shown in a dialog. Settings → Telemetry → Share links switches the backend; links from either mode open without an API key.',
+        },
+        {
+          type: 'ul',
+          items: [
+            '**URL fragment** (default): the conversation is compressed into the link’s # fragment, never uploaded anywhere, and deleting the chat does not break old links. The cost is length: one round is usually 1–2 KB, and messengers such as WeChat or QQ can truncate anything over roughly 2 KB, so a link over 16,000 characters is refused; use a paste for long conversations.',
+            '**Third-party paste**: the same compressed payload is uploaded to a paste service (enclosed by default), and the link only carries a short address, so it stays short and long chats fit. The trade-off is that the content leaves the device and is hosted publicly; whether it can be deleted depends on the provider, so check for private data before sharing. Opening a link only fetches from the allowed hosts (enclosed proxy, pastes.dev, Gist raw, your own custom endpoint), so crafted links cannot turn the page into an open proxy.',
+            'Only message text and thinking are shared: attachments, tool calls, usage, branches and system prompts never appear in a link. Sharing is blocked while a reply is still streaming.',
+            'The shared page is read-only: it shows a “Shared conversation” badge, the AI-content warning, thinking collapsed by default, and code blocks can be copied.',
+            'The button at the bottom, “Continue chat”, imports the content into a new local chat (message IDs are rebuilt and usage is dropped), after which you can keep typing immediately; “Open app” just closes the shared page.',
+            '**Encrypted sharing** (Settings → Telemetry, POC, modelled on enclosed): with a paste backend the payload is compressed and encrypted on this device, so the paste service only stores ciphertext and the key lives in the link’s # fragment. Choose AES-256-GCM, RSA-OAEP-3072, ECDH P-256 + HKDF-SHA-256 or ML-KEM-768 (post-quantum, FIPS 203); for RSA / ECDH / ML-KEM the private key is in the link as well, so whoever holds the link can decrypt. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered. Creating an encrypted share can also set an access password (PBKDF2-SHA256 with 210,000 iterations; the password is never uploaded and only the salt travels in the link) and an expiry (1 hour / 24 hours / 7 days / 30 days / never, checked on read), or neither.',
+            '**Storage service**: **enclosed** is the default — through your own proxy Worker (https://worker.fur0.com out of the box) it calls enclosed.cc, where expiry and burn-after-reading run server-side (TTL 10 minutes to 30 days); pastes.dev (no token), GitHub Gist (a gist-scoped token creates a public gist and supports overwrite / delete) and a custom pastes.dev-compatible service are also available. Reading only allows those hosts; the proxy address and the gist token stay on this device.',
+            '**Burn after reading**: with the enclosed service the note is deleted server-side on the first read, so it is a true one-time link; pastes.dev / Gist / custom services have no deletion API, so the app only marks the link burnt in this browser (another device can still open it). If the enclosed proxy is unreachable, creating a share falls back to pastes.dev with a notice. For URL fragments both settings grey out.',
+            'When opened from the APK or a local file the current address is not public, so set Share site address in Settings → Telemetry to your hosted site before the links can be opened by others.',
           ],
         },
       ],
@@ -1964,6 +1966,8 @@ const en: DocsDoc = {
           items: [
             'Docs on a phone: the table of contents collapses into a top toggle, the article is single-column, tables scroll horizontally, and an "↑ Contents" button appears after the first screen.',
             'APK data lives in its WebView; uninstalling deletes chats and attachments, so export important data first.',
+            'The APK follows the system colour scheme: with the theme on “Follow system”, the UI flips between light and dark together with the phone’s night mode, and the status and navigation bars follow; picking light or dark manually in Settings → General overrides that.',
+            'The back gesture unwinds one layer at a time — share selection mode, the shared page, the drawer or the top dialog — and only leaves the app when none are open; relaunching right after backing out reuses the local server, so the old EADDRINUSE startup error is gone.',
             'The web and APK stores are separate; use export / import to move chats between them.',
             'Installing a new APK over the old one keeps data; the web build updates on refresh.',
           ],

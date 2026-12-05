@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
+import { registerBackHandler } from '../../services/nativeBack.js'
 import { IconCloseOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
 import styles from './Modal.module.css'
@@ -48,9 +49,18 @@ export const Modal = ({
       }
     }
     document.addEventListener('keydown', onKeyDown)
+    // APK 返回手势：只关最上层弹窗，和 Esc 行为一致
+    const releaseBack = registerBackHandler(() => {
+      if (openModals.at(-1) !== token) {
+        return false
+      }
+      onCloseRef.current()
+      return true
+    })
     return () => {
       openModals.splice(openModals.indexOf(token), 1)
       document.removeEventListener('keydown', onKeyDown)
+      releaseBack()
     }
   }, [])
 

@@ -28,6 +28,7 @@ export const UserMessage = memo(function UserMessage({
   busy,
   versions,
   onSelectVersion,
+  selecting,
 }: {
   sessionId: string
   message: UserMessageType
@@ -38,6 +39,8 @@ export const UserMessage = memo(function UserMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  /** 分享选择模式：提问气泡靠左展示、隐藏操作栏，和官方选择页一致 */
+  selecting?: boolean
 }) {
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
@@ -62,7 +65,7 @@ export const UserMessage = memo(function UserMessage({
   }
 
   return (
-    <div className={clsx(styles.container, isFirst && styles.isFirst)}>
+    <div className={clsx(styles.container, isFirst && styles.isFirst, selecting && styles.selecting)}>
       {message.files.length > 0 ? (
         <div
           className={clsx(
@@ -114,23 +117,29 @@ export const UserMessage = memo(function UserMessage({
         </div>
       ) : (
         <>
-          {message.content ? <div className={styles.bubble}>{message.content}</div> : null}
-          <div className={styles.bottom}>
-            <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
-              {message.content ? <CopyButton text={message.content} /> : null}
-              <IconButton
-                icon={<IconEditOutline16 />}
-                tooltip={t('editMessage')}
-                tooltipPlacement="bottom"
-                disabled={busy}
-                onClick={() => {
-                  setDraft(message.content)
-                  setEditing(true)
-                }}
-              />
+          {message.content ? (
+            <div className={clsx(styles.bubble, selecting && styles.selectingBubble)}>
+              {message.content}
             </div>
-            <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
-          </div>
+          ) : null}
+          {selecting ? null : (
+            <div className={styles.bottom}>
+              <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
+                {message.content ? <CopyButton text={message.content} /> : null}
+                <IconButton
+                  icon={<IconEditOutline16 />}
+                  tooltip={t('editMessage')}
+                  tooltipPlacement="bottom"
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(message.content)
+                    setEditing(true)
+                  }}
+                />
+              </div>
+              <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
+            </div>
+          )}
         </>
       )}
     </div>

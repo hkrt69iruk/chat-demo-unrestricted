@@ -55,6 +55,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy,
   versions,
   onSelectVersion,
+  selecting,
 }: {
   sessionId: string
   message: AssistantMessageType
@@ -63,6 +64,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  /** 分享选择模式：隐藏回复下方的操作栏，只留正文，和官方选择页一致 */
+  selecting?: boolean
 }) {
   const t = useTranslate()
   const [editing, setEditing] = useState(false)
@@ -213,7 +216,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
-      {streaming ? null : (
+      {streaming || selecting ? null : (
         <div className={styles.bottom}>
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>

@@ -3,14 +3,32 @@ import { useSettings, type ThemePreference } from '../services/settings.js'
 
 export type Theme = 'light' | 'dark'
 
+declare global {
+  interface Window {
+    /** APK 原生层注入的系统深浅色（1 暗色 / 0 亮色）；浏览器里不存在 */
+    __dshNightMode?: number
+  }
+}
+
 const query = window.matchMedia('(prefers-color-scheme: dark)')
+
+/** 系统深浅色：APK 以原生注入为准（老版 WebView 的媒体查询不可靠），浏览器用媒体查询 */
+const getOsTheme = (): Theme => {
+  const flag = window.__dshNightMode
+  if (flag === 0 || flag === 1) {
+    return flag === 1 ? 'dark' : 'light'
+  }
+  return query.matches ? 'dark' : 'light'
+}
 
 const subscribeOsTheme = (listener: () => void) => {
   query.addEventListener('change', listener)
-  return () => query.removeEventListener('change', listener)
+  window.addEventListener('dsh-night-mode', listener)
+  return () => {
+    query.removeEventListener('change', listener)
+    window.removeEventListener('dsh-night-mode', listener)
+  }
 }
-
-const getOsTheme = (): Theme => (query.matches ? 'dark' : 'light')
 
 const resolveTheme = (preference: ThemePreference, osTheme: Theme): Theme =>
   preference === 'system' ? osTheme : preference
@@ -67,5 +85,6 @@ export const setupTheme = () => {
     window.addEventListener('load', syncPageBackground, { once: true })
   }
   query.addEventListener('change', syncTheme)
+  window.addEventListener('dsh-night-mode', syncTheme)
   useSettings.subscribe(syncTheme)
 }

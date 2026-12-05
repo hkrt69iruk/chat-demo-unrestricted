@@ -8,6 +8,12 @@
     padding-top: 34px;
   }
 
+  /* 分享选择模式：提问靠左、气泡改成官方选择页的圆角矩形 */
+  &.selecting {
+    align-items: flex-start;
+    padding-bottom: 8px;
+  }
+
   &:hover .actions {
     opacity: 1;
   }
@@ -44,6 +50,11 @@
   .bubble {
     max-width: calc(100% - 68px);
   }
+}
+
+.selectingBubble {
+  max-width: 100%;
+  border-radius: 14px;
 }
 
 .bottom {

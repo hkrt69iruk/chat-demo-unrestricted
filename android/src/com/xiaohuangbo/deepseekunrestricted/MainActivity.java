@@ -8,6 +8,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -54,19 +55,12 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(Color.WHITE);
-        getWindow().setNavigationBarColor(Color.WHITE);
-        int flags = getWindow().getDecorView().getSystemUiVisibility();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        }
-        getWindow().getDecorView().setSystemUiVisibility(flags);
+        // 状态栏 / 导航栏 / 页面底色跟随系统深浅色（manifest 声明了 uiMode，切换不重建 Activity）
+        boolean night = isSystemNight();
+        applySystemBars(night);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.WHITE);
+        webView.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
         webView.setFitsSystemWindows(true);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
@@ -145,6 +139,7 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (isAppOrigin(Uri.parse(url))) {
+                    pushNightModeToPage();
                     injectDownloadHook(view);
                 }
             }
@@ -261,12 +256,60 @@ public final class MainActivity extends Activity {
 
         setContentView(webView);
         try {
-            server = new LocalServer(this, PORT);
-            server.start();
+            // 复用进程内的本地服务：返回手势退出后立刻重进时端口可能仍被上一个实例监听，
+            // 直接重绑会报 EADDRINUSE；这里优先复用，绑不上时先探测再报错。
+            server = LocalServer.obtain(this, PORT);
             webView.loadUrl(APP_ORIGIN + "/index.html");
         } catch (Exception error) {
             showStartupError(error);
         }
+    }
+
+    /** 系统是否处于夜间（暗色）模式 */
+    private boolean isSystemNight() {
+        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** 系统栏配色跟随深浅色：浅色下状态栏图标用深色，暗色下反过来 */
+    private void applySystemBars(boolean night) {
+        int color = night ? Color.BLACK : Color.WHITE;
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(color);
+        int flags = getWindow().getDecorView().getSystemUiVisibility();
+        flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (!night && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        }
+        if (!night && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    /** 把系统深浅色告知页面：theme.ts 在 WebView 媒体查询不可靠时用它兜底 */
+    private void pushNightModeToPage() {
+        if (webView == null) {
+            return;
+        }
+        String flag = isSystemNight() ? "1" : "0";
+        webView.evaluateJavascript(
+            "(function(){try{window.__dshNightMode=" + flag
+                + ";window.dispatchEvent(new Event('dsh-night-mode'));}catch(e){}})()",
+            null
+        );
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean night = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
+            == Configuration.UI_MODE_NIGHT_YES;
+        applySystemBars(night);
+        if (webView != null) {
+            webView.setBackgroundColor(night ? Color.BLACK : Color.WHITE);
+        }
+        pushNightModeToPage();
     }
 
     private static boolean isAppOrigin(Uri uri) {
@@ -468,11 +511,12 @@ public final class MainActivity extends Activity {
     private void showStartupError(Exception error) {
         String message = error.getMessage() == null ? error.toString() : error.getMessage();
         String html = "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            + "<style>body{font-family:sans-serif;padding:28px;line-height:1.6;color:#222}"
-            + "h1{font-size:20px}code{background:#f2f2f2;padding:2px 5px;border-radius:4px}</style></head><body>"
+            + "<style>body{font-family:sans-serif;padding:28px;line-height:1.6;color:#222;background:#fff}"
+            + "h1{font-size:20px}code{background:#f2f2f2;padding:2px 5px;border-radius:4px}"
+            + "@media(prefers-color-scheme:dark){body{color:#ddd;background:#111}code{background:#2a2a2a}}</style></head><body>"
             + "<h1>本地服务启动失败</h1>"
             + "<p>应用需要在本机监听 <code>127.0.0.1:" + PORT + "</code> 来加载界面。</p>"
-            + "<p>请确认没有其他应用占用该端口，然后重新打开应用。</p>"
+            + "<p>端口被其他程序占用：请从最近任务划掉本应用再打开；若仍失败，请关闭正在使用该端口的程序。</p>"
             + "<p><small>" + escapeHtml(message) + "</small></p>"
             + "</body></html>";
         webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
@@ -541,27 +585,29 @@ public final class MainActivity extends Activity {
             super.onBackPressed();
             return;
         }
-        if (webView.canGoBack()) {
-            webView.goBack();
-            return;
-        }
-        // Let the web app close its top modal (settings / stats / dialogs) first.
+        // 返回手势优先级：页面浮层（分享选择 / 分享页 / 抽屉 / 文档 / 弹窗）→ 网页历史 → 退出
         webView.evaluateJavascript(
-            "(function(){var d=document.querySelector('[role=dialog]');"
-                + "if(!d){return false;}"
-                + "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));"
-                + "return true;})()",
+            "(function(){"
+                + "try{if(window.__dshNativeBack&&window.__dshNativeBack()){return 'handled';}}catch(e){}"
+                + "var d=document.querySelector('[role=dialog]');"
+                + "if(d){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return 'handled';}"
+                + "return 'none';})()",
             new ValueCallback<String>() {
                 @Override
                 public void onReceiveValue(String value) {
-                    if (!"true".equals(value)) {
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                finish();
-                            }
-                        });
+                    if ("\"handled\"".equals(value)) {
+                        return;
                     }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (webView != null && webView.canGoBack()) {
+                                webView.goBack();
+                                return;
+                            }
+                            finish();
+                        }
+                    });
                 }
             }
         );
@@ -569,10 +615,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (server != null) {
-            server.close();
-            server = null;
-        }
+        // 本地服务不随 Activity 销毁：返回手势退出后进程通常还在，端口保持监听，
+        // 重新进入直接复用（LocalServer.obtain），不会再出现 bind EADDRINUSE；
+        // 进程真正被杀时端口由系统回收。
+        server = null;
         if (webView != null) {
             webView.loadUrl("about:blank");
             webView.destroy();

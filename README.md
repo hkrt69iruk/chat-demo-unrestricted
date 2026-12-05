@@ -75,7 +75,7 @@ KS_PASS=<keystore-password> ./构建APK.sh   # build and sign the Android APK
 
 Full details (env vars, signing, fonts, offline behaviour) are in [9. Run and build](docs/en/09-build.md).
 
-Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.39.apk` (113.5 MiB, versionCode 309, SHA-256 `623d5d1becd4d093932d3adbaa79e312b021788053e97480aad9ede5478967e6`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
+Prebuilt artifact: [GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.40.apk` (113.5 MiB, versionCode 310, SHA-256 `b14744ee689f7f88d22d83cd1545a803fb4bb2bbe44bb6fc4df39bb5b33dc50c`); see [android/README.md](android/README.md). The APK is a Release asset, not a Git blob (GitHub rejects files over 100 MB).
 Note: Android WebView has no WebGPU, so in-browser WebLLM models only work in a desktop browser; inside the APK use the MLC-LLM API.
 
 ## Compatibility
@@ -117,6 +117,8 @@ Last regression run (2026-12, v2.7.33, both `compat` and `compat-prod` matrices)
 Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known-limits.md).
 
 ## Recent versions
+
+- **2.7.40**: APK adaptations. The app now follows the system dark (night) mode — page theme, status bar and navigation bar switch together (a native `__dshNightMode` bridge keeps the theme correct even on WebViews with unreliable `prefers-color-scheme`). Backing out of the app and relaunching no longer shows the “bind failed: EADDRINUSE” startup error page: the local asset server is reused across Activity restarts, with a retry and a probe that adopts an already-running instance. The back gesture unwinds one layer at a time — share selection mode, the shared page, the drawer, docs, the top dialog — and only leaves the app when nothing is open. The share “Select conversation” page now matches the official design: a square checkbox beside every message, tapping a whole row toggles that round, and the bottom bar has a “Select all” checkbox plus a “Create share link” button. Fixed the in-app docs “Share links” chapter showing English text in the Chinese UI (the English chapter had been misplaced inside the Chinese document; the English document had no share chapter at all). APK versionCode is now 310. See [3.79 APK dark mode, back gesture and startup fix](docs/en/03-changes.md#379-apk-dark-mode-back-gesture-and-startup-fix-2740).
 
 - **2.7.39**: the share site address now defaults to `https://chat-unrestricted.fur0.com`, so links created inside the APK open the hosted app instead of `127.0.0.1`; the enclosed proxy defaults to `https://worker.fur0.com` (a faster route from mainland China) and the Worker allows both the web origin and `http://127.0.0.1:18765`, so server-side expiry and delete-after-read also work in the APK; if enclosed is unreachable the share falls back to pastes.dev with a clear notice. APK versionCode is now 309. See [3.78 Default share site and APK support](docs/en/03-changes.md#378-default-share-site-and-apk-support-2739).
 

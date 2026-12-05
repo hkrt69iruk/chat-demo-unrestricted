@@ -1,6 +1,7 @@
 .bar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   box-sizing: border-box;
   width: 100%;
@@ -12,35 +13,60 @@
   box-shadow: 0 6px 24px rgb(0 0 0 / 8%);
 }
 
-.count {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.toggle {
+.selectAll {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
-  padding: 4px 6px;
+  padding: 4px;
   border: none;
   background: none;
-  color: var(--dsw-alias-brand-text);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 13px;
-  line-height: 20px;
   cursor: pointer;
-  border-radius: 8px;
 }
 
-.toggle:hover:not(:disabled) {
-  text-decoration: underline;
-}
-
-.toggle:disabled {
+.selectAll:disabled {
   color: var(--dsw-alias-label-tertiary);
   cursor: default;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+  color: #fff;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.selectAll:hover:not(:disabled) .checkbox {
+  border-color: var(--dsw-alias-brand-text);
+}
+
+.checkbox[data-checked] {
+  border-color: var(--dsw-alias-brand-text);
+  background: var(--dsw-alias-brand-text);
+}
+
+.selectAllLabel {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.create {
+  flex-shrink: 0;
+}
+
+.createInner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

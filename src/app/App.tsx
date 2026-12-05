@@ -30,7 +30,8 @@ import { ShareView } from '../components/share/ShareView.js'
 import { useShareRoute } from '../services/share/route.js'
 import { LabView } from '../components/lab/LabView.js'
 import { DocsView } from '../components/docs/DocsView.js'
-import { useDocs } from '../services/docs/docsStore.js'
+import { useDocs, closeDocs } from '../services/docs/docsStore.js'
+import { useBackHandler } from '../services/nativeBack.js'
 import { ErrorBoundary } from '../components/base/ErrorBoundary.js'
 import { closeLab, useLab } from '../services/lab/labStore.js'
 import { Toast } from '../components/base/Toast.js'
@@ -85,6 +86,10 @@ export const App = () => {
   const docsOpen = useDocs((state) => state.open)
   const mobileSiderOpen = useMobileSider((state) => state.open) && isMobile
   const shareRoute = useShareRoute()
+  // APK 返回手势：先关最上层浮层（抽屉 / 项目文档 / 实验台），都不开时才走历史或退出
+  useBackHandler(mobileSiderOpen, closeMobileSider)
+  useBackHandler(docsOpen && !shareRoute, closeDocs)
+  useBackHandler(labOpen && !shareRoute, closeLab)
   const mainRef = useRef<HTMLElement>(null)
   const gestureRef = useRef<{
     startX: number
