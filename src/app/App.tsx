@@ -6,7 +6,7 @@ import {
   useIsMobile,
   useMobileViewport,
   usePreventPageScroll,
-  useViewportWidth,
+  useSiderCollapsed,
 } from './viewport.js'
 import {
   bindChatPersistence,
@@ -59,12 +59,9 @@ import styles from './App.module.css'
 export const App = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
-  const width = useViewportWidth()
   const locale = useSettings((state) => state.locale)
-  // 移动端侧边栏以独立抽屉管理开合状态；768~1024 与官网一致强制收起，
-  // ≥1024 才按用户设置展开 / 收起。
-  const savedSiderCollapsed = useSettings((state) => state.siderCollapsed)
-  const siderCollapsed = !isMobile && (width < 1024 || savedSiderCollapsed)
+  // 移动端侧边栏以独立抽屉管理开合状态；桌面收起态由共享 hook 判定
+  const siderCollapsed = useSiderCollapsed()
   const ready = useChatStore((state) => state.ready)
   const initError = useChatStore((state) => state.initError)
   const saveError = useChatStore((state) => Object.values(state.sessionSaveErrors).some(Boolean))

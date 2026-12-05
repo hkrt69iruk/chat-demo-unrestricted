@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, useState } from 'react'
+import { useSettings } from '../services/settings.js'
 
 /** 窄于 768px 按移动端布局 */
 const query = window.matchMedia('not all and (min-width: 768px)')
@@ -125,4 +126,16 @@ export const useMobileViewport = (enabled: boolean) => {
   }, [enabled])
 
   return frameRef
+}
+
+/**
+ * 侧栏是否处于「收起」态（左上角出现 4 图标药丸）：
+ * 移动端是抽屉布局、没有药丸；768~1024 与官网一致强制收起；≥1024 才看用户设置。
+ * 会话页标题、文档 / 实验台头部等需要让开药丸的布局都取这里。
+ */
+export const useSiderCollapsed = (): boolean => {
+  const isMobile = useIsMobile()
+  const width = useViewportWidth()
+  const saved = useSettings((state) => state.siderCollapsed)
+  return !isMobile && (width < 1024 || saved)
 }

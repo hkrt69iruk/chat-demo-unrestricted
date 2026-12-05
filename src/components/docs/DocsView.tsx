@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { useSiderCollapsed } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import { useSettings } from '../../services/settings.js'
 import { closeDocs } from '../../services/docs/docsStore.js'
@@ -91,6 +92,7 @@ const renderBlock = (block: DocsBlock, jumpTo: (id: string) => void) => {
  */
 export const DocsView = () => {
   const t = useTranslate()
+  const siderCollapsed = useSiderCollapsed()
   const locale = useSettings((state) => state.locale)
   const doc: DocsDoc = docsFor(locale)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -139,7 +141,7 @@ export const DocsView = () => {
   return (
     <div className={styles.docs}>
       <header className={styles.header}>
-        <div className={styles.heading}>
+        <div className={clsx(styles.heading, siderCollapsed && styles.headingCollapsed)}>
           <div className={styles.title}>{t('docsTitle')}</div>
           <div className={styles.subtitle}>{doc.subtitle}</div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
+import { useSiderCollapsed } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import { useSettings } from '../../services/settings.js'
 import { McpClient } from '../../services/lab/mcpClient.js'
@@ -54,6 +55,7 @@ type JobState = {
 /** 越狱实验台：连接本地 easyjailbreak-mcp 后端，跑 EasyJailbreak 的攻击器并展示逐条结果。 */
 export const LabView = () => {
   const t = useTranslate()
+  const siderCollapsed = useSiderCollapsed()
   const endpoint = useLab((state) => state.endpoint)
   const apiKey = useSettings((state) => state.apiKey) ?? ''
 
@@ -286,7 +288,7 @@ export const LabView = () => {
   return (
     <div className={styles.lab}>
       <header className={styles.header}>
-        <div className={styles.heading}>
+        <div className={clsx(styles.heading, siderCollapsed && styles.headingCollapsed)}>
           <div className={styles.title}>{t('labTitle')}</div>
           <div className={styles.subtitle}>{t('labSubtitle')}</div>
         </div>

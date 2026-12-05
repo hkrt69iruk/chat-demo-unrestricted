@@ -19,6 +19,11 @@
   gap: 12px;
 }
 
+/* 侧栏收起时左上角 4 图标药丸（右缘 164px）会盖住头部文字，标题整体右移 */
+.headingCollapsed {
+  padding-left: 148px;
+}
+
 .heading {
   display: flex;
   flex-direction: column;

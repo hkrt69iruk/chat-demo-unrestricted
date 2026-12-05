@@ -37,7 +37,9 @@
 }
 
 .withCollapsedSider {
-  margin-left: 113px;
+  /* 让开收起侧栏的 4 图标药丸（16 起始 + 4×34 按钮 + 3×2 间隙 + 4 内边距 + 2 边框 = 右缘 164px）；
+     加减图标时同步这里，见 CollapsedSider */
+  margin-left: 148px;
 }
 
 .promptNotice {
