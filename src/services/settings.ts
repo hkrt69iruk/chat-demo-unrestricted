@@ -24,6 +24,7 @@ import type { PromptPreset } from './unrestricted/prompts.js'
 import { STM_MODULE_IDS } from './unrestricted/stm.js'
 import {
   DEFAULT_ENCLOSED_ENDPOINT,
+  DEFAULT_SHARE_SITE_BASE,
   DEFAULT_PASTE_ENDPOINT,
   isPasteServiceId,
   normalizePasteEndpoint,
@@ -651,7 +652,7 @@ export const useSettings = create<Settings>(() => ({
   stripApiReferrer: read(KEYS.stripApiReferrer) === 'true',
   deleteCloudAttachments: read(KEYS.deleteCloudAttachments) === 'true',
   shareBackend: read(KEYS.shareBackend) === 'paste' ? 'paste' : 'fragment',
-  shareSiteBase: (read(KEYS.shareSiteBase) ?? '').trim().slice(0, 200),
+  shareSiteBase: (read(KEYS.shareSiteBase) ?? DEFAULT_SHARE_SITE_BASE).trim().slice(0, 200),
   shareGistToken: (read(KEYS.shareGistToken) ?? '').trim().slice(0, 200),
   sharePasteEndpoint: normalizePasteEndpoint(read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT),
   sharePasteService: initialPasteService(),

@@ -67,7 +67,7 @@
 | Telemetry  | No Referer to API         | Off                      | `chat-demo:strip-api-referrer`        | Unaffected           |
 | Telemetry  | Purge cloud attachments   | Off                      | `chat-demo:delete-cloud-attachments`  | Unaffected           |
 | Telemetry  | Share backend             | `URL fragment`           | `chat-demo:share-backend`             | Unaffected           |
-| Telemetry  | Share site address        | Empty (current page)     | `chat-demo:share-site-base`           | Unaffected           |
+| Telemetry  | Share site address        | `https://chat-unrestricted.fur0.com` | `chat-demo:share-site-base` | Unaffected           |
 | Telemetry  | Share storage service     | `enclosed`               | `chat-demo:share-paste-service`       | Unaffected           |
 | Telemetry  | enclosed proxy address    | deployed Worker          | `chat-demo:share-enclosed-endpoint`   | Unaffected           |
 | Telemetry  | Custom paste endpoint     | pastes.dev               | `chat-demo:share-paste-endpoint`      | Unaffected           |

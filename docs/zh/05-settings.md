@@ -67,7 +67,7 @@
 | 遥测       | API 不带 Referer     | 关                     | `chat-demo:strip-api-referrer`             | 不受影响             |
 | 遥测       | 删会话清云端附件     | 关                     | `chat-demo:delete-cloud-attachments`       | 不受影响             |
 | 遥测       | 分享方式             | `URL 片段`             | `chat-demo:share-backend`                  | 不受影响             |
-| 遥测       | 分享站点地址         | 空（用当前页面地址）   | `chat-demo:share-site-base`                | 不受影响             |
+| 遥测       | 分享站点地址         | `https://chat-unrestricted.fur0.com` | `chat-demo:share-site-base` | 不受影响             |
 | 遥测       | 分享存储服务         | `enclosed`             | `chat-demo:share-paste-service`            | 不受影响             |
 | 遥测       | enclosed 代理地址    | 已部署 Worker          | `chat-demo:share-enclosed-endpoint`        | 不受影响             |
 | 遥测       | 自定义粘贴地址       | pastes.dev             | `chat-demo:share-paste-endpoint`           | 不受影响             |

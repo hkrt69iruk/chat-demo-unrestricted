@@ -11,7 +11,10 @@ export const PASTE_HOSTS: readonly string[] = [
 ]
 
 /** 用户部署的 enclosed.cc 转发 Worker：服务端 TTL + 阅后即焚 */
-export const DEFAULT_ENCLOSED_ENDPOINT = 'https://deepseek-chat.2772636369.workers.dev'
+export const DEFAULT_ENCLOSED_ENDPOINT = 'https://worker.fur0.com'
+
+/** 分享链接默认指向的线上站点（APK 里页面地址是 127.0.0.1，必须用公网地址） */
+export const DEFAULT_SHARE_SITE_BASE = 'https://chat-unrestricted.fur0.com'
 
 /** 内置存储服务：enclosed（服务端过期/焚毁）、pastes.dev（免令牌）、GitHub Gist（需令牌）、自定义 */
 export type PasteServiceId = 'enclosed' | 'pastes' | 'gist' | 'custom'
@@ -104,7 +107,8 @@ export const uploadEnclosed = async (
       encryptionAlgorithm: 'aes-256-gcm',
       isPublic: true,
     }),
-    signal,
+    // 8 秒内没有响应就认为不可用，交给上层回退 pastes.dev
+    signal: signal ?? AbortSignal.timeout(8_000),
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) {
@@ -166,7 +170,7 @@ export const uploadGist = async (
       public: true,
       files: { [GIST_FILE_NAME]: { content } },
     }),
-    signal,
+    signal: signal ?? AbortSignal.timeout(15_000),
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) {
@@ -227,7 +231,8 @@ export const uploadPaste = async (
     method: 'POST',
     headers: { 'Content-Type': 'text/plain' },
     body,
-    signal,
+    // 上传不能无限等待：enclosed 不可用时才能及时回退到 pastes.dev
+    signal: signal ?? AbortSignal.timeout(15_000),
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) {
@@ -270,7 +275,7 @@ export const fetchPaste = async (url: string, signal?: AbortSignal): Promise<str
   const response = await fetch(url, {
     method: 'GET',
     headers: { Accept: 'text/plain' },
-    signal,
+    signal: signal ?? AbortSignal.timeout(20_000),
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) {

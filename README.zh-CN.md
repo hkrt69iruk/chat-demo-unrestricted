@@ -75,7 +75,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.38.apk`（113.5 MiB，versionCode 308，SHA-256 `f46be25b7bd3d2524431b37df49a65da03486d93a9902e23a2e2e98b6626bda5`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.39.apk`（113.5 MiB，versionCode 309，SHA-256 `623d5d1becd4d093932d3adbaa79e312b021788053e97480aad9ede5478967e6`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -113,6 +113,8 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
+
+- **2.7.39**：分享站点地址默认填 `https://chat-unrestricted.fur0.com`，APK 里生成的链接不再指向 `127.0.0.1` 而是线上站点；enclosed 代理默认改为 `https://worker.fur0.com`（大陆访问更稳），Worker 同时放行网页端与 `http://127.0.0.1:18765`，APK 内也能用服务端过期与阅后删除；enclosed 不可用时自动回退 pastes.dev 并提示。APK versionCode 升至 309。详见 [3.78 分享站点默认值与 APK 适配](docs/zh/03-changes.md#378-分享站点默认值与-apk-适配2739)。
 
 - **2.7.38**：新增分享链接。会话页分享图标、侧栏会话菜单「分享」与回答操作栏里的分享图标都能进入官方风格勾选模式（从回答进入会预选该轮）：每条提问左侧的圆点按「组对话」勾选，配合全选与「已选择 N 组对话」操作条，「创建并复制」把链接写进剪贴板并弹窗展示官方同款提醒。设置 → 遥测 → 分享链接 切换分享方式：**URL 片段**把对话压缩进链接的 `#` 片段（不上传任何服务器，删除会话不影响旧链接，超过 16000 字符直接拒绝并提示减少轮次），**第三方粘贴**把同一段载荷上传到默认的 enclosed 后端（Worker 转发，服务端 TTL + 首次读取后删除），也可选 pastes.dev、GitHub Gist 或自定义服务（`#/share/r/...`）。粘贴分享还能在本机先加密（AES-256-GCM，内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，粘贴服务只看到密文），并可设访问密码、1 小时到 30 天的有效期与阅后即焚。分享页只读——来源标签、AI 生成提示、思维链折叠、代码块可复制，底部「继续对话」把内容导入成本地新会话接着提问。思路参考 enclosed（<https://github.com/CorentinTh/enclosed>）：密文留在服务端、密钥只放在链接片段、读取后销毁。开工前先逆向了官方链路：`share/create` 只认网页登录态（API Key 返回 `40003 INVALID_TOKEN`），`share/content` 没有 CORS 头，所以纯 API Key 客户端做不出官方短链。详见 [3.77 分享链接：官方风格按轮选择、URL 片段与第三方粘贴](docs/zh/03-changes.md#377-分享链接官方风格按轮选择url-片段与第三方粘贴2738)。
 

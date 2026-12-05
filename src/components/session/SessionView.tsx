@@ -173,13 +173,19 @@ export const SessionView = ({
     }
     setCreating(true)
     try {
+      let usedFallback = false
       const uploadBody = async (body: string): Promise<string> => {
         if (settings.sharePasteService === 'enclosed') {
-          // 过期与阅后即焚由 enclosed 服务端执行
-          return uploadEnclosed(settings.shareEnclosedEndpoint, body, {
-            ttlInSeconds: enclosedTtlSeconds(settings.shareExpiry),
-            deleteAfterReading: settings.shareBurnAfterRead,
-          })
+          // 过期与阅后即焚由 enclosed 服务端执行；APK / 网络异常时退回 pastes.dev
+          try {
+            return await uploadEnclosed(settings.shareEnclosedEndpoint, body, {
+              ttlInSeconds: enclosedTtlSeconds(settings.shareExpiry),
+              deleteAfterReading: settings.shareBurnAfterRead,
+            })
+          } catch {
+            usedFallback = true
+            return uploadPaste(DEFAULT_PASTE_ENDPOINT, body)
+          }
         }
         if (settings.sharePasteService === 'gist') {
           if (settings.shareGistToken === '') {
@@ -231,7 +237,11 @@ export const SessionView = ({
         return
       }
       const copied = await copyText(link)
-      showToast(copied ? { key: 'shareLinkCopiedToast' } : { key: 'shareLinkCopyFailed' })
+      if (usedFallback) {
+        showToast({ key: 'shareEnclosedFallback' })
+      } else {
+        showToast(copied ? { key: 'shareLinkCopiedToast' } : { key: 'shareLinkCopyFailed' })
+      }
       setResult({
         url: link,
         backend: settings.shareBackend,
