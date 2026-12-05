@@ -153,7 +153,6 @@ Boundaries and trade-offs are listed in [10. Known limitations](docs/en/10-known
 ## Acknowledgements
 
 - **Linux DO community**: <https://linux.do/> — thanks for the discussion, feedback and testing support.
-- Thanks to [enclosed](https://github.com/CorentinTh/enclosed) (MIT) for the encrypted, self-destructing sharing design this fork's share links follow.
 - Upstream projects, reference implementations and licensing details are listed in [11. License and credits](docs/en/11-license.md).
 
 ## License
