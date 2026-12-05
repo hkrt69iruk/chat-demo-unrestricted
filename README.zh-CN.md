@@ -38,7 +38,7 @@
 - **Unkernel Linux**：第三个虚拟机，跑真正编译成 WebAssembly 的 Linux 7.x 内核——Alpine 3.24 / Debian 13、`apk` / `apt`、bash、SMP 多 CPU、Wisp 联网（默认公共 anura.pro / mercurywork.shop 代理）、Web Audio 声音、framebuffer/evdev 显示、IndexedDB 持久磁盘（设置里可扩容、可重置）、文件导入导出，页面界面已汉化；新版页面是桌面（窗口 / 程序坞 / 应用启动器 / 控制中心 / 预览浏览器 / Wayland 窗口），80+ 个开箱应用（Steam、Chromium / Firefox / Ladybird、VLC / mpv、Xfce / X11、Vulkan、Claude Code / Ollama、Node / Python / Go / Rust、nginx / PostgreSQL、Ubuntu chroot 与 box64 等）首次运行按需下载并装包；聊天工作区挂到 `/mnt/workspace`，模型可用 shell、列目录、读写文件、工作区互传、Python、系统信息、打开、重启、状态共十个 `unkernel_*` 工具；启动器「AI」文件夹内置 **DSH go**——24 MiB 的 Go 单文件 DeepSeek Harness，自带中文 REPL 和可用的 `bash` 工具，不需要 Node.js 和几百 MB 的运行时；NanoVM / WebVM 新增 `fastfetch`；
 - **聊天模式**：仅聊天 / 网页 Agent / PTC / 创造，决定下发哪些客户端工具与往返上限；
 - **Beta 会话**（2.7.37）：侧栏把「开启新对话」拆成两栏，右侧「Beta」进入两种官方实验接口——**对话前缀续写**（写一句「回复开头」，`/beta/chat/completions`）与 **FIM 补全**（给前缀与可选后缀、模型填中间，`/beta/completions`）；用量并入同一账本与统计，不带附件、不走走破甲 / 工具管线；
-- **分享链接**（2.7.38）：会话页分享图标、侧栏会话菜单「分享」与每条回答操作栏里的分享图标都能切到官方风格的勾选模式（从回答进入时预选该轮），按「组对话」勾选后「创建并复制」直接把链接写进剪贴板；分享方式在 设置 → 遥测 切换：URL 片段（零服务器，静态站与 APK 都能打开）或第三方粘贴（pastes.dev、自带令牌的 GitHub Gist 或自定义服务，长会话也保持短链接）。粘贴分享可加密：AES-256-GCM 内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，密钥只放链接片段，还能设访问密码（PBKDF2-SHA256）、有效期与阅后即焚；分享页只读，「继续对话」导入成本地新会话接着聊；
+- **分享链接**（2.7.38）：会话页分享图标、侧栏会话菜单「分享」与每条回答操作栏里的分享图标都能切到官方风格的勾选模式（从回答进入时预选该轮），按「组对话」勾选后「创建并复制」直接把链接写进剪贴板；分享方式在 设置 → 遥测 切换：URL 片段（零服务器，静态站与 APK 都能打开）或加密分享经默认 **enclosed** 后端（自建 Worker 转发，服务端真实执行过期与阅后删除；也可选 pastes.dev、自带令牌的 GitHub Gist、自定义服务）。粘贴分享可加密：AES-256-GCM 内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，密钥只放链接片段，还能设访问密码（PBKDF2-SHA256）、有效期与阅后即焚；分享页只读，「继续对话」导入成本地新会话接着聊；
 - **关键词拒答**：设置 → 模型里配置关键词、大小写与自定义话术，命中用户输入时本地直接拒答，不请求接口，未填 API Key 也能触发；
 - **统计与计费**：用量账本、上下文分类、按模型计费、服务端搜索免费开关；
 - **应用内文档**：侧栏 NanoVM Slim 上方内置「文档」页，29 个小节讲清设置、模式、Beta 会话、分享链接、破甲、附件、记忆、虚拟机与术语，其中「解码与采样参数」逐项解释温度、Top P、max_tokens、思考预算与惩罚项，「Token、上下文、缓存与压缩」讲清计费与窗口；左侧目录 + 蓝色页内链接，手机端目录折叠、表格横向滑动，中文 / English 跟随界面语言切换；
@@ -75,7 +75,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.38.apk`（113.5 MiB，versionCode 308，SHA-256 `e98e09cdc97c7bd25e75373468e5fb51ac93942ab626d97fa06a5af235a696f9`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.38.apk`（113.5 MiB，versionCode 308，SHA-256 `f46be25b7bd3d2524431b37df49a65da03486d93a9902e23a2e2e98b6626bda5`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -114,7 +114,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
-- **2.7.38**：新增分享链接。会话页分享图标、侧栏会话菜单「分享」与回答操作栏里的分享图标都能进入官方风格勾选模式（从回答进入会预选该轮）：每条提问左侧的圆点按「组对话」勾选，配合全选与「已选择 N 组对话」操作条，「创建并复制」把链接写进剪贴板并弹窗展示官方同款提醒。设置 → 遥测 → 分享链接 切换分享方式：**URL 片段**把对话压缩进链接的 `#` 片段（不上传任何服务器，删除会话不影响旧链接，超过 16000 字符直接拒绝并提示减少轮次），**第三方粘贴**把同一段载荷上传到 pastes.dev、GitHub Gist 或自定义服务，链接保持短小（`#/share/r/...`）。粘贴分享还能在本机先加密（AES-256-GCM，内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，粘贴服务只看到密文），并可设访问密码、1 小时到 30 天的有效期与阅后即焚。分享页只读——来源标签、AI 生成提示、思维链折叠、代码块可复制，底部「继续对话」把内容导入成本地新会话接着提问。思路参考 enclosed（<https://github.com/CorentinTh/enclosed>）：密文留在服务端、密钥只放在链接片段、读取后销毁。开工前先逆向了官方链路：`share/create` 只认网页登录态（API Key 返回 `40003 INVALID_TOKEN`），`share/content` 没有 CORS 头，所以纯 API Key 客户端做不出官方短链。详见 [3.77 分享链接：官方风格按轮选择、URL 片段与第三方粘贴](docs/zh/03-changes.md#377-分享链接官方风格按轮选择url-片段与第三方粘贴2738)。
+- **2.7.38**：新增分享链接。会话页分享图标、侧栏会话菜单「分享」与回答操作栏里的分享图标都能进入官方风格勾选模式（从回答进入会预选该轮）：每条提问左侧的圆点按「组对话」勾选，配合全选与「已选择 N 组对话」操作条，「创建并复制」把链接写进剪贴板并弹窗展示官方同款提醒。设置 → 遥测 → 分享链接 切换分享方式：**URL 片段**把对话压缩进链接的 `#` 片段（不上传任何服务器，删除会话不影响旧链接，超过 16000 字符直接拒绝并提示减少轮次），**第三方粘贴**把同一段载荷上传到默认的 enclosed 后端（Worker 转发，服务端 TTL + 首次读取后删除），也可选 pastes.dev、GitHub Gist 或自定义服务（`#/share/r/...`）。粘贴分享还能在本机先加密（AES-256-GCM，内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，粘贴服务只看到密文），并可设访问密码、1 小时到 30 天的有效期与阅后即焚。分享页只读——来源标签、AI 生成提示、思维链折叠、代码块可复制，底部「继续对话」把内容导入成本地新会话接着提问。思路参考 enclosed（<https://github.com/CorentinTh/enclosed>）：密文留在服务端、密钥只放在链接片段、读取后销毁。开工前先逆向了官方链路：`share/create` 只认网页登录态（API Key 返回 `40003 INVALID_TOKEN`），`share/content` 没有 CORS 头，所以纯 API Key 客户端做不出官方短链。详见 [3.77 分享链接：官方风格按轮选择、URL 片段与第三方粘贴](docs/zh/03-changes.md#377-分享链接官方风格按轮选择url-片段与第三方粘贴2738)。
 
 - **2.7.37**：侧栏「开启新对话」拆成两栏（左普通、右 Beta，手机端不出现省略号）。Beta 提供两种官方实验模式，按会话选择并保持：**对话前缀续写**（`/beta/chat/completions`，输入栏多一格「回复开头」；实测返回不含前缀，界面按 开头 + 续写 拼接；思考滑杆可用，但实测带 prefix:true 时服务端静默关思考，开头非空即强制 none 并提示）与 **FIM 补全**（`/beta/completions`，前缀 / 后缀两格、模型补中间，单次上限 4K）。OpenAI 形态 usage 映射并入既有账本与每日用量，统计与单轮费用不分来源；不支持附件（直接拦截提示）；分支、编辑、归档、置顶、搜索、导出、标题全部沿用。详见 [3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全](docs/zh/03-changes.md#376-侧栏新对话拆两栏beta-前缀续写与-fim-补全2737)。
 

@@ -33,11 +33,15 @@ const { buildShareHash, parseShareRoute, resolveShareBase, shareUrl } = await im
   '../src/services/share/route.ts'
 )
 const {
+  DEFAULT_ENCLOSED_ENDPOINT,
   DEFAULT_PASTE_ENDPOINT,
+  enclosedNotePayload,
+  enclosedTtlSeconds,
   gistRawUrl,
   isAllowedPasteUrl,
   isPasteServiceId,
   normalizePasteEndpoint,
+  uploadEnclosed,
   uploadGist,
 } = await import('../src/services/share/paste.ts')
 
@@ -229,6 +233,54 @@ test('GitHub Gist 上传：请求体与返回地址', async () => {
     assert.equal(body.public, true)
     assert.equal(body.files['chat-demo-share.txt'].content, 'zpayload')
     await assert.rejects(uploadGist('   ', 'zpayload'))
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('enclosed：有效期映射到服务端 TTL，永不过期按 30 天', () => {
+  assert.equal(enclosedTtlSeconds('1h'), 3600)
+  assert.equal(enclosedTtlSeconds('24h'), 86400)
+  assert.equal(enclosedTtlSeconds('7d'), 604800)
+  assert.equal(enclosedTtlSeconds('30d'), 2592000)
+  assert.equal(enclosedTtlSeconds('never'), 2592000)
+})
+
+test('enclosed：读取响应解析与代理主机放行', () => {
+  assert.equal(
+    enclosedNotePayload('{"note":{"payload":"zabc","encryptionAlgorithm":"aes-256-gcm"}}'),
+    'zabc'
+  )
+  assert.equal(enclosedNotePayload('{"error":{"message":"Note not found"}}'), null)
+  assert.equal(enclosedNotePayload('not json'), null)
+  const worker = DEFAULT_ENCLOSED_ENDPOINT
+  assert.equal(isPasteServiceId('enclosed'), true)
+  assert.equal(isAllowedPasteUrl(`${worker}/api/notes/abc`, DEFAULT_PASTE_ENDPOINT, worker), true)
+  assert.equal(isAllowedPasteUrl(`${worker}/api/notes/abc`, DEFAULT_PASTE_ENDPOINT), false)
+})
+
+test('enclosed 上传：请求体带 TTL 与阅后即焚，返回读取地址', async () => {
+  const original = globalThis.fetch
+  let captured = null
+  globalThis.fetch = async (url, init) => {
+    captured = { url: String(url), init }
+    return { ok: true, async json() { return { noteId: '01m92abc' } } }
+  }
+  try {
+    const url = await uploadEnclosed(DEFAULT_ENCLOSED_ENDPOINT, 'zpayload', {
+      ttlInSeconds: 3600,
+      deleteAfterReading: true,
+    })
+    assert.equal(url, `${DEFAULT_ENCLOSED_ENDPOINT}/api/notes/01m92abc`)
+    assert.equal(captured.url, `${DEFAULT_ENCLOSED_ENDPOINT}/api/notes`)
+    const body = JSON.parse(captured.init.body)
+    assert.equal(body.payload, 'zpayload')
+    assert.equal(body.ttlInSeconds, 3600)
+    assert.equal(body.deleteAfterReading, true)
+    assert.equal(body.isPublic, true)
+    // TTL 夹到服务端范围
+    await uploadEnclosed(DEFAULT_ENCLOSED_ENDPOINT, 'x', { ttlInSeconds: 10, deleteAfterReading: false })
+    assert.equal(JSON.parse(captured.init.body).ttlInSeconds, 600)
   } finally {
     globalThis.fetch = original
   }

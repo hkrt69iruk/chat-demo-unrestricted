@@ -22,6 +22,8 @@ import {
 import { shareExpiresAt } from '../../services/share/expiry.js'
 import {
   DEFAULT_PASTE_ENDPOINT,
+  enclosedTtlSeconds,
+  uploadEnclosed,
   uploadGist,
   uploadPaste,
 } from '../../services/share/paste.js'
@@ -172,6 +174,13 @@ export const SessionView = ({
     setCreating(true)
     try {
       const uploadBody = async (body: string): Promise<string> => {
+        if (settings.sharePasteService === 'enclosed') {
+          // 过期与阅后即焚由 enclosed 服务端执行
+          return uploadEnclosed(settings.shareEnclosedEndpoint, body, {
+            ttlInSeconds: enclosedTtlSeconds(settings.shareExpiry),
+            deleteAfterReading: settings.shareBurnAfterRead,
+          })
+        }
         if (settings.sharePasteService === 'gist') {
           if (settings.shareGistToken === '') {
             throw new Error('missing gist token')

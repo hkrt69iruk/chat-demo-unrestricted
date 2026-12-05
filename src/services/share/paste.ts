@@ -1,17 +1,22 @@
+import type { ShareExpiry } from './expiry.js'
+
 /** 第三方粘贴服务：默认 pastes.dev 的兼容接口，返回的地址就是分享链接里携带的读取地址 */
 export const DEFAULT_PASTE_ENDPOINT = 'https://api.pastes.dev/post'
 
-/** 读取分享内容时允许的来源；自定义上传地址的主机名会自动加入 */
+/** 读取分享内容时允许的来源；配置里的上传/代理地址主机名也会加入 */
 export const PASTE_HOSTS: readonly string[] = [
   'pastes.dev',
   'api.pastes.dev',
   'gist.githubusercontent.com',
 ]
 
-/** 内置存储服务：pastes.dev（免令牌）、GitHub Gist（需令牌，可覆盖/删除）、自定义 */
-export type PasteServiceId = 'pastes' | 'gist' | 'custom'
+/** 用户部署的 enclosed.cc 转发 Worker：服务端 TTL + 阅后即焚 */
+export const DEFAULT_ENCLOSED_ENDPOINT = 'https://deepseek-chat.2772636369.workers.dev'
 
-export const PASTE_SERVICE_IDS: readonly PasteServiceId[] = ['pastes', 'gist', 'custom']
+/** 内置存储服务：enclosed（服务端过期/焚毁）、pastes.dev（免令牌）、GitHub Gist（需令牌）、自定义 */
+export type PasteServiceId = 'enclosed' | 'pastes' | 'gist' | 'custom'
+
+export const PASTE_SERVICE_IDS: readonly PasteServiceId[] = ['enclosed', 'pastes', 'gist', 'custom']
 
 export const isPasteServiceId = (value: unknown): value is PasteServiceId =>
   typeof value === 'string' && (PASTE_SERVICE_IDS as readonly string[]).includes(value)
@@ -26,9 +31,94 @@ export type PasteServiceCapabilities = {
 }
 
 export const PASTE_SERVICE_CAPABILITIES: Record<PasteServiceId, PasteServiceCapabilities> = {
+  enclosed: { expiry: true, delete: true, overwrite: false },
   pastes: { expiry: false, delete: false, overwrite: false },
   gist: { expiry: false, delete: true, overwrite: true },
   custom: { expiry: false, delete: false, overwrite: false },
+}
+
+/** enclosed 接口的 TTL 限制：最短 600 秒、最长 30 天 */
+export const ENCLOSED_MIN_TTL_SECONDS = 600
+export const ENCLOSED_MAX_TTL_SECONDS = 2_592_000
+
+/** 把界面的有效期映射成 enclosed 的 ttlInSeconds；「永不过期」按服务端上限 30 天处理 */
+export const enclosedTtlSeconds = (expiry: ShareExpiry): number => {
+  switch (expiry) {
+    case '1h':
+      return 3_600
+    case '24h':
+      return 86_400
+    case '7d':
+      return 604_800
+    default:
+      return ENCLOSED_MAX_TTL_SECONDS
+  }
+}
+
+/** 从 enclosed 的 GET 响应里取 payload；结构不对返回 null */
+export const enclosedNotePayload = (body: string): string | null => {
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (typeof parsed !== 'object' || parsed === null) {
+      return null
+    }
+    const note = (parsed as Record<string, unknown>).note
+    if (typeof note !== 'object' || note === null) {
+      return null
+    }
+    const payload = (note as Record<string, unknown>).payload
+    return typeof payload === 'string' ? payload : null
+  } catch {
+    return null
+  }
+}
+
+const normalizedBase = (endpoint: string): string => endpoint.trim().replace(/\/+$/, '')
+
+/**
+ * 通过自建 Worker 把密文存到 enclosed.cc：过期由服务端按 TTL 执行，
+ * 阅后即焚由服务端在首次读取后删除（deleteAfterReading）。
+ */
+export const uploadEnclosed = async (
+  endpoint: string,
+  payload: string,
+  options: { ttlInSeconds: number; deleteAfterReading: boolean },
+  signal?: AbortSignal
+): Promise<string> => {
+  const base = normalizedBase(endpoint)
+  if (!/^https?:\/\//i.test(base)) {
+    throw new Error('invalid enclosed endpoint')
+  }
+  const response = await fetch(`${base}/api/notes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      payload,
+      ttlInSeconds: Math.min(
+        ENCLOSED_MAX_TTL_SECONDS,
+        Math.max(ENCLOSED_MIN_TTL_SECONDS, Math.round(options.ttlInSeconds))
+      ),
+      deleteAfterReading: options.deleteAfterReading,
+      // 加密与序列化都由本应用完成，这里只是让服务端字段合法
+      serializationFormat: 'cbor-array',
+      encryptionAlgorithm: 'aes-256-gcm',
+      isPublic: true,
+    }),
+    signal,
+    referrerPolicy: 'no-referrer',
+  })
+  if (!response.ok) {
+    throw new Error(`enclosed upload failed: ${response.status}`)
+  }
+  const body: unknown = await response.json()
+  const noteId =
+    typeof body === 'object' && body !== null
+      ? (body as Record<string, unknown>).noteId
+      : undefined
+  if (typeof noteId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(noteId)) {
+    throw new Error('enclosed upload returned no note id')
+  }
+  return `${base}/api/notes/${noteId}`
 }
 
 /** GitHub Gist：文件名固定，覆盖时同名文件即整体替换 */
@@ -156,9 +246,18 @@ const unwrapPasteBody = (text: string): string => {
   const trimmed = text.trim()
   if (trimmed.startsWith('{')) {
     try {
-      const parsed = JSON.parse(trimmed) as { content?: unknown }
+      const parsed = JSON.parse(trimmed) as {
+        content?: unknown
+        note?: { payload?: unknown }
+      }
       if (typeof parsed.content === 'string') {
         return parsed.content
+      }
+      // enclosed：{note:{payload}}
+      if (typeof parsed.note === 'object' && parsed.note !== null) {
+        if (typeof parsed.note.payload === 'string') {
+          return parsed.note.payload
+        }
       }
     } catch {
       // 不是 JSON 包装，按原文返回
@@ -175,23 +274,29 @@ export const fetchPaste = async (url: string, signal?: AbortSignal): Promise<str
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok) {
-    throw new Error(`paste fetch failed: ${response.status}`)
+    const error = new Error(`paste fetch failed: ${response.status}`) as Error & {
+      status?: number
+    }
+    error.status = response.status
+    throw error
   }
   return unwrapPasteBody(await response.text())
 }
 
 /** 只有已知粘贴服务（或设置里填的上传地址）才允许拉取，避免链接把页面当任意请求代理 */
-export const isAllowedPasteUrl = (url: string, endpoint: string): boolean => {
+export const isAllowedPasteUrl = (url: string, ...endpoints: string[]): boolean => {
   try {
     const parsed = new URL(url)
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return false
     }
     const hosts = new Set(PASTE_HOSTS)
-    try {
-      hosts.add(new URL(endpoint).hostname)
-    } catch {
-      // 上传地址无效时只用内置名单
+    for (const endpoint of endpoints) {
+      try {
+        hosts.add(new URL(endpoint).hostname)
+      } catch {
+        // 地址无效时跳过
+      }
     }
     return hosts.has(parsed.hostname)
   } catch {

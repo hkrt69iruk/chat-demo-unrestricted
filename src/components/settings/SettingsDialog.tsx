@@ -104,6 +104,7 @@ import {
   setShareBurnAfterRead,
   setShareExpiry,
   setSharePasteService,
+  setShareEnclosedEndpoint,
   setShareGistToken,
   setSystemPrompt,
   setTemperature,
@@ -943,6 +944,7 @@ const TelemetrySettings = () => {
   const shareExpiry = useSettings((state) => state.shareExpiry)
   const sharePasteService = useSettings((state) => state.sharePasteService)
   const shareGistToken = useSettings((state) => state.shareGistToken)
+  const shareEnclosedEndpoint = useSettings((state) => state.shareEnclosedEndpoint)
   const poisonEnabled = useSettings((state) => state.searchPoison.enabled)
   const safetySkipped = skipSafetyCheck || unrestricted
   const preview = createLatestReminder(
@@ -1115,6 +1117,7 @@ const TelemetrySettings = () => {
               ariaLabel={t('telemetryShareServiceLabel')}
               value={sharePasteService}
               options={[
+                { value: 'enclosed', label: t('telemetryShareServiceEnclosed') },
                 { value: 'pastes', label: t('telemetryShareServicePastes') },
                 { value: 'gist', label: t('telemetryShareServiceGist') },
                 { value: 'custom', label: t('telemetryShareServiceCustom') },
@@ -1135,6 +1138,18 @@ const TelemetrySettings = () => {
               maxLength={200}
               value={shareGistToken}
               onChange={(event) => setShareGistToken(event.target.value)}
+            />
+          </div>
+        ) : null}
+        {shareBackend === 'paste' && sharePasteService === 'enclosed' ? (
+          <div className={styles.telemetryField}>
+            <span className={styles.telemetryFieldLabel}>{t('telemetryShareEnclosedLabel')}</span>
+            <input
+              type="url"
+              className={styles.telemetryInput}
+              aria-label={t('telemetryShareEnclosedLabel')}
+              value={shareEnclosedEndpoint}
+              onChange={(event) => setShareEnclosedEndpoint(event.target.value)}
             />
           </div>
         ) : null}
@@ -1165,6 +1180,9 @@ const TelemetrySettings = () => {
       {shareBackend === 'paste' ? (
         <>
           <pre className={styles.telemetryPreview}>{t('telemetryShareServiceDesc')}</pre>
+          {sharePasteService === 'enclosed' ? (
+            <pre className={styles.telemetryPreview}>{t('telemetryShareEnclosedDesc')}</pre>
+          ) : null}
           {sharePasteService === 'gist' ? (
             <pre className={styles.telemetryPreview}>{t('telemetryShareGistTokenDesc')}</pre>
           ) : null}
@@ -1242,6 +1260,7 @@ const ChangelogSetting = () => {
         'changelogV2738Features',
         'changelogV2738ShareEncrypt',
         'changelogV2738ShareAction',
+        'changelogV2738Enclosed',
         'changelogV2738PasteServices',
         'changelogV2738I18n',
       ],

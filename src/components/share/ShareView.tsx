@@ -65,8 +65,8 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
         applyPayload(decodeSharePayload(route.data))
         return
       }
-      const endpoint = useSettings.getState().sharePasteEndpoint
-      if (!isAllowedPasteUrl(route.url, endpoint)) {
+      const { sharePasteEndpoint, shareEnclosedEndpoint } = useSettings.getState()
+      if (!isAllowedPasteUrl(route.url, sharePasteEndpoint, shareEnclosedEndpoint)) {
         setState({ kind: 'error', reason: 'unsupported' })
         return
       }
@@ -83,10 +83,22 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
       let text: string
       try {
         text = await fetchPaste(route.url, signal)
-      } catch {
-        if (!signal?.aborted) {
-          setState({ kind: 'error', reason: 'network' })
+      } catch (error) {
+        if (signal?.aborted) {
+          return
         }
+        const status = (error as { status?: number }).status
+        if (route.kind === 'sealed' && (status === 404 || status === 410)) {
+          // 服务端已删除：阅后即焚是首次读取后删除，过期是 TTL 到期
+          setState({ kind: 'error', reason: route.burn ? 'burned' : 'expired' })
+          return
+        }
+        if (route.kind === 'remote' && (status === 404 || status === 410)) {
+          // 非加密链接没有焚毁标记：服务端删除后只能按「链接不存在」提示
+          setState({ kind: 'error', reason: 'notFound' })
+          return
+        }
+        setState({ kind: 'error', reason: 'network' })
         return
       }
       if (route.kind === 'sealed') {

@@ -68,7 +68,8 @@
 | 遥测       | 删会话清云端附件     | 关                     | `chat-demo:delete-cloud-attachments`       | 不受影响             |
 | 遥测       | 分享方式             | `URL 片段`             | `chat-demo:share-backend`                  | 不受影响             |
 | 遥测       | 分享站点地址         | 空（用当前页面地址）   | `chat-demo:share-site-base`                | 不受影响             |
-| 遥测       | 分享存储服务         | `pastes.dev`           | `chat-demo:share-paste-service`            | 不受影响             |
+| 遥测       | 分享存储服务         | `enclosed`             | `chat-demo:share-paste-service`            | 不受影响             |
+| 遥测       | enclosed 代理地址    | 已部署 Worker          | `chat-demo:share-enclosed-endpoint`        | 不受影响             |
 | 遥测       | 自定义粘贴地址       | pastes.dev             | `chat-demo:share-paste-endpoint`           | 不受影响             |
 | 遥测       | GitHub Gist 令牌     | 空                     | `chat-demo:share-gist-token`               | 不受影响             |
 | 遥测       | 分享加密算法         | 不加密                 | `chat-demo:share-encryption`               | 不受影响             |
