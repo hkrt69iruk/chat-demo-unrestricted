@@ -9,6 +9,7 @@ import {
   IconEllipsisOutline16,
   IconPinOutline16,
   IconSelectOutline16,
+  IconShareOutline16,
   IconTrashOutline16,
 } from '../base/icons.js'
 import {
@@ -22,6 +23,7 @@ import type { SessionSummary } from '../../services/chat/types.js'
 import { IconButton } from '../base/IconButton.js'
 import { Menu } from '../base/Menu.js'
 import { closeMobileSider } from './mobileSiderState.js'
+import { requestShareSelect } from '../share/shareSelectState.js'
 import { showToast } from '../base/toastState.js'
 import styles from './SessionItem.module.css'
 
@@ -156,6 +158,16 @@ export const SessionItem = memo(function SessionItem({
                 label: t(archived ? 'sessionUnarchive' : 'sessionArchive'),
                 icon: <IconArchiveOutline16 />,
                 onSelect: () => setSessionArchived(session.id, !archived),
+              },
+              {
+                key: 'share',
+                label: t('shareEntry'),
+                icon: <IconShareOutline16 />,
+                onSelect: () => {
+                  selectSession(session.id)
+                  requestShareSelect(session.id)
+                  closeMobileSider()
+                },
               },
               {
                 key: 'select',

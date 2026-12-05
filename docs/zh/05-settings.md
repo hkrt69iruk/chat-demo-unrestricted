@@ -66,6 +66,12 @@
 | 遥测       | 风控等级             | `high`                 | `chat-demo:safety-check-level`             | 字段不下发（等同 low） |
 | 遥测       | API 不带 Referer     | 关                     | `chat-demo:strip-api-referrer`             | 不受影响             |
 | 遥测       | 删会话清云端附件     | 关                     | `chat-demo:delete-cloud-attachments`       | 不受影响             |
+| 遥测       | 分享方式             | `URL 片段`             | `chat-demo:share-backend`                  | 不受影响             |
+| 遥测       | 分享站点地址         | 空（用当前页面地址）   | `chat-demo:share-site-base`                | 不受影响             |
+| 遥测       | 粘贴服务地址         | pastes.dev             | `chat-demo:share-paste-endpoint`           | 不受影响             |
+| 遥测       | 分享加密算法         | 不加密                 | `chat-demo:share-encryption`               | 不受影响             |
+| 遥测       | 阅后即焚             | 关                     | `chat-demo:share-burn-after-read`          | 不受影响             |
+| 遥测       | 分享有效期           | 永不过期               | `chat-demo:share-expiry`                   | 不受影响             |
 | 破甲       | 每轮注入系统提示词 | 关                        | `chat-demo:inject-prompt-every-turn`       | 不受影响             |
 | 破甲       | 历史思维链伪装     | 关                        | `chat-demo:thinking-as-body`               | 不受影响             |
 | 模型       | 流式输出           | 开                        | `chat-demo:stream-output`                  | 不受影响             |

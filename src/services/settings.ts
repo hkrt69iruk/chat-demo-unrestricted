@@ -22,6 +22,9 @@ import type { AutoTuneStrategy } from './unrestricted/autotune.js'
 import type { ObfuscationTechnique } from './unrestricted/parseltongue.js'
 import type { PromptPreset } from './unrestricted/prompts.js'
 import { STM_MODULE_IDS } from './unrestricted/stm.js'
+import { DEFAULT_PASTE_ENDPOINT, normalizePasteEndpoint } from './share/paste.js'
+import type { ShareEncryptionChoice } from './share/crypto.js'
+import { isShareExpiry, type ShareExpiry } from './share/expiry.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
@@ -35,6 +38,9 @@ export type SafetyCheckLevel = 'high' | 'low'
 
 /** latest_reminder 的平台段；官方文档只接受 App / Web */
 export type ReminderPlatform = 'Web' | 'App'
+
+/** 分享链接的存储方式：fragment 把对话压进链接片段（零服务器），paste 上传到第三方粘贴服务 */
+export type ShareBackend = 'fragment' | 'paste'
 
 /** 本机设置存 localStorage；API Key 可选仅保留在当前页面的内存中。 */
 type Settings = {
@@ -147,6 +153,18 @@ type Settings = {
   stripApiReferrer: boolean
   /** 遥测 → 删除会话时顺带删除云端仅被它引用的附件副本（尽力而为） */
   deleteCloudAttachments: boolean
+  /** 遥测 → 分享方式：URL 片段不经过服务器，第三方粘贴会把对话上传到公开粘贴服务 */
+  shareBackend: ShareBackend
+  /** 分享站点地址；空串表示用当前页面地址（APK 与本地文件需要手动填公网地址） */
+  shareSiteBase: string
+  /** 第三方粘贴服务的上传接口；读取地址直接从分享链接里取，不再读这个设置 */
+  sharePasteEndpoint: string
+  /** 加密分享算法：none 不加密；其余在第三方粘贴前先在本机加密，密钥只进链接片段 */
+  shareEncryption: ShareEncryptionChoice
+  /** 阅后即焚：链接第一次打开后在本机标记焚毁，再次打开提示已失效（POC） */
+  shareBurnAfterRead: boolean
+  /** 分享链接有效期；过期检查在读取端做 */
+  shareExpiry: ShareExpiry
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
   continueRefused: boolean
   /** 关键词拒答：命中用户输入时本地直接返回拒答话术，不请求接口 */
@@ -186,6 +204,20 @@ type Settings = {
   /** 实验性：大文本不拆分也不上传，直接塞进本轮提问（1M 上下文） */
   attachmentLargeTextInline: boolean
   siderCollapsed: boolean
+}
+
+const SHARE_ENCRYPTION_VALUES = ['none', 'aes-gcm', 'rsa-oaep', 'ecdh-p256', 'ml-kem-768'] as const
+
+const initialShareEncryption = (): ShareEncryptionChoice => {
+  const stored = read(KEYS.shareEncryption)
+  return (SHARE_ENCRYPTION_VALUES as readonly string[]).includes(stored ?? '')
+    ? (stored as ShareEncryptionChoice)
+    : 'none'
+}
+
+const initialShareExpiry = (): ShareExpiry => {
+  const stored = read(KEYS.shareExpiry)
+  return isShareExpiry(stored) ? stored : 'never'
 }
 
 const KEYS = {
@@ -249,6 +281,12 @@ const KEYS = {
   safetyCheckLevel: 'chat-demo:safety-check-level',
   stripApiReferrer: 'chat-demo:strip-api-referrer',
   deleteCloudAttachments: 'chat-demo:delete-cloud-attachments',
+  shareBackend: 'chat-demo:share-backend',
+  shareSiteBase: 'chat-demo:share-site-base',
+  sharePasteEndpoint: 'chat-demo:share-paste-endpoint',
+  shareEncryption: 'chat-demo:share-encryption',
+  shareBurnAfterRead: 'chat-demo:share-burn-after-read',
+  shareExpiry: 'chat-demo:share-expiry',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
   refusalKeywords: 'chat-demo:refusal-keywords',
@@ -582,6 +620,12 @@ export const useSettings = create<Settings>(() => ({
   safetyCheckLevel: read(KEYS.safetyCheckLevel) === 'low' ? 'low' : 'high',
   stripApiReferrer: read(KEYS.stripApiReferrer) === 'true',
   deleteCloudAttachments: read(KEYS.deleteCloudAttachments) === 'true',
+  shareBackend: read(KEYS.shareBackend) === 'paste' ? 'paste' : 'fragment',
+  shareSiteBase: (read(KEYS.shareSiteBase) ?? '').trim().slice(0, 200),
+  sharePasteEndpoint: normalizePasteEndpoint(read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT),
+  shareEncryption: initialShareEncryption(),
+  shareBurnAfterRead: read(KEYS.shareBurnAfterRead) === 'true',
+  shareExpiry: initialShareExpiry(),
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
   refusalKeywords: (read(KEYS.refusalKeywords) ?? '').slice(0, REFUSAL_KEYWORDS_MAX_CHARS),
@@ -822,6 +866,38 @@ export const setStripApiReferrer = (stripApiReferrer: boolean) => {
 export const setDeleteCloudAttachments = (deleteCloudAttachments: boolean) => {
   write(KEYS.deleteCloudAttachments, String(deleteCloudAttachments))
   useSettings.setState({ deleteCloudAttachments })
+}
+
+export const setShareBackend = (shareBackend: ShareBackend) => {
+  write(KEYS.shareBackend, shareBackend)
+  useSettings.setState({ shareBackend })
+}
+
+export const setShareSiteBase = (shareSiteBase: string) => {
+  const value = shareSiteBase.trim().slice(0, 200)
+  write(KEYS.shareSiteBase, value)
+  useSettings.setState({ shareSiteBase: value })
+}
+
+export const setSharePasteEndpoint = (sharePasteEndpoint: string) => {
+  const value = normalizePasteEndpoint(sharePasteEndpoint)
+  write(KEYS.sharePasteEndpoint, value)
+  useSettings.setState({ sharePasteEndpoint: value })
+}
+
+export const setShareEncryption = (shareEncryption: ShareEncryptionChoice) => {
+  write(KEYS.shareEncryption, shareEncryption)
+  useSettings.setState({ shareEncryption })
+}
+
+export const setShareBurnAfterRead = (shareBurnAfterRead: boolean) => {
+  write(KEYS.shareBurnAfterRead, String(shareBurnAfterRead))
+  useSettings.setState({ shareBurnAfterRead })
+}
+
+export const setShareExpiry = (shareExpiry: ShareExpiry) => {
+  write(KEYS.shareExpiry, shareExpiry)
+  useSettings.setState({ shareExpiry })
 }
 
 export const setContinueRefused = (continueRefused: boolean) => {
@@ -1182,6 +1258,12 @@ export const resetSettings = () => {
     safetyCheckLevel: 'high',
     stripApiReferrer: false,
     deleteCloudAttachments: false,
+    shareBackend: 'fragment',
+    shareSiteBase: '',
+    sharePasteEndpoint: DEFAULT_PASTE_ENDPOINT,
+    shareEncryption: 'none',
+    shareBurnAfterRead: false,
+    shareExpiry: 'never',
     continueRefused: false,
     refusalEnabled: false,
     refusalKeywords: '',

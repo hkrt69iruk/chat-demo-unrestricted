@@ -45,3 +45,51 @@
   font-size: 14px;
   color: var(--dsw-alias-label-secondary);
 }
+
+/* 分享选择模式：左侧圆形勾选，命中轮次的整行带浅色底 */
+.round {
+  display: flex;
+  align-items: flex-start;
+}
+
+.roundSelectable {
+  gap: 8px;
+}
+
+.roundBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.roundCheck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 12px;
+  padding: 0;
+  border: 1.5px solid var(--dsw-alias-border-l2);
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-base);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.roundCheck:hover {
+  border-color: var(--dsw-alias-brand-text);
+}
+
+.roundCheck[data-checked] {
+  border-color: var(--dsw-alias-brand-text);
+  background: var(--dsw-alias-brand-text);
+}
+
+.roundSelected .roundBody {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--dsw-alias-brand-text) 6%, transparent);
+}

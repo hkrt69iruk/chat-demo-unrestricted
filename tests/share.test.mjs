@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+import { test } from 'node:test'
+
+const src = new URL('../src/', import.meta.url)
+registerHooks({
+  resolve(specifier, context, next) {
+    if (
+      context.parentURL?.startsWith(src.href) &&
+      specifier.startsWith('.') &&
+      specifier.endsWith('.js')
+    ) {
+      const target = new URL(specifier.replace(/\.js$/, '.ts'), context.parentURL)
+      if (existsSync(target)) {
+        return next(target.href, context)
+      }
+    }
+    return next(specifier, context)
+  },
+})
+
+const {
+  SHARE_MAX_URL_CHARS,
+  buildSharePayload,
+  decodeSharePayload,
+  encodeSharePayload,
+  normalizeSharePayload,
+  sharedTitle,
+  shareTurns,
+} = await import('../src/services/share/payload.ts')
+const { buildShareHash, parseShareRoute, resolveShareBase, shareUrl } = await import(
+  '../src/services/share/route.ts'
+)
+const { DEFAULT_PASTE_ENDPOINT, isAllowedPasteUrl, normalizePasteEndpoint } = await import(
+  '../src/services/share/paste.ts'
+)
+
+const payload = () =>
+  buildSharePayload(
+    '测试会话',
+    [
+      { r: 'u', x: '用 Python 写一个统计日志行数的脚本' },
+      {
+        r: 'a',
+        x: '可以这样写：\n\n```python\nfrom collections import Counter\nprint(len(open("a.log").readlines()))\n```',
+        c: '先确定只统计行数，不需要去重。',
+      },
+      { r: 'u', x: '改成按行去重的' },
+      { r: 'a', x: '换成 Counter 即可。' },
+    ],
+    1_800_000_000_000
+  )
+
+test('载荷编解码往返保留全部字段', () => {
+  const source = payload()
+  const encoded = encodeSharePayload(source)
+  assert.match(encoded, /^[zj][A-Za-z0-9_-]+$/)
+  const decoded = decodeSharePayload(encoded)
+  assert.deepEqual(decoded, source)
+})
+
+test('压缩对中英文长对话有效，且带压缩标记', () => {
+  const turns = []
+  for (let index = 0; index < 12; index += 1) {
+    turns.push({ r: 'u', x: `第 ${index} 轮：解释一下这段实现的问题` })
+    turns.push({ r: 'a', x: '状态更新与持久化耦合过紧，错误分支没有统一收口。'.repeat(6) })
+  }
+  const encoded = encodeSharePayload(buildSharePayload('评审', turns))
+  assert.equal(encoded[0], 'z')
+  assert.ok(decodeSharePayload(encoded).m.length === 24)
+})
+
+test('畸形载荷一律按失效处理', () => {
+  assert.equal(decodeSharePayload(''), null)
+  assert.equal(decodeSharePayload('x123'), null)
+  assert.equal(decodeSharePayload('znot-base64!'), null)
+  assert.equal(decodeSharePayload('z'), null)
+  assert.equal(decodeSharePayload(encodeSharePayload(payload()).slice(0, 20)), null)
+})
+
+test('结构校验：版本、角色、空消息与超限', () => {
+  assert.equal(normalizeSharePayload(null), null)
+  assert.equal(normalizeSharePayload({ v: 2, t: 'x', at: 0, m: [{ r: 'u', x: 'a' }] }), null)
+  assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [] }), null)
+  assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'x', x: 'a' }] }), null)
+  assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'u' }] }), null)
+  const ok = normalizeSharePayload({ v: 1, t: ' 标题 ', at: 5, m: [{ r: 'u', x: '问题' }] })
+  assert.deepEqual(ok, { v: 1, t: '标题', at: 5, m: [{ r: 'u', x: '问题' }] })
+})
+
+test('空标题回退到第一段提问前缀', () => {
+  const empty = buildSharePayload('', [{ r: 'u', x: '  帮我看看这个 bug 吧  ' }])
+  assert.equal(sharedTitle(empty, '兜底'), '帮我看看这个 bug 吧')
+  assert.equal(sharedTitle(buildSharePayload('', []), '兜底'), '兜底')
+})
+
+const userMessage = (id, content) => ({
+  id,
+  role: 'user',
+  content,
+  files: [],
+  createdAt: 0,
+  parentId: null,
+})
+const assistantMessage = (id, blocks) => ({
+  id,
+  role: 'assistant',
+  createdAt: 0,
+  model: 'deepseek-flash',
+  thinking: false,
+  search: false,
+  prefix: true,
+  status: 'done',
+  blocks,
+  parentId: null,
+})
+
+test('按轮取消息：未选中的轮次整体跳过，思维链单独带出', () => {
+  const messages = [
+    userMessage('u1', '问题一'),
+    assistantMessage('a1', [
+      { type: 'thinking', thinking: '思路一' },
+      { type: 'text', text: '答案一' },
+    ]),
+    userMessage('u2', '问题二'),
+    assistantMessage('a2', [{ type: 'text', text: '答案二' }]),
+  ]
+  assert.deepEqual(
+    shareTurns(messages, null).map((turn) => turn.r + ':' + turn.x),
+    ['u:问题一', 'a:答案一', 'u:问题二', 'a:答案二']
+  )
+  const onlySecond = shareTurns(messages, new Set(['u2']))
+  assert.deepEqual(onlySecond, [
+    { r: 'u', x: '问题二' },
+    { r: 'a', x: '答案二' },
+  ])
+  assert.equal(shareTurns(messages, null)[1].c, '思路一')
+})
+
+test('分享路由：自包含、远端与非法输入', () => {
+  const data = parseShareRoute(buildShareHash({ kind: 'data', data: 'zabc' }))
+  assert.deepEqual(data, { kind: 'data', data: 'zabc' })
+  const remote = parseShareRoute(
+    buildShareHash({ kind: 'remote', url: 'https://api.pastes.dev/5hN6R7y23S' })
+  )
+  assert.deepEqual(remote, { kind: 'remote', url: 'https://api.pastes.dev/5hN6R7y23S' })
+  assert.equal(parseShareRoute('#/share/'), null)
+  assert.equal(parseShareRoute('#/share/x/abc'), null)
+  assert.equal(parseShareRoute('#/chat'), null)
+  assert.equal(parseShareRoute('#/share/r/***'), null)
+  const url = shareUrl('https://example.com', { kind: 'data', data: 'zabc' })
+  assert.equal(url, 'https://example.com/#/share/d/zabc')
+  assert.ok(url.length < SHARE_MAX_URL_CHARS)
+})
+
+test('站点地址：设置优先，留空取当前页，file 协议不可分享', () => {
+  const original = globalThis.window
+  globalThis.window = {
+    location: { protocol: 'https:', host: 'chat.example.com', pathname: '/index.html' },
+  }
+  try {
+    assert.equal(resolveShareBase(''), 'https://chat.example.com')
+    assert.equal(resolveShareBase('https://share.example.com/'), 'https://share.example.com')
+    assert.equal(resolveShareBase('not-a-url'), null)
+    globalThis.window = { location: { protocol: 'file:', host: '', pathname: '/app/index.html' } }
+    assert.equal(resolveShareBase(''), null)
+  } finally {
+    globalThis.window = original
+  }
+})
+
+test('粘贴服务：只放行已知主机，地址归一化', () => {
+  assert.equal(normalizePasteEndpoint(''), DEFAULT_PASTE_ENDPOINT)
+  assert.equal(normalizePasteEndpoint(' https://paste.example.com/post '), 'https://paste.example.com/post')
+  assert.equal(normalizePasteEndpoint('ftp://x'), DEFAULT_PASTE_ENDPOINT)
+  assert.equal(isAllowedPasteUrl('https://api.pastes.dev/abc', DEFAULT_PASTE_ENDPOINT), true)
+  assert.equal(isAllowedPasteUrl('https://evil.example.com/abc', DEFAULT_PASTE_ENDPOINT), false)
+  assert.equal(isAllowedPasteUrl('http://127.0.0.1:8080/abc', DEFAULT_PASTE_ENDPOINT), false)
+  assert.equal(
+    isAllowedPasteUrl('https://paste.example.com/abc', 'https://paste.example.com/post'),
+    true
+  )
+  assert.equal(isAllowedPasteUrl('file:///etc/passwd', DEFAULT_PASTE_ENDPOINT), false)
+})

@@ -127,6 +127,15 @@
 | [`src/components/sider/Sider.tsx`](../../src/components/sider/Sider.tsx) | Session list: the “N selected” header, select-all, and the pin / bulk-delete action bar with its confirmation |
 | [`src/services/api/balance.ts`](../../src/services/api/balance.ts) | DeepSeek account balance client |
 | [`src/services/api/beta.ts`](../../src/services/api/beta.ts) | Pure Beta helpers: OpenAI usage → MessageUsage mapping and SSE frame normalization (text / reasoning / finish) |
+| [`src/services/share/payload.ts`](../../src/services/share/payload.ts) | Share payload: visible messages → `{v,t,at,m[]}` (text and thinking only), fflate compression plus base64url codec, validation, per-round selection, size caps |
+| [`src/services/share/route.ts`](../../src/services/share/route.ts) | Share routes `#/share/d/<payload>` and `#/share/r/<paste url>`: parse / build, site-address resolution, hash subscription |
+| [`src/services/share/paste.ts`](../../src/services/share/paste.ts) | Third-party paste: upload and read back, tolerate `{"content": ...}` wrapping, allowlist pastes.dev plus the configured host |
+| [`src/services/share/crypto.ts`](../../src/services/share/crypto.ts) | Encrypted sharing: AES-256-GCM content key wrapped by RSA-OAEP-3072 / ECDH P-256 + HKDF / ML-KEM-768, with the algorithm bound into the AAD; access passwords add a PBKDF2-SHA256 (210,000 iterations) layer |
+| [`src/services/share/burn.ts`](../../src/services/share/burn.ts) | Burn-after-reading marks in local storage (capped at 200), with a safe fallback on corrupt data |
+| [`src/services/share/expiry.ts`](../../src/services/share/expiry.ts) | Share expiry (1 h / 24 h / 7 d / 30 d / never) and the client-side expiry check |
+| [`src/components/share/ShareView.tsx`](../../src/components/share/ShareView.tsx) | Read-only share page: loading / invalid / network / unsupported-source states, collapsible thinking, continue-chat import |
+| [`src/components/share/ShareSelectBar.tsx`](../../src/components/share/ShareSelectBar.tsx) | Selection action bar: selected round count, select all / clear, create and copy |
+| [`src/components/share/ShareLinkDialog.tsx`](../../src/components/share/ShareLinkDialog.tsx) | Share-link dialog: the link, copy button and the privacy note for each backend |
 | [`src/utils/resizeUploadImage.ts`](../../src/utils/resizeUploadImage.ts) | Upstream 0.1.3: upload image resizing and size check |
 | [`src/services/chat/latestReminder.ts`](../../src/services/chat/latestReminder.ts) | Five-part `latest_reminder` builder and field sanitising (commas / newlines folded to spaces); telemetry forgery: date validation, official language whitelist, weekday derived via `Intl` from the forged language, Web/App platform |
 | [`src/services/chat/memoryBank.ts`](../../src/services/chat/memoryBank.ts) | Graph memory: Unicode tokenising, hash vectors, nodes / edges, tag links and retrieval scoring |

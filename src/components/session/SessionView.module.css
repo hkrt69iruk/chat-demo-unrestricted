@@ -29,6 +29,13 @@
   margin-left: auto;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .withCollapsedSider {
   margin-left: 113px;
 }

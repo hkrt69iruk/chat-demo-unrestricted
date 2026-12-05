@@ -1,17 +1,55 @@
 import clsx from 'clsx'
+import { useEffect, useMemo, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
 import { forkSession, setSessionSystemPrompt } from '../../services/chat/store.js'
-import { ChatInput } from '../chatInput/ChatInput.js'
+import { getVisibleMessages } from '../../services/chat/branches.js'
+import { useSettings } from '../../services/settings.js'
+import {
+  buildSharePayload,
+  encodeSharePayload,
+  packSharePayload,
+  shareTurns,
+  SHARE_MAX_PAYLOAD_CHARS,
+  SHARE_MAX_URL_CHARS,
+} from '../../services/share/payload.js'
+import {
+  encryptShare,
+  protectShareSecret,
+  type ShareEncryption,
+} from '../../services/share/crypto.js'
+import { shareExpiresAt } from '../../services/share/expiry.js'
+import { uploadPaste } from '../../services/share/paste.js'
+import { resolveShareBase, shareUrl, type ShareRoute } from '../../services/share/route.js'
+import { copyText } from '../../utils/clipboard.js'
+import { createId } from '../../utils/id.js'
 import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
+import { IconShareOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
+import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
+import { ShareLinkDialog } from '../share/ShareLinkDialog.js'
+import { ShareOptionsDialog } from '../share/ShareOptionsDialog.js'
+import { ShareSelectBar } from '../share/ShareSelectBar.js'
+import { consumeShareSelect, useShareSelect } from '../share/shareSelectState.js'
 import { CompressionBanner } from './CompressionBanner.js'
 import { MobileHeader } from './MobileHeader.js'
 import styles from './SessionView.module.css'
 
-/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底 */
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1'])
+
+/** 链接指向本机时提醒：APK 与本地预览生成的地址别人打不开 */
+const isLoopbackUrl = (url: string): boolean => {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(url).hostname)
+  } catch {
+    return false
+  }
+}
+
+/** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */
 export const SessionView = ({
   session,
   streaming,
@@ -24,26 +62,197 @@ export const SessionView = ({
   const t = useTranslate()
   const isMobile = useIsMobile()
   const title = session.title || t('untitledChat')
+  const pendingShare = useShareSelect((state) => state.requestedBy)
+  const shareEncryption = useSettings((state) => state.shareEncryption)
+  const shareBurn = useSettings((state) => state.shareBurnAfterRead)
+  const shareExpiry = useSettings((state) => state.shareExpiry)
+  const shareAlgorithm: ShareEncryption = shareEncryption === 'none' ? 'aes-gcm' : shareEncryption
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
+  const [creating, setCreating] = useState(false)
+  const [result, setResult] = useState<{
+    url: string
+    backend: 'fragment' | 'paste'
+    sealed: { algorithm: ShareEncryption; burn: boolean; password: boolean } | null
+  } | null>(null)
+  const [optionsOpen, setOptionsOpen] = useState(false)
+
+  const visible = getVisibleMessages(session)
+  const roundIds = useMemo(
+    () => visible.filter((message) => message.role === 'user').map((message) => message.id),
+    [visible]
+  )
+
+  // 切会话时退出选择模式，避免把上一个会话的勾选带到新会话
+  useEffect(() => {
+    setSelecting(false)
+    setSelected(new Set<string>())
+    setResult(null)
+  }, [session.id])
+
+  // 侧栏菜单的「分享」请求：目标会话消费后立即清空
+  useEffect(() => {
+    if (pendingShare === session.id) {
+      consumeShareSelect(session.id)
+      setSelected(new Set<string>())
+      setSelecting(true)
+    }
+  }, [pendingShare, session.id])
+
+  const toggleRound = (id: string) => {
+    setSelected((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const toggleAll = () => {
+    setSelected((previous) =>
+      previous.size === roundIds.length ? new Set<string>() : new Set(roundIds)
+    )
+  }
+
+  const cancelSelect = () => {
+    setSelecting(false)
+    setSelected(new Set<string>())
+  }
+
+  const requestCreate = () => {
+    const settings = useSettings.getState()
+    if (settings.shareBackend === 'paste' && settings.shareEncryption !== 'none') {
+      // 加密分享先问可选密码，普通分享保持一键创建
+      setOptionsOpen(true)
+      return
+    }
+    void createLink('')
+  }
+
+  const createLink = async (password: string) => {
+    if (creating) {
+      return
+    }
+    if (streaming) {
+      showToast({ key: 'shareNotReady' })
+      return
+    }
+    const turns = shareTurns(visible, selected)
+    if (turns.length === 0) {
+      showToast({ key: 'shareNoSelection' })
+      return
+    }
+    const settings = useSettings.getState()
+    const base = resolveShareBase(settings.shareSiteBase)
+    if (base === null) {
+      showToast({ key: 'shareSiteMissing' })
+      return
+    }
+    setCreating(true)
+    try {
+      const expiresAt = shareExpiresAt(settings.shareExpiry)
+      const payload = buildSharePayload(title, turns, Date.now(), expiresAt)
+      const packed = packSharePayload(payload)
+      if (packed.length > SHARE_MAX_PAYLOAD_CHARS) {
+        showToast({ key: 'shareTooLong' })
+        return
+      }
+      let route: ShareRoute
+      if (settings.shareBackend === 'paste' && settings.shareEncryption !== 'none') {
+        // 先在本地加密再上传：粘贴服务只看到密文，密钥只进链接片段
+        const sealed = await encryptShare(packed, settings.shareEncryption)
+        const pasteUrl = await uploadPaste(settings.sharePasteEndpoint, sealed.body)
+        const guarded =
+          password === ''
+            ? { secret: sealed.secret, salt: '' }
+            : await protectShareSecret(sealed.secret, password)
+        route = {
+          kind: 'sealed',
+          url: pasteUrl,
+          secret: guarded.secret,
+          algorithm: settings.shareEncryption,
+          burn: settings.shareBurnAfterRead,
+          expiresAt,
+          password: password !== '',
+          salt: guarded.salt,
+          id: createId(),
+        }
+      } else if (settings.shareBackend === 'paste') {
+        const url = await uploadPaste(settings.sharePasteEndpoint, encodeSharePayload(payload))
+        route = { kind: 'remote', url }
+      } else {
+        route = { kind: 'data', data: encodeSharePayload(payload) }
+      }
+      const link = shareUrl(base, route)
+      if (link.length > SHARE_MAX_URL_CHARS) {
+        showToast({ key: 'shareTooLong' })
+        return
+      }
+      const copied = await copyText(link)
+      showToast(copied ? { key: 'shareLinkCopiedToast' } : { key: 'shareLinkCopyFailed' })
+      setResult({
+        url: link,
+        backend: settings.shareBackend,
+        sealed:
+          route.kind === 'sealed' && settings.shareEncryption !== 'none'
+            ? { algorithm: settings.shareEncryption, burn: route.burn, password: route.password }
+            : null,
+      })
+      cancelSelect()
+    } catch {
+      showToast({ key: 'shareCreateLinkFailed' })
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const startSelect = () => {
+    if (streaming) {
+      showToast({ key: 'shareNotReady' })
+      return
+    }
+    setResult(null)
+    setSelected(new Set<string>())
+    setSelecting(true)
+  }
+
   return (
     <div className={styles.view}>
-      {isMobile ? (
-        <MobileHeader title={title} />
+      {selecting ? (
+        <div className={styles.header}>
+          <div className={styles.title}>{t('shareSelectingTitle')}</div>
+          <Button variant="outlined" size="s" className={styles.headerAction} onClick={cancelSelect}>
+            {t('cancel')}
+          </Button>
+        </div>
+      ) : isMobile ? (
+        <MobileHeader title={title} onShare={startSelect} />
       ) : (
         <div className={styles.header}>
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
             {title}
           </div>
-          <Button
-            variant="outlined"
-            size="s"
-            className={styles.headerAction}
-            onClick={() => {
-              const forked = forkSession(session.id)
-              showToast(forked ? { key: 'forkCreated' } : { key: 'forkFailed' })
-            }}
-          >
-            {t('forkToNewChat')}
-          </Button>
+          <div className={styles.headerActions}>
+            <IconButton
+              size="m"
+              icon={<IconShareOutline16 />}
+              tooltip={t('shareEntry')}
+              onClick={startSelect}
+            />
+            <Button
+              variant="outlined"
+              size="s"
+              onClick={() => {
+                const forked = forkSession(session.id)
+                showToast(forked ? { key: 'forkCreated' } : { key: 'forkFailed' })
+              }}
+            >
+              {t('forkToNewChat')}
+            </Button>
+          </div>
         </div>
       )}
       {session.systemPrompt ? (
@@ -62,12 +271,44 @@ export const SessionView = ({
       <MessageList
         session={session}
         streaming={streaming}
+        selection={selecting ? { selected, onToggle: toggleRound } : undefined}
         footer={
-          <div className={styles.inputContainer}>
-            <ChatInput sessionId={session.id} />
-            <div className={styles.caveat}>{t('contentCaveat')}</div>
-          </div>
+          selecting ? (
+            <div className={styles.inputContainer}>
+              <ShareSelectBar
+                count={selected.size}
+                total={roundIds.length}
+                creating={creating}
+                onToggleAll={toggleAll}
+                onCreate={requestCreate}
+              />
+            </div>
+          ) : (
+            <div className={styles.inputContainer}>
+              <ChatInput sessionId={session.id} />
+              <div className={styles.caveat}>{t('contentCaveat')}</div>
+            </div>
+          )
         }
+      />
+      <ShareOptionsDialog
+        open={optionsOpen}
+        algorithm={shareAlgorithm}
+        burn={shareBurn}
+        expiry={shareExpiry}
+        creating={creating}
+        onClose={() => setOptionsOpen(false)}
+        onCreate={(password) => {
+          setOptionsOpen(false)
+          void createLink(password)
+        }}
+      />
+      <ShareLinkDialog
+        link={result?.url ?? null}
+        backend={result?.backend ?? 'fragment'}
+        sealed={result?.sealed ?? null}
+        localOnly={result !== null && isLoopbackUrl(result.url)}
+        onClose={() => setResult(null)}
       />
     </div>
   )

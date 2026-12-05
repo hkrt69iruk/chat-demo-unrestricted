@@ -106,6 +106,20 @@ export const IconCloseOutline16 = () => (
   </svg>
 )
 
+export const IconShareOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx={12} cy={3.4} r={2} stroke="currentColor" strokeWidth={1.3} />
+    <circle cx={12} cy={12.6} r={2} stroke="currentColor" strokeWidth={1.3} />
+    <circle cx={4} cy={8} r={2} stroke="currentColor" strokeWidth={1.3} />
+    <path
+      d="M5.8 7.1 10.2 4.3M5.8 8.9l4.4 2.8"
+      stroke="currentColor"
+      strokeWidth={1.3}
+      strokeLinecap="round"
+    />
+  </svg>
+)
+
 export const IconCopyOutline16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

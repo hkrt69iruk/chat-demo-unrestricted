@@ -26,6 +26,8 @@ import { ToolApprovalDialog } from '../components/agent/ToolApprovalDialog.js'
 import { StatsDialog } from '../components/session/StatsDialog.js'
 import { DeveloperToolsDialog } from '../components/session/DeveloperToolsDialog.js'
 import { BetaModeDialog } from '../components/sider/BetaModeDialog.js'
+import { ShareView } from '../components/share/ShareView.js'
+import { useShareRoute } from '../services/share/route.js'
 import { LabView } from '../components/lab/LabView.js'
 import { DocsView } from '../components/docs/DocsView.js'
 import { useDocs } from '../services/docs/docsStore.js'
@@ -82,6 +84,7 @@ export const App = () => {
   const labOpen = useLab((state) => state.open)
   const docsOpen = useDocs((state) => state.open)
   const mobileSiderOpen = useMobileSider((state) => state.open) && isMobile
+  const shareRoute = useShareRoute()
   const mainRef = useRef<HTMLElement>(null)
   const gestureRef = useRef<{
     startX: number
@@ -235,8 +238,10 @@ export const App = () => {
 
   useEffect(() => {
     void initChat()
+    // 分享页是只读的公共页面：不弹 API Key，也不该在别人打开链接时提示登录
+    const sharing = window.location.hash.startsWith('#/share/')
     // 首次打开先在设置里输入 API Key；选中本地模型时不需要云端 Key
-    if (!isLocalModel(useSettings.getState().model)) {
+    if (!sharing && !isLocalModel(useSettings.getState().model)) {
       ensureApiKey()
     }
   }, [])
@@ -257,6 +262,10 @@ export const App = () => {
       }
     })().catch(() => {})
   }, [])
+
+  if (shareRoute !== null) {
+    return <ShareView route={shareRoute} />
+  }
 
   return (
     <>

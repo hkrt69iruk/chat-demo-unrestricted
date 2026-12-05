@@ -91,7 +91,7 @@ const zh: DocsDoc = {
             ['统计', '用量概览、趋势、热力图、输入构成、按模型拆分、上下文管理'],
             [
               '遥测',
-              '伪造 latest_reminder（日期 / 位置 / 语言 / 平台，一键恢复默认）、风控等级 high/low、API 请求不带 Referer、删除会话时清理云端附件',
+              '伪造 latest_reminder（日期 / 位置 / 语言 / 平台，一键恢复默认）、风控等级 high/low、API 请求不带 Referer、删除会话时清理云端附件、分享链接的存储方式（URL 片段 / 第三方粘贴）与分享站点地址',
             ],
             ['账户与用量', '账户余额、今日 / 近 30 天 token 与费用、语音与搜索附加用量'],
             [
@@ -180,6 +180,52 @@ const zh: DocsDoc = {
             '标题默认取首轮提问或服务端生成；开启 设置 → 通用设置 → **随对话更新的标题** 后，每轮新提问（以及编辑提问分叉）会结合当前分支的全部人类消息评估标题：主题没变就逐字保留，主话题明显切换时才改写。每次评估是一次 `max_tokens: 64`、关闭思考的轻量请求，会正常计入用量；手动重命名过的会话被锁定，不会被自动改写；输入超过 4096 字节或请求失败时保留旧标题。',
             '长会话可以手动或自动压缩（见 [统计与计费](#stats)），压缩摘要会替代被压缩的历史；消息上方的提示条可展开查看、复制或就地编辑摘要。',
             '侧栏顶部或收起侧栏的放大镜（Ctrl/⌘+K）可按关键词搜索全部会话，结果显示命中片段与分支徽标，点击直接跳转；检索只在本机 IndexedDB 完成。',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'share',
+      title: '分享链接',
+      blocks: [
+        {
+          type: 'p',
+          text: '会话页右上角的分享按钮、侧栏会话「…」菜单里的「分享」，都会把会话切换成勾选模式：左侧圆点按「组对话」勾选（一条提问连同它的回答），可以全选；底部操作条显示已选组数并给出「创建并复制」，链接会直接写进剪贴板并弹窗展示。分享方式在 设置 → 遥测 → 分享链接 里切换，两种模式生成的链接都能被任何人打开，不需要 API Key。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '**URL 片段**（默认）：整段对话压缩后放进链接的 # 片段，不上传任何服务器，删除会话也不会让旧链接失效。代价是链接随内容变长：单轮通常 1–2 KB，微信、QQ 这类客户端超过约 2 KB 就可能截断，所以整条链接超过 16000 字符会直接拒绝；分享长会话请改用第三方粘贴。',
+            '**第三方粘贴**：把同一段压缩载荷上传到公共粘贴服务（默认 pastes.dev），链接里只带一个短地址，因此链接短、长会话也能分享。代价是内容离开本机、由第三方公开托管，能否删除取决于服务方，分享前请确认没有隐私内容。读取时只放行 pastes.dev 与设置里填写的主机，避免构造出来的链接触发任意请求。',
+            '分享内容只包含正文与思维链：附件、工具调用、用量、分支、系统提示词都不会出现在链接里；正在生成（流式输出未结束）时不能进入分享模式。',
+            '分享页是只读的：顶部标注「分享的对话」与 AI 生成提示，思维链默认折叠，代码块可以复制。',
+            '点分享页底部的「继续对话」会把内容导入成本地新会话（消息 id 全部重建、不带用量），随后可以直接在输入框接着提问；「打开应用」只关闭分享页。',
+            '**加密分享**（设置 → 遥测，POC，思路参考 enclosed）：第三方粘贴时先在本机压缩再加密，粘贴服务只保存密文，密钥只放在链接的 # 片段里。可选 AES-256-GCM、RSA-OAEP-3072、ECDH P-256 + HKDF-SHA-256、ML-KEM-768（后量子，FIPS 203）；RSA / ECDH / ML-KEM 的私钥同样在链接里，拿到链接即可解密。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。创建加密分享时还能设访问密码（PBKDF2-SHA256 迭代 210,000 次派生，密码不上传、链接只带盐）与有效期（1 小时 / 24 小时 / 7 天 / 30 天 / 永久，读取端检查），也可以两项都不设。',
+            '**阅后即焚**（POC）：开启后链接第一次成功解密就会在本机记录焚毁标记，同一浏览器再次打开显示「该链接已被焚毁」。粘贴服务没有删除接口，换设备仍可打开；真正的一次性删除需要自建后端（enclosed 的服务端即负责这一步）。加密与焚毁只作用于第三方粘贴，URL 片段模式下两项设置会置灰并注明。',
+            'APK 与本地打开时页面地址不是公网地址，需要在 设置 → 遥测 → 分享站点地址 里填写线上站点，生成的链接才能被其他人打开。',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'share',
+      title: 'Share links',
+      blocks: [
+        {
+          type: 'p',
+          text: 'The share button in the chat header and “Share” in the sidebar session menu switch the chat into a selection mode: pick whole rounds (a question plus its answer) with the round checkboxes, or select all. The bottom bar shows the selected count and “Create and copy”, which writes the link to the clipboard and opens it in a dialog. Settings → Telemetry → Share links switches the backend; links from either mode open without an API key.',
+        },
+        {
+          type: 'ul',
+          items: [
+            '**URL fragment** (default): the conversation is compressed into the link’s # fragment, never uploaded anywhere, and deleting the chat does not break old links. The cost is length: one round is usually 1–2 KB, and messengers such as WeChat or QQ can truncate anything over roughly 2 KB, so a link over 16,000 characters is refused; use a paste for long conversations.',
+            '**Third-party paste**: the same compressed payload is uploaded to a public paste service (pastes.dev by default), and the link only carries a short address, so it stays short and long chats fit. The trade-off is that the content leaves the device and is hosted publicly; whether it can be deleted depends on the provider, so check for private data before sharing. Opening a link only fetches from pastes.dev and the host set in Settings, so crafted links cannot turn the page into an open proxy.',
+            'Only message text and thinking are shared: attachments, tool calls, usage, branches and system prompts never appear in a link. Sharing is blocked while a reply is still streaming.',
+            'The shared page is read-only: it shows a “Shared conversation” badge, the AI-content warning, thinking collapsed by default, and code blocks can be copied.',
+            'The button at the bottom, “Continue chat”, imports the content into a new local chat (message IDs are rebuilt and usage is dropped), after which you can keep typing immediately; “Open app” just closes the shared page.',
+            '**Encrypted sharing** (Settings → Telemetry, POC, modelled on enclosed): with a paste backend the payload is compressed and encrypted on this device, so the paste service only stores ciphertext and the key lives in the link’s # fragment. Choose AES-256-GCM, RSA-OAEP-3072, ECDH P-256 + HKDF-SHA-256 or ML-KEM-768 (post-quantum, FIPS 203); for RSA / ECDH / ML-KEM the private key is in the link as well, so whoever holds the link can decrypt. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered. Creating an encrypted share can also set an access password (PBKDF2-SHA256 with 210,000 iterations; the password is never uploaded and only the salt travels in the link) and an expiry (1 hour / 24 hours / 7 days / 30 days / never, checked on read), or neither.',
+            '**Burn after reading** (POC): after the first successful decryption the link is marked burnt in this browser and reopening it shows “This link has been burnt”. The paste service has no deletion API and another device can still open it; true one-time deletion needs a backend, which is exactly what enclosed’s server does. Encryption and burning apply to the paste backend only; both settings grey out for URL fragments.',
+            'When opened from the APK or a local file the current address is not public, so set Share site address in Settings → Telemetry to your hosted site before the links can be opened by others.',
           ],
         },
       ],
@@ -818,6 +864,7 @@ const zh: DocsDoc = {
             'API Key 只存在本机；导出文件不包含 Key。',
             '出站请求只有你触发的功能：对话 / 语音 / 附件发到配置的 API 地址（默认 DeepSeek），联网搜索、检查更新、虚拟机工具链与 Agent 网页抓取按需访问对应第三方；项目没有接入任何统计 / 遥测服务。',
             '每轮请求会随消息带一条 latest_reminder（日期、星期、位置、平台、语言五个字段）与声明的服务端工具；可在 设置 → 遥测 伪造前四类字段、选择风控等级、隐藏 Referer，或删除会话时顺带清理云端附件副本。',
+            '分享链接按 设置 → 遥测 的选择处理：URL 片段把对话放进链接本体、不经过任何服务器；第三方粘贴会把对话上传到公共粘贴服务。分享页只读，导入新会话也只发生在本机。',
             'API Key、出口 IP、浏览器 Origin 与 User-Agent 属传输层，前端无法伪造；要按会话隔离身份只能使用不同的 Key 与网络出口。',
             '虚拟机联网走 Wisp 代理；guest 里的文件除非你主动导出，否则不会离开浏览器。',
           ],
@@ -1081,7 +1128,7 @@ const en: DocsDoc = {
             ],
             [
               'Telemetry',
-              'Forge latest_reminder (date / location / language / platform, restore defaults in one click), safety-check level high/low, no-Referer API calls, delete cloud attachments with the session',
+              'Forge latest_reminder (date / location / language / platform, restore defaults in one click), safety-check level high/low, no-Referer API calls, delete cloud attachments with the session, share-link backend (URL fragment / third-party paste) and share site address',
             ],
             ['Account', 'Balance, today / 30-day tokens and cost, voice and search add-on usage'],
             [
@@ -1873,6 +1920,7 @@ const en: DocsDoc = {
             'The API key stays on this device and is not part of exports.',
             'Outbound requests only serve features you trigger: chat / speech / files go to the configured API origin (DeepSeek by default), while search, update checks, VM toolchains and agent fetches reach their own providers on demand. No analytics or telemetry is bundled.',
             'Every turn ships a latest_reminder (date, weekday, location, platform, language) plus declared server tools; Settings → Telemetry lets you forge those fields, pick the safety-check level, hide the Referer, or delete cloud attachment copies when a session goes.',
+            'Share links follow the Telemetry setting: URL fragments keep the conversation inside the link and never touch a server, while third-party paste uploads it to a public paste service. The shared page is read-only, and importing only writes to local storage.',
             'API key, exit IP, browser Origin and User-Agent are transport-layer and cannot be forged from the page; isolate identity per session only with different keys and network exits.',
             'VM networking goes through Wisp proxies; guest files stay in the browser unless you export them.',
           ],

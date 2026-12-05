@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -9,6 +10,7 @@ import {
 import { selectMessageVersion } from '../../services/chat/store.js'
 import type { Message, Session } from '../../services/chat/types.js'
 import { Button } from '../base/Button.js'
+import { IconCheckOutline16 } from '../base/icons.js'
 import { ErrorBoundary } from '../base/ErrorBoundary.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { AssistantMessage } from './AssistantMessage.js'
@@ -51,11 +53,18 @@ export const MessageList = ({
   session,
   streaming,
   footer,
+  selection,
 }: {
   session: Session
   streaming: boolean
   footer: React.ReactNode
+  /** 分享选择模式：按轮（用户消息）勾选，助手回复跟随所在轮次一起选中 */
+  selection?: {
+    selected: ReadonlySet<string>
+    onToggle: (userMessageId: string) => void
+  }
 }) => {
+  const t = useTranslate()
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -155,6 +164,20 @@ export const MessageList = ({
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
+  // 每条消息所属的轮次（以用户消息 id 标识），分享选择按轮生效
+  const roundHeads = useMemo(() => {
+    const heads = new Map<string, string>()
+    let head: string | null = null
+    for (const message of messages) {
+      if (message.role === 'user') {
+        head = message.id
+      }
+      if (head !== null) {
+        heads.set(message.id, head)
+      }
+    }
+    return heads
+  }, [messages])
   return (
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div
@@ -168,35 +191,61 @@ export const MessageList = ({
           data-unkernel-pull={isMobile ? true : undefined}
         >
           <div ref={contentRef} className={styles.column}>
-            {messages.map((message, index) => (
-              <ErrorBoundary
-                key={JSON.stringify([session.id, message.id])}
-                fallback={(_error, retry) => <MessageRecovery retry={retry} />}
-              >
-                {message.role === 'user' ? (
-                  <UserMessage
-                    sessionId={session.id}
-                    message={message}
-                    retryUploadId={uploadRetryId}
-                    isFirst={index === 0}
-                    isLast={index === lastIndex || index === lastIndex - 1}
-                    busy={streaming}
-                    versions={versions.get(message.id) ?? EMPTY_VERSIONS}
-                    onSelectVersion={selectVersion}
-                  />
-                ) : (
-                  <AssistantMessage
-                    sessionId={session.id}
-                    message={message}
-                    isLast={index === lastIndex}
-                    streaming={streaming && index === lastIndex}
-                    busy={streaming}
-                    versions={versions.get(message.id) ?? EMPTY_VERSIONS}
-                    onSelectVersion={selectVersion}
-                  />
-                )}
-              </ErrorBoundary>
-            ))}
+            {messages.map((message, index) => {
+              const roundId = selection ? roundHeads.get(message.id) : undefined
+              const selected = roundId !== undefined && selection ? selection.selected.has(roundId) : false
+              return (
+                <ErrorBoundary
+                  key={JSON.stringify([session.id, message.id])}
+                  fallback={(_error, retry) => <MessageRecovery retry={retry} />}
+                >
+                  <div
+                    className={clsx(
+                      styles.round,
+                      selection && styles.roundSelectable,
+                      selected && styles.roundSelected
+                    )}
+                  >
+                    {selection && message.role === 'user' ? (
+                      <button
+                        type="button"
+                        className={styles.roundCheck}
+                        data-checked={selected ? '' : undefined}
+                        aria-pressed={selected}
+                        aria-label={t('shareSelectMessage')}
+                        onClick={() => selection.onToggle(message.id)}
+                      >
+                        {selected ? <IconCheckOutline16 /> : null}
+                      </button>
+                    ) : null}
+                    <div className={styles.roundBody}>
+                      {message.role === 'user' ? (
+                        <UserMessage
+                          sessionId={session.id}
+                          message={message}
+                          retryUploadId={uploadRetryId}
+                          isFirst={index === 0}
+                          isLast={index === lastIndex || index === lastIndex - 1}
+                          busy={streaming}
+                          versions={versions.get(message.id) ?? EMPTY_VERSIONS}
+                          onSelectVersion={selectVersion}
+                        />
+                      ) : (
+                        <AssistantMessage
+                          sessionId={session.id}
+                          message={message}
+                          isLast={index === lastIndex}
+                          streaming={streaming && index === lastIndex}
+                          busy={streaming}
+                          versions={versions.get(message.id) ?? EMPTY_VERSIONS}
+                          onSelectVersion={selectVersion}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </ErrorBoundary>
+              )
+            })}
           </div>
         </div>
         {footer}

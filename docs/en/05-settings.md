@@ -66,6 +66,12 @@
 | Telemetry  | Safety check level        | `high`                   | `chat-demo:safety-check-level`        | Field omitted (= low) |
 | Telemetry  | No Referer to API         | Off                      | `chat-demo:strip-api-referrer`        | Unaffected           |
 | Telemetry  | Purge cloud attachments   | Off                      | `chat-demo:delete-cloud-attachments`  | Unaffected           |
+| Telemetry  | Share backend             | `URL fragment`           | `chat-demo:share-backend`             | Unaffected           |
+| Telemetry  | Share site address        | Empty (current page)     | `chat-demo:share-site-base`           | Unaffected           |
+| Telemetry  | Paste endpoint            | pastes.dev               | `chat-demo:share-paste-endpoint`      | Unaffected           |
+| Telemetry  | Share encryption          | None                     | `chat-demo:share-encryption`          | Unaffected           |
+| Telemetry  | Burn after reading        | Off                      | `chat-demo:share-burn-after-read`     | Unaffected           |
+| Telemetry  | Share expiry              | Never                    | `chat-demo:share-expiry`              | Unaffected           |
 | Jailbreak         | Inject the system prompt every round | off                          | `chat-demo:inject-prompt-every-turn`       | Unaffected                      |
 | Jailbreak         | Disguise historical thinking         | off                          | `chat-demo:thinking-as-body`               | Unaffected                      |
 | Model             | Stream output                        | on                           | `chat-demo:stream-output`                  | Unaffected                      |

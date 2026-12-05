@@ -966,6 +966,75 @@ export const createSeededChat = (seed: SeededChat): string | null => {
   return session.id
 }
 
+export type ImportedShareTurn = {
+  role: 'user' | 'assistant'
+  text: string
+  thinking?: string
+}
+
+/**
+ * 把别人分享的对话导入成本地新会话（分享页的「继续对话」）。
+ * 与 fork 一致：消息 id 全部重建、不带用量，导入后可以直接接着提问。
+ */
+export const importSharedSession = (input: {
+  title: string
+  turns: readonly ImportedShareTurn[]
+}): string | null => {
+  if (get().importingHistory || !get().ready) {
+    return null
+  }
+  const turns = input.turns.filter((turn) => turn.text.trim() !== '')
+  if (turns.length === 0) {
+    return null
+  }
+  const now = Date.now()
+  const ids = turns.map(() => createId())
+  const messages = turns.map((turn, index): Message => {
+    const base = {
+      id: ids[index],
+      parentId: index === 0 ? null : ids[index - 1],
+      selectedChildId: ids[index + 1],
+      createdAt: now + index,
+    }
+    if (turn.role === 'user') {
+      return { ...base, role: 'user', content: turn.text, files: [] } as UserMessage
+    }
+    const blocks: ReplyBlock[] = []
+    if (turn.thinking !== undefined && turn.thinking.trim() !== '') {
+      blocks.push({ type: 'thinking', thinking: turn.thinking })
+    }
+    blocks.push({ type: 'text', text: turn.text })
+    return {
+      ...base,
+      role: 'assistant',
+      model: null,
+      thinking: blocks.some((block) => block.type === 'thinking'),
+      search: false,
+      prefix: true,
+      status: 'done',
+      blocks,
+    } as AssistantMessage
+  })
+  const title = input.title.trim()
+  const session: Session = {
+    id: createId(),
+    title: title === '' ? translate('sharedFallbackTitle') : title,
+    createdAt: now,
+    updatedAt: now + turns.length,
+    messages,
+    rootMessageId: messages[0].id,
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    activeId: session.id,
+  }))
+  persist(session.id)
+  trimSessionCache()
+  return session.id
+}
+
 export const selectSession = (id: string) => {
   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
     pendingSystemPrompt = null

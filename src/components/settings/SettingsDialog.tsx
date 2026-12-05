@@ -97,6 +97,12 @@ import {
   setSafetyCheckLevel,
   setStripApiReferrer,
   setDeleteCloudAttachments,
+  setShareBackend,
+  setShareSiteBase,
+  setSharePasteEndpoint,
+  setShareEncryption,
+  setShareBurnAfterRead,
+  setShareExpiry,
   setSystemPrompt,
   setTemperature,
   setThemePreference,
@@ -106,9 +112,13 @@ import {
   useSettings,
   type ReminderPlatform,
   type SafetyCheckLevel,
+  type ShareBackend,
   type ThemePreference,
 } from '../../services/settings.js'
 import { FORGERY_LANGUAGES, createLatestReminder } from '../../services/chat/latestReminder.js'
+import type { ShareEncryptionChoice } from '../../services/share/crypto.js'
+import type { ShareExpiry } from '../../services/share/expiry.js'
+import { SHARE_ENCRYPTION_LABELS } from '../share/labels.js'
 import {
   resetDailyUsage,
   syncDailyUsageDate,
@@ -922,6 +932,12 @@ const TelemetrySettings = () => {
   const unrestricted = useSettings((state) => state.unrestricted)
   const stripApiReferrer = useSettings((state) => state.stripApiReferrer)
   const deleteCloudAttachments = useSettings((state) => state.deleteCloudAttachments)
+  const shareBackend = useSettings((state) => state.shareBackend)
+  const shareSiteBase = useSettings((state) => state.shareSiteBase)
+  const sharePasteEndpoint = useSettings((state) => state.sharePasteEndpoint)
+  const shareEncryption = useSettings((state) => state.shareEncryption)
+  const shareBurnAfterRead = useSettings((state) => state.shareBurnAfterRead)
+  const shareExpiry = useSettings((state) => state.shareExpiry)
   const poisonEnabled = useSettings((state) => state.searchPoison.enabled)
   const safetySkipped = skipSafetyCheck || unrestricted
   const preview = createLatestReminder(
@@ -1057,6 +1073,104 @@ const TelemetrySettings = () => {
           />
         }
       />
+      <SettingCell
+        label={t('telemetryShareLabel')}
+        description={t('telemetryShareDesc')}
+        status={null}
+        action={
+          <Select<ShareBackend>
+            ariaLabel={t('telemetryShareLabel')}
+            value={shareBackend}
+            options={[
+              { value: 'fragment', label: t('telemetryShareFragment') },
+              { value: 'paste', label: t('telemetrySharePaste') },
+            ]}
+            onChange={setShareBackend}
+          />
+        }
+      />
+      <div className={styles.telemetryFields}>
+        <div className={styles.telemetryField}>
+          <span className={styles.telemetryFieldLabel}>{t('telemetryShareSiteLabel')}</span>
+          <input
+            type="url"
+            className={styles.telemetryInput}
+            aria-label={t('telemetryShareSiteLabel')}
+            placeholder={t('telemetryShareSitePlaceholder')}
+            maxLength={200}
+            value={shareSiteBase}
+            onChange={(event) => setShareSiteBase(event.target.value)}
+          />
+        </div>
+        {shareBackend === 'paste' ? (
+          <div className={styles.telemetryField}>
+            <span className={styles.telemetryFieldLabel}>{t('telemetryShareEndpointLabel')}</span>
+            <input
+              type="url"
+              className={styles.telemetryInput}
+              aria-label={t('telemetryShareEndpointLabel')}
+              value={sharePasteEndpoint}
+              onChange={(event) => setSharePasteEndpoint(event.target.value)}
+            />
+          </div>
+        ) : null}
+      </div>
+      {shareBackend === 'paste' ? (
+        <pre className={styles.telemetryPreview}>{t('telemetrySharePasteNote')}</pre>
+      ) : null}
+      <SettingCell
+        label={t('telemetryShareEncryptLabel')}
+        description={t('telemetryShareEncryptDesc')}
+        status={shareBackend === 'fragment' ? { key: 'telemetryShareEncryptOnlyPaste' } : null}
+        action={
+          <Select<ShareEncryptionChoice>
+            ariaLabel={t('telemetryShareEncryptLabel')}
+            value={shareEncryption}
+            disabled={shareBackend === 'fragment'}
+            options={[
+              { value: 'none', label: t('telemetryShareEncryptNone') },
+              { value: 'aes-gcm', label: t(SHARE_ENCRYPTION_LABELS['aes-gcm']) },
+              { value: 'rsa-oaep', label: t(SHARE_ENCRYPTION_LABELS['rsa-oaep']) },
+              { value: 'ecdh-p256', label: t(SHARE_ENCRYPTION_LABELS['ecdh-p256']) },
+              { value: 'ml-kem-768', label: t(SHARE_ENCRYPTION_LABELS['ml-kem-768']) },
+            ]}
+            onChange={setShareEncryption}
+          />
+        }
+      />
+      <SettingCell
+        label={t('telemetryShareBurnLabel')}
+        description={t('telemetryShareBurnDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={shareBurnAfterRead}
+            onChange={setShareBurnAfterRead}
+            disabled={shareBackend === 'fragment'}
+            label={t('telemetryShareBurnLabel')}
+          />
+        }
+      />
+      <SettingCell
+        label={t('telemetryShareExpiryLabel')}
+        description={t('telemetryShareExpiryDesc')}
+        status={null}
+        action={
+          <Select<ShareExpiry>
+            ariaLabel={t('telemetryShareExpiryLabel')}
+            value={shareExpiry}
+            disabled={shareBackend === 'fragment'}
+            options={[
+              { value: 'never', label: t('telemetryShareExpiryNever') },
+              { value: '1h', label: t('telemetryShareExpiry1h') },
+              { value: '24h', label: t('telemetryShareExpiry24h') },
+              { value: '7d', label: t('telemetryShareExpiry7d') },
+              { value: '30d', label: t('telemetryShareExpiry30d') },
+            ]}
+            onChange={setShareExpiry}
+          />
+        }
+      />
     </>
   )
 }
@@ -1065,6 +1179,10 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2738Title',
+      items: ['changelogV2738Features', 'changelogV2738ShareEncrypt'],
+    },
     {
       title: 'changelogV2737Title',
       items: ['changelogV2737Features'],
@@ -1621,6 +1739,11 @@ const ChangelogSetting = () => {
       label: 'creditDshAiVoiceLabel',
       note: 'creditDshAiVoiceNote',
       href: 'https://github.com/xcm1145/dsh-ai-voice',
+    },
+    {
+      label: 'creditEnclosedLabel',
+      note: 'creditEnclosedNote',
+      href: 'https://github.com/CorentinTh/enclosed',
     },
   ]
   return (
