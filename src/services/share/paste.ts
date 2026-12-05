@@ -2,7 +2,92 @@
 export const DEFAULT_PASTE_ENDPOINT = 'https://api.pastes.dev/post'
 
 /** 读取分享内容时允许的来源；自定义上传地址的主机名会自动加入 */
-export const PASTE_HOSTS: readonly string[] = ['pastes.dev', 'api.pastes.dev']
+export const PASTE_HOSTS: readonly string[] = [
+  'pastes.dev',
+  'api.pastes.dev',
+  'gist.githubusercontent.com',
+]
+
+/** 内置存储服务：pastes.dev（免令牌）、GitHub Gist（需令牌，可覆盖/删除）、自定义 */
+export type PasteServiceId = 'pastes' | 'gist' | 'custom'
+
+export const PASTE_SERVICE_IDS: readonly PasteServiceId[] = ['pastes', 'gist', 'custom']
+
+export const isPasteServiceId = (value: unknown): value is PasteServiceId =>
+  typeof value === 'string' && (PASTE_SERVICE_IDS as readonly string[]).includes(value)
+
+export type PasteServiceCapabilities = {
+  /** 服务端支持设置过期时间 */
+  expiry: boolean
+  /** 服务端支持删除 */
+  delete: boolean
+  /** 服务端支持覆盖原内容 */
+  overwrite: boolean
+}
+
+export const PASTE_SERVICE_CAPABILITIES: Record<PasteServiceId, PasteServiceCapabilities> = {
+  pastes: { expiry: false, delete: false, overwrite: false },
+  gist: { expiry: false, delete: true, overwrite: true },
+  custom: { expiry: false, delete: false, overwrite: false },
+}
+
+/** GitHub Gist：文件名固定，覆盖时同名文件即整体替换 */
+const GIST_FILE_NAME = 'chat-demo-share.txt'
+
+/** 从 Gist 响应里取 raw 地址；结构不对返回 null */
+export const gistRawUrl = (response: unknown): string | null => {
+  if (typeof response !== 'object' || response === null) {
+    return null
+  }
+  const files = (response as Record<string, unknown>).files
+  if (typeof files !== 'object' || files === null) {
+    return null
+  }
+  const entry = (files as Record<string, unknown>)[GIST_FILE_NAME]
+  if (typeof entry !== 'object' || entry === null) {
+    return null
+  }
+  const raw = (entry as Record<string, unknown>).raw_url
+  return typeof raw === 'string' && /^https:\/\//i.test(raw) ? raw : null
+}
+
+/**
+ * 用 GitHub 令牌创建公开 Gist，返回 raw 地址。
+ * 令牌只需 gist 权限，仅存本机；Gist 可覆盖、可删除，但没有过期时间。
+ */
+export const uploadGist = async (
+  token: string,
+  content: string,
+  signal?: AbortSignal
+): Promise<string> => {
+  const trimmed = token.trim()
+  if (trimmed === '') {
+    throw new Error('missing gist token')
+  }
+  const response = await fetch('https://api.github.com/gists', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${trimmed}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      description: 'chat-demo-unrestricted share',
+      public: true,
+      files: { [GIST_FILE_NAME]: { content } },
+    }),
+    signal,
+    referrerPolicy: 'no-referrer',
+  })
+  if (!response.ok) {
+    throw new Error(`gist upload failed: ${response.status}`)
+  }
+  const url = gistRawUrl(await response.json())
+  if (url === null) {
+    throw new Error('gist upload returned no raw url')
+  }
+  return url
+}
 
 export const normalizePasteEndpoint = (value: string): string => {
   const trimmed = value.trim()

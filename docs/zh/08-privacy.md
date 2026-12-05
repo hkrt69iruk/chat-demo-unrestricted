@@ -9,7 +9,7 @@
 - Beta 会话（侧栏「Beta」新建）走官方实验接口：前缀续写 `POST /beta/chat/completions`、FIM 补全 `POST /beta/completions`，目的域名与主对话完全相同、只是路径不同；Beta 轮次不携带 latest_reminder 元信息，也不新增外发目标；
 - 每轮请求随消息携带一条 `latest_reminder`（`日期,星期,位置,平台,语言` 五段，官方文档 guides/latest_reminder）：位置仅在通用设置里设过才有值，语言段跟界面语言。设置 → 遥测可整体伪造这四段（星期按伪造日期自动推导，搜索投毒开启时以投毒为准），并有一键恢复默认；
 - `safety_check.level` 默认 `high`（开启基础风控），可在 设置 → 遥测 改为 `low`；官方规则：审核 Token 按输出计费（本已含在 output_tokens、账本单列「风控审核」便于核对），输入被 400 拒绝仍按缓存命中价计费，拒答前消耗照计；破甲或「跳过安全审核」时字段整体不下发（等同 low）；
-- 分享链接按 设置 → 遥测 的选择处理：URL 片段把对话压进链接本体、不经过任何服务器；第三方粘贴会把对话上传到公共粘贴服务（默认 pastes.dev），由服务方公开托管。开启加密后，对话先在本机加密（AES-256-GCM 内容密钥；RSA / ECDH / ML-KEM 只负责封装该密钥），粘贴服务拿到的是密文，解密密钥只放在链接的 # 片段里；设了访问密码时，链接里的密钥材料再用 PBKDF2-SHA256（210,000 次）派生的密钥加密一层，密码不上传也不进链接。分享页只读，导入新会话只写本机 IndexedDB；阅后即焚与过期标记都只写本机 localStorage。
+- 分享链接按 设置 → 遥测 的选择处理：URL 片段把对话压进链接本体、不经过任何服务器；第三方粘贴会把对话上传到公共粘贴服务（默认 pastes.dev），由服务方公开托管。开启加密后，对话先在本机加密（AES-256-GCM 内容密钥；RSA / ECDH / ML-KEM 只负责封装该密钥），粘贴服务拿到的是密文，解密密钥只放在链接的 # 片段里；设了访问密码时，链接里的密钥材料再用 PBKDF2-SHA256（210,000 次）派生的密钥加密一层，密码不上传也不进链接。分享页只读，导入新会话只写本机 IndexedDB；阅后即焚与过期标记都只写本机 localStorage。分享存储服务可选 pastes.dev、GitHub Gist 或自定义地址：选 GitHub Gist 时填写的令牌只存在本机 localStorage，仅用于创建公开 Gist（内容公开可读）。
 - 遥测还提供：API 请求 `no-referrer`（隐藏部署域名；`Origin` / `User-Agent` 由浏览器添加无法由脚本去除）、删除会话时清理仅被它引用的云端附件副本（`DELETE /anthropic/v1/files/{id}`，尽力而为）；
 - 浏览器工具 / 工作区：开关在 localStorage；工作区文件默认在 `chat-demo:workspace`，切到 OPFS 后改存到站点私有的 `chat-demo-workspace/` 目录（浏览器分配、其它站点无法访问）；工具结果与产物随回复写入 IndexedDB；
 - 统计：`chat-demo:usage-ledger`、`chat-demo:context-usage`、`chat-demo:context-breakdown` 只存聚合数字，不含对话正文；

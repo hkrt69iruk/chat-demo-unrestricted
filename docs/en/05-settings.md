@@ -68,7 +68,9 @@
 | Telemetry  | Purge cloud attachments   | Off                      | `chat-demo:delete-cloud-attachments`  | Unaffected           |
 | Telemetry  | Share backend             | `URL fragment`           | `chat-demo:share-backend`             | Unaffected           |
 | Telemetry  | Share site address        | Empty (current page)     | `chat-demo:share-site-base`           | Unaffected           |
-| Telemetry  | Paste endpoint            | pastes.dev               | `chat-demo:share-paste-endpoint`      | Unaffected           |
+| Telemetry  | Share storage service     | `pastes.dev`             | `chat-demo:share-paste-service`       | Unaffected           |
+| Telemetry  | Custom paste endpoint     | pastes.dev               | `chat-demo:share-paste-endpoint`      | Unaffected           |
+| Telemetry  | GitHub Gist token         | empty                    | `chat-demo:share-gist-token`          | Unaffected           |
 | Telemetry  | Share encryption          | None                     | `chat-demo:share-encryption`          | Unaffected           |
 | Telemetry  | Burn after reading        | Off                      | `chat-demo:share-burn-after-read`     | Unaffected           |
 | Telemetry  | Share expiry              | Never                    | `chat-demo:share-expiry`              | Unaffected           |

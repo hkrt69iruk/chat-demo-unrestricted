@@ -103,6 +103,8 @@ import {
   setShareEncryption,
   setShareBurnAfterRead,
   setShareExpiry,
+  setSharePasteService,
+  setShareGistToken,
   setSystemPrompt,
   setTemperature,
   setThemePreference,
@@ -118,6 +120,7 @@ import {
 import { FORGERY_LANGUAGES, createLatestReminder } from '../../services/chat/latestReminder.js'
 import type { ShareEncryptionChoice } from '../../services/share/crypto.js'
 import type { ShareExpiry } from '../../services/share/expiry.js'
+import type { PasteServiceId } from '../../services/share/paste.js'
 import { SHARE_ENCRYPTION_LABELS } from '../share/labels.js'
 import {
   resetDailyUsage,
@@ -938,6 +941,8 @@ const TelemetrySettings = () => {
   const shareEncryption = useSettings((state) => state.shareEncryption)
   const shareBurnAfterRead = useSettings((state) => state.shareBurnAfterRead)
   const shareExpiry = useSettings((state) => state.shareExpiry)
+  const sharePasteService = useSettings((state) => state.sharePasteService)
+  const shareGistToken = useSettings((state) => state.shareGistToken)
   const poisonEnabled = useSettings((state) => state.searchPoison.enabled)
   const safetySkipped = skipSafetyCheck || unrestricted
   const preview = createLatestReminder(
@@ -1104,6 +1109,37 @@ const TelemetrySettings = () => {
         </div>
         {shareBackend === 'paste' ? (
           <div className={styles.telemetryField}>
+            <span className={styles.telemetryFieldLabel}>{t('telemetryShareServiceLabel')}</span>
+            <Select<PasteServiceId>
+              className={styles.telemetrySelect}
+              ariaLabel={t('telemetryShareServiceLabel')}
+              value={sharePasteService}
+              options={[
+                { value: 'pastes', label: t('telemetryShareServicePastes') },
+                { value: 'gist', label: t('telemetryShareServiceGist') },
+                { value: 'custom', label: t('telemetryShareServiceCustom') },
+              ]}
+              onChange={setSharePasteService}
+            />
+          </div>
+        ) : null}
+        {shareBackend === 'paste' && sharePasteService === 'gist' ? (
+          <div className={styles.telemetryField}>
+            <span className={styles.telemetryFieldLabel}>{t('telemetryShareGistTokenLabel')}</span>
+            <input
+              type="password"
+              className={styles.telemetryInput}
+              aria-label={t('telemetryShareGistTokenLabel')}
+              placeholder={t('telemetryShareGistTokenPlaceholder')}
+              autoComplete="off"
+              maxLength={200}
+              value={shareGistToken}
+              onChange={(event) => setShareGistToken(event.target.value)}
+            />
+          </div>
+        ) : null}
+        {shareBackend === 'paste' && sharePasteService === 'custom' ? (
+          <div className={styles.telemetryField}>
             <span className={styles.telemetryFieldLabel}>{t('telemetryShareEndpointLabel')}</span>
             <input
               type="url"
@@ -1115,8 +1151,25 @@ const TelemetrySettings = () => {
           </div>
         ) : null}
       </div>
+      {shareBackend === 'paste' && sharePasteService === 'gist' ? (
+        <a
+          className={`${styles.aboutLink} ${styles.telemetryGuideLink}`}
+          href="https://github.com/settings/tokens/new?scopes=gist&description=chat-demo-unrestricted%20share"
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className={styles.aboutLinkLabel}>{t('telemetryShareGistTokenGuideLabel')}</span>
+          github.com/settings/tokens/new?scopes=gist
+        </a>
+      ) : null}
       {shareBackend === 'paste' ? (
-        <pre className={styles.telemetryPreview}>{t('telemetrySharePasteNote')}</pre>
+        <>
+          <pre className={styles.telemetryPreview}>{t('telemetryShareServiceDesc')}</pre>
+          {sharePasteService === 'gist' ? (
+            <pre className={styles.telemetryPreview}>{t('telemetryShareGistTokenDesc')}</pre>
+          ) : null}
+          <pre className={styles.telemetryPreview}>{t('telemetrySharePasteNote')}</pre>
+        </>
       ) : null}
       <div className={styles.telemetryFields}>
         <div className={styles.telemetryField}>
@@ -1189,6 +1242,7 @@ const ChangelogSetting = () => {
         'changelogV2738Features',
         'changelogV2738ShareEncrypt',
         'changelogV2738ShareAction',
+        'changelogV2738PasteServices',
         'changelogV2738I18n',
       ],
     },

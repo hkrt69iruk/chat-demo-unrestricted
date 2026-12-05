@@ -32,9 +32,14 @@ const {
 const { buildShareHash, parseShareRoute, resolveShareBase, shareUrl } = await import(
   '../src/services/share/route.ts'
 )
-const { DEFAULT_PASTE_ENDPOINT, isAllowedPasteUrl, normalizePasteEndpoint } = await import(
-  '../src/services/share/paste.ts'
-)
+const {
+  DEFAULT_PASTE_ENDPOINT,
+  gistRawUrl,
+  isAllowedPasteUrl,
+  isPasteServiceId,
+  normalizePasteEndpoint,
+  uploadGist,
+} = await import('../src/services/share/paste.ts')
 
 const payload = () =>
   buildSharePayload(
@@ -182,4 +187,49 @@ test('粘贴服务：只放行已知主机，地址归一化', () => {
     true
   )
   assert.equal(isAllowedPasteUrl('file:///etc/passwd', DEFAULT_PASTE_ENDPOINT), false)
+})
+
+test('GitHub Gist：只认 gist 主机的 raw 地址，服务列表校验', () => {
+  assert.equal(isPasteServiceId('gist'), true)
+  assert.equal(isPasteServiceId('pastebin'), false)
+  assert.equal(
+    isAllowedPasteUrl('https://gist.githubusercontent.com/a/b/raw/c/d.txt', DEFAULT_PASTE_ENDPOINT),
+    true
+  )
+  const ok = {
+    files: {
+      'chat-demo-share.txt': {
+        raw_url: 'https://gist.githubusercontent.com/a/b/raw/c/d.txt',
+      },
+    },
+  }
+  assert.equal(gistRawUrl(ok), 'https://gist.githubusercontent.com/a/b/raw/c/d.txt')
+  assert.equal(gistRawUrl({ files: {} }), null)
+  assert.equal(gistRawUrl(null), null)
+})
+
+test('GitHub Gist 上传：请求体与返回地址', async () => {
+  const original = globalThis.fetch
+  let captured = null
+  globalThis.fetch = async (url, init) => {
+    captured = { url: String(url), init }
+    return {
+      ok: true,
+      async json() {
+        return { files: { 'chat-demo-share.txt': { raw_url: 'https://gist.githubusercontent.com/a/b/raw/c/d.txt' } } }
+      },
+    }
+  }
+  try {
+    const url = await uploadGist('ghp_test', 'zpayload')
+    assert.equal(url, 'https://gist.githubusercontent.com/a/b/raw/c/d.txt')
+    assert.equal(captured.url, 'https://api.github.com/gists')
+    assert.equal(captured.init.headers.Authorization, 'Bearer ghp_test')
+    const body = JSON.parse(captured.init.body)
+    assert.equal(body.public, true)
+    assert.equal(body.files['chat-demo-share.txt'].content, 'zpayload')
+    await assert.rejects(uploadGist('   ', 'zpayload'))
+  } finally {
+    globalThis.fetch = original
+  }
 })

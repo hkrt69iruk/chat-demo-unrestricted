@@ -22,7 +22,12 @@ import type { AutoTuneStrategy } from './unrestricted/autotune.js'
 import type { ObfuscationTechnique } from './unrestricted/parseltongue.js'
 import type { PromptPreset } from './unrestricted/prompts.js'
 import { STM_MODULE_IDS } from './unrestricted/stm.js'
-import { DEFAULT_PASTE_ENDPOINT, normalizePasteEndpoint } from './share/paste.js'
+import {
+  DEFAULT_PASTE_ENDPOINT,
+  isPasteServiceId,
+  normalizePasteEndpoint,
+  type PasteServiceId,
+} from './share/paste.js'
 import type { ShareEncryptionChoice } from './share/crypto.js'
 import { isShareExpiry, type ShareExpiry } from './share/expiry.js'
 
@@ -157,8 +162,12 @@ type Settings = {
   shareBackend: ShareBackend
   /** 分享站点地址；空串表示用当前页面地址（APK 与本地文件需要手动填公网地址） */
   shareSiteBase: string
-  /** 第三方粘贴服务的上传接口；读取地址直接从分享链接里取，不再读这个设置 */
+  /** 分享存储服务：pastes.dev / GitHub Gist / 自定义 */
+  sharePasteService: PasteServiceId
+  /** 自定义服务的上传接口；读取地址直接从分享链接里取，不再读这个设置 */
   sharePasteEndpoint: string
+  /** GitHub Gist 令牌：仅存本机，需要 gist 权限 */
+  shareGistToken: string
   /** 加密分享算法：none 不加密；其余在第三方粘贴前先在本机加密，密钥只进链接片段 */
   shareEncryption: ShareEncryptionChoice
   /** 阅后即焚：链接第一次打开后在本机标记焚毁，再次打开提示已失效（POC） */
@@ -213,6 +222,16 @@ const initialShareEncryption = (): ShareEncryptionChoice => {
   return (SHARE_ENCRYPTION_VALUES as readonly string[]).includes(stored ?? '')
     ? (stored as ShareEncryptionChoice)
     : 'none'
+}
+
+/** 老版本只存过自定义地址：没存过服务时，地址不是默认值就视为自定义 */
+const initialPasteService = (): PasteServiceId => {
+  const stored = read(KEYS.sharePasteService)
+  if (isPasteServiceId(stored)) {
+    return stored
+  }
+  const endpoint = normalizePasteEndpoint(read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT)
+  return endpoint === DEFAULT_PASTE_ENDPOINT ? 'pastes' : 'custom'
 }
 
 const initialShareExpiry = (): ShareExpiry => {
@@ -284,6 +303,8 @@ const KEYS = {
   shareBackend: 'chat-demo:share-backend',
   shareSiteBase: 'chat-demo:share-site-base',
   sharePasteEndpoint: 'chat-demo:share-paste-endpoint',
+  sharePasteService: 'chat-demo:share-paste-service',
+  shareGistToken: 'chat-demo:share-gist-token',
   shareEncryption: 'chat-demo:share-encryption',
   shareBurnAfterRead: 'chat-demo:share-burn-after-read',
   shareExpiry: 'chat-demo:share-expiry',
@@ -622,7 +643,9 @@ export const useSettings = create<Settings>(() => ({
   deleteCloudAttachments: read(KEYS.deleteCloudAttachments) === 'true',
   shareBackend: read(KEYS.shareBackend) === 'paste' ? 'paste' : 'fragment',
   shareSiteBase: (read(KEYS.shareSiteBase) ?? '').trim().slice(0, 200),
+  shareGistToken: (read(KEYS.shareGistToken) ?? '').trim().slice(0, 200),
   sharePasteEndpoint: normalizePasteEndpoint(read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT),
+  sharePasteService: initialPasteService(),
   shareEncryption: initialShareEncryption(),
   shareBurnAfterRead: read(KEYS.shareBurnAfterRead) === 'true',
   shareExpiry: initialShareExpiry(),
@@ -877,6 +900,17 @@ export const setShareSiteBase = (shareSiteBase: string) => {
   const value = shareSiteBase.trim().slice(0, 200)
   write(KEYS.shareSiteBase, value)
   useSettings.setState({ shareSiteBase: value })
+}
+
+export const setSharePasteService = (sharePasteService: PasteServiceId) => {
+  write(KEYS.sharePasteService, sharePasteService)
+  useSettings.setState({ sharePasteService })
+}
+
+export const setShareGistToken = (shareGistToken: string) => {
+  const value = shareGistToken.trim().slice(0, 200)
+  write(KEYS.shareGistToken, value)
+  useSettings.setState({ shareGistToken: value })
 }
 
 export const setSharePasteEndpoint = (sharePasteEndpoint: string) => {
@@ -1260,7 +1294,9 @@ export const resetSettings = () => {
     deleteCloudAttachments: false,
     shareBackend: 'fragment',
     shareSiteBase: '',
+    sharePasteService: 'pastes',
     sharePasteEndpoint: DEFAULT_PASTE_ENDPOINT,
+    shareGistToken: '',
     shareEncryption: 'none',
     shareBurnAfterRead: false,
     shareExpiry: 'never',

@@ -1125,6 +1125,10 @@
 }
 
 /* 日期 / 位置输入：与位置信息自定义输入同款胶囊 */
+.telemetryGuideLink {
+  margin: 0 0 10px;
+}
+
 .telemetrySelect {
   flex: 0 1 260px;
   min-width: 0;

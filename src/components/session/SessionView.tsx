@@ -20,7 +20,11 @@ import {
   type ShareEncryption,
 } from '../../services/share/crypto.js'
 import { shareExpiresAt } from '../../services/share/expiry.js'
-import { uploadPaste } from '../../services/share/paste.js'
+import {
+  DEFAULT_PASTE_ENDPOINT,
+  uploadGist,
+  uploadPaste,
+} from '../../services/share/paste.js'
 import { resolveShareBase, shareUrl, type ShareRoute } from '../../services/share/route.js'
 import { copyText } from '../../utils/clipboard.js'
 import { createId } from '../../utils/id.js'
@@ -167,6 +171,18 @@ export const SessionView = ({
     }
     setCreating(true)
     try {
+      const uploadBody = async (body: string): Promise<string> => {
+        if (settings.sharePasteService === 'gist') {
+          if (settings.shareGistToken === '') {
+            throw new Error('missing gist token')
+          }
+          return uploadGist(settings.shareGistToken, body)
+        }
+        if (settings.sharePasteService === 'custom') {
+          return uploadPaste(settings.sharePasteEndpoint, body)
+        }
+        return uploadPaste(DEFAULT_PASTE_ENDPOINT, body)
+      }
       const expiresAt = shareExpiresAt(settings.shareExpiry)
       const payload = buildSharePayload(title, turns, Date.now(), expiresAt)
       const packed = packSharePayload(payload)
@@ -178,7 +194,7 @@ export const SessionView = ({
       if (settings.shareBackend === 'paste' && settings.shareEncryption !== 'none') {
         // 先在本地加密再上传：粘贴服务只看到密文，密钥只进链接片段
         const sealed = await encryptShare(packed, settings.shareEncryption)
-        const pasteUrl = await uploadPaste(settings.sharePasteEndpoint, sealed.body)
+        const pasteUrl = await uploadBody(sealed.body)
         const guarded =
           password === ''
             ? { secret: sealed.secret, salt: '' }
@@ -195,7 +211,7 @@ export const SessionView = ({
           id: createId(),
         }
       } else if (settings.shareBackend === 'paste') {
-        const url = await uploadPaste(settings.sharePasteEndpoint, encodeSharePayload(payload))
+        const url = await uploadBody(encodeSharePayload(payload))
         route = { kind: 'remote', url }
       } else {
         route = { kind: 'data', data: encodeSharePayload(payload) }
@@ -216,8 +232,13 @@ export const SessionView = ({
             : null,
       })
       cancelSelect()
-    } catch {
-      showToast({ key: 'shareCreateLinkFailed' })
+    } catch (error) {
+      showToast({
+        key:
+          error instanceof Error && error.message === 'missing gist token'
+            ? 'shareGistTokenMissing'
+            : 'shareCreateLinkFailed',
+      })
     } finally {
       setCreating(false)
     }
