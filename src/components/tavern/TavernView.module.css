@@ -25,6 +25,11 @@
   gap: 2px;
 }
 
+/* 侧栏收起时左上角 5 图标药丸（右缘 198px）会盖住标题，头部整体右移；改图标数同步这里 */
+.headingCollapsed {
+  padding-left: 182px;
+}
+
 .title {
   color: var(--dsw-alias-label-primary);
   font-size: 18px;

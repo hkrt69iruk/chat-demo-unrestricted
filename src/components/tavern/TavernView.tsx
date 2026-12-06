@@ -1,4 +1,6 @@
+import clsx from 'clsx'
 import { useRef, useState } from 'react'
+import { useSiderCollapsed } from '../../app/viewport.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
@@ -785,6 +787,7 @@ const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }
 
 export const TavernView = () => {
   const t = useTranslate()
+  const siderCollapsed = useSiderCollapsed()
   const tab = useTavernView((state) => state.tab)
   const setTab = useTavernView((state) => state.setTab)
   const cards = useTavern((state) => state.cards)
@@ -902,7 +905,7 @@ export const TavernView = () => {
   return (
     <div className={styles.view}>
       <div className={styles.header}>
-        <div className={styles.heading}>
+        <div className={clsx(styles.heading, siderCollapsed && styles.headingCollapsed)}>
           <div className={styles.title}>{t('tavernTitle')}</div>
           <div className={styles.subtitle}>{t('tavernSubtitle')}</div>
         </div>

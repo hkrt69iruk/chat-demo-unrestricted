@@ -167,39 +167,6 @@ const zh: DocsDoc = {
       ],
     },
     {
-      id: 'tavern',
-      title: 'Tavern mode (SillyTavern port)',
-      blocks: [
-        {
-          type: 'p',
-          text: 'A new “Tavern” entry lives in the top bar: character cards, world books, macros and the author’s note are ported from SillyTavern (AGPL-3.0), running entirely in the browser with no backend; all data stays on this device.',
-        },
-        {
-          type: 'ul',
-          items: [
-            'Import Character Card V2/V3 (the chara / ccv3 tEXt chunks in a PNG) or plain JSON cards; export writes back into the PNG keeping the original pixels, ready to move straight back to SillyTavern.',
-            '“Start chat” turns a card into a tavern session: the greeting (or one of its alternates) is placed, the system prompt is rebuilt every turn from card plus world books, and the title locks to the character name.',
-            '“Add as chat role” compresses the card into a regular chat role, flowing through the existing role / group / roundtable and provider-binding pipeline.',
-            'World books: keyword / regex / whole-word / selective activation, constants, priority and injection budget, recursive activation; ST world-book JSON imports and exports, embedded card books split automatically.',
-            'Macros: {{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} and friends, nesting evaluated inner-first, unknown macros kept verbatim.',
-            'The author’s note and “insert at depth” world-book entries splice in as system messages before the Nth-from-last message (custom Chat Completions providers); the official endpoint and other protocols append them to the current question instead — equivalent effect, prefix-cache friendly.',
-            'Sampling presets (temperature / top_p / frequency / presence penalties) override global settings per session; -1 / 0 means “follow globals”.',
-            'ST chat JSONL imports as a continuable tavern session; the Settings tab exports and imports the whole library as one JSON backup.',
-            'Templates tab: an ST Prompt Manager-style context template assembles main / world info / char description / personality / scenario / persona / examples / author’s note / jailbreak parts in order — each toggleable, reorderable, with custom text overrides for main·jailbreak·author’s note; setting one as default applies it to all new sessions.',
-            'Regex tab: find-replace over the prompt sent to the model or the assistant reply, with $1 back-references and macros, depth-range targeting into history, whole-message matching and a live preview; invalid regexes are skipped at runtime.',
-            'Personas tab: keep multiple user personas with avatars; one tap on “Set as current” writes it into the global {{persona}}.',
-            'The Cards tab has a “Group select” mode: pick 2–6 cards to start a group chat where each persona is injected as its own block and the model plays all of them.',
-            'Settings → Tavern manages the global toggles: enable tavern, world-book scan depth and injection budget (optionally a percentage of the context window), context fill cap (overflow trims the oldest history, keeping the first system message and the latest question), global recursive scan, trim incomplete sentences, Markdown rendering, and the default sampling preset and context template.',
-            'Sessions export to SillyTavern chat JSONL in one tap; quick replies configured in the card editor appear above the composer and send as your message (macros rendered) when tapped.',
-          ],
-        },
-        {
-          type: 'note',
-          text: 'Ported from / referenced from SillyTavern: https://github.com/SillyTavern/SillyTavern . From 2.7.45 the whole project is licensed AGPL-3.0-only — see “License and credits”.',
-        },
-      ],
-    },
-    {
       id: 'workspace',
       title: '工作区与文件',
       blocks: [
@@ -1259,6 +1226,39 @@ const en: DocsDoc = {
             'Tick two or more cards for a group chat: every card keeps its full 3,000-char persona in its own block, and the model voices them per the group instructions; the inline “Mute” drops a character from the current scene without changing the selection.',
             'Settings → Prompts “Re-inject personas every N turns” (0 = off) appends the group personas to the end of your message every N user turns (depth 0), keeping the prefix cache of all earlier turns intact; the composer panel shows the countdown and a one-tap “Inject now”.',
           ],
+        },
+      ],
+    },
+    {
+      id: 'tavern',
+      title: 'Tavern mode (SillyTavern port)',
+      blocks: [
+        {
+          type: 'p',
+          text: 'A new “Tavern” entry lives in the top bar: character cards, world books, macros and the author’s note are ported from SillyTavern (AGPL-3.0), running entirely in the browser with no backend; all data stays on this device.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'Import Character Card V2/V3 (the chara / ccv3 tEXt chunks in a PNG) or plain JSON cards; export writes back into the PNG keeping the original pixels, ready to move straight back to SillyTavern.',
+            '“Start chat” turns a card into a tavern session: the greeting (or one of its alternates) is placed, the system prompt is rebuilt every turn from card plus world books, and the title locks to the character name.',
+            '“Add as chat role” compresses the card into a regular chat role, flowing through the existing role / group / roundtable and provider-binding pipeline.',
+            'World books: keyword / regex / whole-word / selective activation, constants, priority and injection budget, recursive activation; ST world-book JSON imports and exports, embedded card books split automatically.',
+            'Macros: {{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} and friends, nesting evaluated inner-first, unknown macros kept verbatim.',
+            'The author’s note and “insert at depth” world-book entries splice in as system messages before the Nth-from-last message (custom Chat Completions providers); the official endpoint and other protocols append them to the current question instead — equivalent effect, prefix-cache friendly.',
+            'Sampling presets (temperature / top_p / frequency / presence penalties) override global settings per session; -1 / 0 means “follow globals”.',
+            'ST chat JSONL imports as a continuable tavern session; the Settings tab exports and imports the whole library as one JSON backup.',
+            'Templates tab: an ST Prompt Manager-style context template assembles main / world info / char description / personality / scenario / persona / examples / author’s note / jailbreak parts in order — each toggleable, reorderable, with custom text overrides for main·jailbreak·author’s note; setting one as default applies it to all new sessions.',
+            'Regex tab: find-replace over the prompt sent to the model or the assistant reply, with $1 back-references and macros, depth-range targeting into history, whole-message matching and a live preview; invalid regexes are skipped at runtime.',
+            'Personas tab: keep multiple user personas with avatars; one tap on “Set as current” writes it into the global {{persona}}.',
+            'The Cards tab has a “Group select” mode: pick 2–6 cards to start a group chat where each persona is injected as its own block and the model plays all of them.',
+            'Settings → Tavern manages the global toggles: enable tavern, world-book scan depth and injection budget (optionally a percentage of the context window), context fill cap (overflow trims the oldest history, keeping the first system message and the latest question), global recursive scan, trim incomplete sentences, Markdown rendering, and the default sampling preset and context template.',
+            'Sessions export to SillyTavern chat JSONL in one tap; quick replies configured in the card editor appear above the composer and send as your message (macros rendered) when tapped.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Ported from / referenced from SillyTavern: https://github.com/SillyTavern/SillyTavern . From 2.7.45 the whole project is licensed AGPL-3.0-only — see “License and credits”.',
         },
       ],
     },
