@@ -2770,6 +2770,8 @@ export const zh = {
     '顶栏新增「酒馆」：SillyTavern 移植为纯前端模式，全程无后端——角色卡（PNG chara V2/V3 与 JSON 导入导出、内嵌世界书自动拆分、原图头像保留）、宏引擎（{{char}} {{user}} {{persona}} {{random}} {{roll}} 等指令，支持嵌套 / 注释 / 未知保留）、世界书（关键词 / 正则 / 整词 / 选择性 / 递归激活，深度与优先级，预算截断，ST 世界书 JSON 导入导出）、作者注按深度插入；「开始对话」建酒馆会话（开场白自动落定）、「添加为聊天角色」并入旧角色体系、ST 聊天 JSONL 导入续聊；采样预设（温度 / top_p / 惩罚）按会话覆盖全局；整库导出导入',
   changelogV2745Deep:
     '酒馆深度适配：顶栏「酒馆」新增模板 / 正则 / 人设三个页签——上下文模板（ST Prompt Manager 式有序部件，可开关 / 重排 / 覆盖 main·jailbreak·作者注文本）、正则脚本（对出站提示与入站回复做查找替换，支持 $1 反向引用、宏、深度区间、整条匹配、实时预览）、多套用户人设（头像 + 一键设为当前）；多卡群聊（选 2–6 张卡，各卡人格独立成块注入）；世界书注入预算可按上下文窗口百分比计；按当前模型上下文窗口自动截断最旧历史（保留首条 system 与最新提问）防止超窗；回复可选裁掉不完整句；会话内一键导出 ST 聊天 JSONL；设置新增「酒馆」分区统管全局开关与默认值',
+  changelogV2745Polish:
+    '酒馆界面打磨：世界书条目每个开关都有可见文字标签与悬停说明（常量 / 选择性 / 区分大小写 / 整词 / 正则 / 递归激活），备注名 / 关键词 / 副关键词 / 注入内容 / 注入位置 / 优先级 / 深度全部带字段标题；侧栏底部重排为整齐两栏（设置|WebVM、文档|实验台、酒馆|开发者工具）并加分组细线；新增页面动画——酒馆页签切换淡入上移、条目展开滑入、角色卡网格错峰上浮与悬停微升、弹窗统一淡入缩放，均尊重 prefers-reduced-motion',
   changelogV2745Fix:
     '修复社区反馈（issue #14 后续）：欢迎页「新对话」的角色选择器此前退化为单选、无静音；现同样支持多选群聊——预选组存入 pendingRoleIds/pendingMutedRoleIds，首个提问建会话时一次性写入 roleIds/roleId/mutedRoleIds 并清空，单角色预选仍同步为全局默认角色',
   changelogV2745License:
@@ -2835,6 +2837,20 @@ export const zh = {
   tavernBookScanDepth: '扫描深度',
   tavernBookBudget: '预算（估算 token）',
   tavernBookRecursive: '递归激活',
+  tavernBookEntryContentLabel: '注入内容',
+  tavernBookEntryContentPlaceholder: '命中后要注入模型的正文，支持宏',
+  tavernBookEntryEnabledHint: '关掉后本条目不参与激活',
+  tavernBookEntryConstantHint: '常量：无视关键词，每轮都按优先级注入',
+  tavernBookEntrySelectiveHint: '选择性：主关键词与副关键词同时命中才激活',
+  tavernBookEntryCaseHint: '区分大小写匹配关键词',
+  tavernBookEntryWholeHint: '整词：关键词两侧须是词边界（cat 不命中 category）',
+  tavernBookEntryRegexHint: '把关键词当正则解释（非法正则自动回退字面量）',
+  tavernBookEntryPositionHint: '并入定义 = 拼进系统提示；按深度插入 = 作为独立 system 消息插到历史倒数第 N 条之前',
+  tavernBookEntryOrderHint: '优先级：数字大者先进入注入预算',
+  tavernBookEntryDepthHint: '注入深度：从最新消息往回数几条',
+  tavernBookScanDepthHint: '扫描最近几条消息 + 本轮提问来找关键词',
+  tavernBookBudgetHint: '本书注入正文的总预算（估算 token），超出按优先级丢弃',
+  tavernBookRecursiveHint: '递归激活：已注入条目的正文再参与一轮关键词扫描',
   tavernBookAddEntry: '添加条目',
   tavernBookEntryComment: '备注名',
   tavernBookEntryKeys: '关键词（逗号分隔）',

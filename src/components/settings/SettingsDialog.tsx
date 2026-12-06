@@ -1508,6 +1508,7 @@ const ChangelogSetting = () => {
       items: [
         'changelogV2745Features',
         'changelogV2745Deep',
+        'changelogV2745Polish',
         'changelogV2745Fix',
         'changelogV2745License',
         'changelogV2745Credit',

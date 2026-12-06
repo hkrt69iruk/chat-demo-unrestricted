@@ -76,7 +76,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.45.apk`（113.6 MiB，versionCode 315，SHA-256 `a62cf6e6289aa49fcfe8798c5b3a4ccd50ffed7488e91454d12ac061765cc22d`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.45.apk`（113.6 MiB，versionCode 315，SHA-256 `429ac86e775bdc3f5d1a2efba93c7f0712cacc10d85df49314a39d095eb3cfb3`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -125,14 +125,6 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 - **2.7.40**：APK 端适配。界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色（原生注入 `__dshNightMode` 桥接，老版 WebView 媒体查询不可靠时也能正确切换）；返回手势退出后立刻重进不再出现「bind failed: EADDRINUSE」启动失败页——本地静态服务在 Activity 重启间复用，绑不上时先重试再探测，端口上就是本应用服务时直接接管；返回手势按层消费：先退出分享选择模式、分享页、侧栏抽屉、项目文档、最上层弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行即勾选该轮、底部「全选」复选框 +「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题（英文章节被错放进了中文文档，而英文文档原本没有分享章节）。APK versionCode 升至 310。详见 [3.79 APK 深色模式、返回手势与启动修复](docs/zh/03-changes.md#379-apk-深色模式返回手势与启动修复2740)。
 
 - **2.7.39**：分享站点地址默认填 `https://chat-unrestricted.fur0.com`，APK 里生成的链接不再指向 `127.0.0.1` 而是线上站点；enclosed 代理默认改为 `https://worker.fur0.com`（大陆访问更稳），Worker 同时放行网页端与 `http://127.0.0.1:18765`，APK 内也能用服务端过期与阅后删除；enclosed 不可用时自动回退 pastes.dev 并提示。APK versionCode 升至 309。详见 [3.78 分享站点默认值与 APK 适配](docs/zh/03-changes.md#378-分享站点默认值与-apk-适配2739)。
-
-- **2.7.38**：新增分享链接。会话页分享图标、侧栏会话菜单「分享」与回答操作栏里的分享图标都能进入官方风格勾选模式（从回答进入会预选该轮）：每条提问左侧的圆点按「组对话」勾选，配合全选与「已选择 N 组对话」操作条，「创建并复制」把链接写进剪贴板并弹窗展示官方同款提醒。设置 → 遥测 → 分享链接 切换分享方式：**URL 片段**把对话压缩进链接的 `#` 片段（不上传任何服务器，删除会话不影响旧链接，超过 16000 字符直接拒绝并提示减少轮次），**第三方粘贴**把同一段载荷上传到默认的 enclosed 后端（Worker 转发，服务端 TTL + 首次读取后删除），也可选 pastes.dev、GitHub Gist 或自定义服务（`#/share/r/...`）。粘贴分享还能在本机先加密（AES-256-GCM，内容密钥由 RSA-OAEP-3072 / ECDH P-256 / 后量子 ML-KEM-768 封装，粘贴服务只看到密文），并可设访问密码、1 小时到 30 天的有效期与阅后即焚。分享页只读——来源标签、AI 生成提示、思维链折叠、代码块可复制，底部「继续对话」把内容导入成本地新会话接着提问。思路参考 enclosed（<https://github.com/CorentinTh/enclosed>）：密文留在服务端、密钥只放在链接片段、读取后销毁。开工前先逆向了官方链路：`share/create` 只认网页登录态（API Key 返回 `40003 INVALID_TOKEN`），`share/content` 没有 CORS 头，所以纯 API Key 客户端做不出官方短链。详见 [3.77 分享链接：官方风格按轮选择、URL 片段与第三方粘贴](docs/zh/03-changes.md#377-分享链接官方风格按轮选择url-片段与第三方粘贴2738)。
-
-- **2.7.37**：侧栏「开启新对话」拆成两栏（左普通、右 Beta，手机端不出现省略号）。Beta 提供两种官方实验模式，按会话选择并保持：**对话前缀续写**（`/beta/chat/completions`，输入栏多一格「回复开头」；实测返回不含前缀，界面按 开头 + 续写 拼接；思考滑杆可用，但实测带 prefix:true 时服务端静默关思考，开头非空即强制 none 并提示）与 **FIM 补全**（`/beta/completions`，前缀 / 后缀两格、模型补中间，单次上限 4K）。OpenAI 形态 usage 映射并入既有账本与每日用量，统计与单轮费用不分来源；不支持附件（直接拦截提示）；分支、编辑、归档、置顶、搜索、导出、标题全部沿用。详见 [3.76 侧栏新对话拆两栏：Beta 前缀续写与 FIM 补全](docs/zh/03-changes.md#376-侧栏新对话拆两栏beta-前缀续写与-fim-补全2737)。
-
-- **2.7.36**：新增设置 → 遥测分组：伪造每轮 `latest_reminder` 的日期 / 位置 / 语言 / 平台（星期自动推导、一键恢复默认，搜索投毒仍优先）、选择 `safety_check` 风控等级（high/low；破甲或跳过安全审核时字段不下发并压制选择器）、API 请求不带 Referer、删除会话时可选清理其它会话不再引用的云端附件副本。风控审核 Token（`safety_tokens`，官方按输出计费）在会话统计与账户页单列展示，计费口径不变。数据管理新增前往官方开放平台获取 API Key 的引导。详见 [3.75 遥测分区：提醒伪造、风控等级与云端附件清理](docs/zh/03-changes.md#375-遥测分区提醒伪造风控等级与云端附件清理2736)。
-
-- **2.7.35**：从 DeepSeek Harness 移植「随对话更新的标题」（设置 → 通用设置，默认关闭），根据当前分支全部人类提问与现有自动标题锚点动态更新标题，主题不变时保持原文、手动重命名永不覆盖、超 4096 字节或失败时保留旧标题；同时对齐了通用设置「位置信息」选择器与自定义输入栏。详见 [3.74 随对话更新的标题与位置设置栏对齐](docs/zh/03-changes.md#374-随对话更新的标题与位置设置栏对齐2735)。
 
 - 更早的版本见应用内 **设置 → 更新日志**。
 

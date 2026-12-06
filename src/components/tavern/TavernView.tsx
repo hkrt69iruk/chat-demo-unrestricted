@@ -411,7 +411,10 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
           </label>
         </div>
         <div className={styles.noteRow}>
-          <Switch checked={noteOn} onChange={setNoteOn} label={t('tavernAuthorNote')} />
+          <label className={styles.flagToggle} title={t('tavernAuthorNotePlaceholder')}>
+            <Switch checked={noteOn} onChange={setNoteOn} label={t('tavernAuthorNote')} />
+            <span>{t('tavernAuthorNote')}</span>
+          </label>
           {noteOn ? (
             <>
               <input
@@ -509,11 +512,13 @@ const EntryRow = ({
   return (
     <div className={styles.entryRow}>
       <div className={styles.entryHead}>
-        <Switch
-          checked={entry.enabled}
-          onChange={(value) => patch({ enabled: value })}
-          label={entry.comment || entry.keys.join(', ') || t('tavernBookEntryEnabled')}
-        />
+        <span title={t('tavernBookEntryEnabledHint')}>
+          <Switch
+            checked={entry.enabled}
+            onChange={(value) => patch({ enabled: value })}
+            label={t('tavernBookEntryEnabled')}
+          />
+        </span>
         <button type="button" className={styles.entryTitle} onClick={() => setOpen(!open)}>
           {entry.comment ||
             entry.keys.join(', ') ||
@@ -533,120 +538,127 @@ const EntryRow = ({
       </div>
       {open ? (
         <div className={styles.entryBody}>
-          <input
-            className={styles.input}
-            value={entry.comment}
-            placeholder={t('tavernBookEntryComment')}
-            maxLength={TAVERN_LIMITS.NAME}
-            onChange={(event) => patch({ comment: event.target.value })}
-          />
-          <input
-            className={styles.input}
-            value={entry.keys.join(', ')}
-            placeholder={t('tavernBookEntryKeys')}
-            onChange={(event) =>
-              patch({
-                keys: event.target.value
-                  .split(',')
-                  .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
-                  .filter((item) => item !== '')
-                  .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
-              })
-            }
-          />
-          <input
-            className={styles.input}
-            value={entry.secondaryKeys.join(', ')}
-            placeholder={t('tavernBookEntrySecondary')}
-            onChange={(event) =>
-              patch({
-                secondaryKeys: event.target.value
-                  .split(',')
-                  .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
-                  .filter((item) => item !== '')
-                  .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
-              })
-            }
-          />
-          <textarea
-            className={styles.textarea}
-            rows={4}
-            value={entry.content}
-            maxLength={TAVERN_LIMITS.ENTRY_CONTENT}
-            onChange={(event) => patch({ content: event.target.value })}
-          />
-          <div className={styles.entryFlags}>
-            <Select
-              value={entry.position}
-              options={[
-                { value: 'defs', label: t('tavernPosDefs') },
-                { value: 'depth', label: t('tavernPosDepth') },
-              ]}
-              onChange={(value) => patch({ position: value })}
-              ariaLabel={t('tavernBookEntryPosition')}
-            />
+          <label className={styles.labeledField}>
+            <span className={styles.fieldLabel}>{t('tavernBookEntryComment')}</span>
             <input
-              className={styles.numInput}
-              type="number"
-              min={0}
-              max={999}
-              value={entry.order}
-              onChange={(event) =>
-                patch({ order: Math.min(Math.max(Number(event.target.value) || 0, 0), 999) })
-              }
-              aria-label={t('tavernBookEntryOrder')}
+              className={styles.input}
+              value={entry.comment}
+              placeholder={t('tavernBookEntryComment')}
+              maxLength={TAVERN_LIMITS.NAME}
+              onChange={(event) => patch({ comment: event.target.value })}
             />
+          </label>
+          <label className={styles.labeledField}>
+            <span className={styles.fieldLabel}>{t('tavernBookEntryKeys')}</span>
             <input
-              className={styles.numInput}
-              type="number"
-              min={1}
-              max={TAVERN_LIMITS.DEPTH_MAX}
-              value={entry.depth}
+              className={styles.input}
+              value={entry.keys.join(', ')}
+              placeholder="cat, dog"
               onChange={(event) =>
                 patch({
-                  depth: Math.min(
-                    Math.max(Number(event.target.value) || 1, 1),
-                    TAVERN_LIMITS.DEPTH_MAX
-                  ),
+                  keys: event.target.value
+                    .split(',')
+                    .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
+                    .filter((item) => item !== '')
+                    .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
                 })
               }
-              aria-label={t('tavernBookEntryDepth')}
             />
-            <label className={styles.flag}>
-              <Switch
-                checked={entry.constant}
-                onChange={(value) => patch({ constant: value })}
-                label={t('tavernBookEntryConstant')}
+          </label>
+          <label className={styles.labeledField}>
+            <span className={styles.fieldLabel}>{t('tavernBookEntrySecondary')}</span>
+            <input
+              className={styles.input}
+              value={entry.secondaryKeys.join(', ')}
+              placeholder="cat, dog"
+              onChange={(event) =>
+                patch({
+                  secondaryKeys: event.target.value
+                    .split(',')
+                    .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
+                    .filter((item) => item !== '')
+                    .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
+                })
+              }
+            />
+          </label>
+          <label className={styles.labeledField}>
+            <span className={styles.fieldLabel}>{t('tavernBookEntryContentLabel')}</span>
+            <textarea
+              className={styles.textarea}
+              rows={4}
+              value={entry.content}
+              maxLength={TAVERN_LIMITS.ENTRY_CONTENT}
+              placeholder={t('tavernBookEntryContentPlaceholder')}
+              onChange={(event) => patch({ content: event.target.value })}
+            />
+          </label>
+          <div className={styles.entryFlags}>
+            <label className={styles.miniField}>
+              <span className={styles.fieldLabel}>{t('tavernBookEntryPosition')}</span>
+              <Select
+                value={entry.position}
+                options={[
+                  { value: 'defs', label: t('tavernPosDefs') },
+                  { value: 'depth', label: t('tavernPosDepth') },
+                ]}
+                onChange={(value) => patch({ position: value })}
+                ariaLabel={t('tavernBookEntryPosition')}
               />
             </label>
-            <label className={styles.flag}>
-              <Switch
-                checked={entry.selective}
-                onChange={(value) => patch({ selective: value })}
-                label={t('tavernBookEntrySelective')}
+            <label className={styles.miniField}>
+              <span className={styles.fieldLabel}>{t('tavernBookEntryOrder')}</span>
+              <input
+                className={styles.numInput}
+                type="number"
+                min={0}
+                max={999}
+                value={entry.order}
+                title={t('tavernBookEntryOrderHint')}
+                onChange={(event) =>
+                  patch({ order: Math.min(Math.max(Number(event.target.value) || 0, 0), 999) })
+                }
+                aria-label={t('tavernBookEntryOrder')}
               />
             </label>
-            <label className={styles.flag}>
-              <Switch
-                checked={entry.caseSensitive}
-                onChange={(value) => patch({ caseSensitive: value })}
-                label={t('tavernBookEntryCase')}
+            <label className={styles.miniField}>
+              <span className={styles.fieldLabel}>{t('tavernBookEntryDepth')}</span>
+              <input
+                className={styles.numInput}
+                type="number"
+                min={1}
+                max={TAVERN_LIMITS.DEPTH_MAX}
+                value={entry.depth}
+                title={t('tavernBookEntryDepthHint')}
+                onChange={(event) =>
+                  patch({
+                    depth: Math.min(
+                      Math.max(Number(event.target.value) || 1, 1),
+                      TAVERN_LIMITS.DEPTH_MAX
+                    ),
+                  })
+                }
+                aria-label={t('tavernBookEntryDepth')}
               />
             </label>
-            <label className={styles.flag}>
-              <Switch
-                checked={entry.wholeWord}
-                onChange={(value) => patch({ wholeWord: value })}
-                label={t('tavernBookEntryWhole')}
-              />
-            </label>
-            <label className={styles.flag}>
-              <Switch
-                checked={entry.useRegex}
-                onChange={(value) => patch({ useRegex: value })}
-                label={t('tavernBookEntryRegex')}
-              />
-            </label>
+            {(
+              [
+                ['constant', 'tavernBookEntryConstant', 'tavernBookEntryConstantHint'],
+                ['selective', 'tavernBookEntrySelective', 'tavernBookEntrySelectiveHint'],
+                ['caseSensitive', 'tavernBookEntryCase', 'tavernBookEntryCaseHint'],
+                ['wholeWord', 'tavernBookEntryWhole', 'tavernBookEntryWholeHint'],
+                ['useRegex', 'tavernBookEntryRegex', 'tavernBookEntryRegexHint'],
+              ] as const
+            ).map(([key, labelKey, hintKey]) => (
+              <label key={key} className={styles.flagToggle} title={t(hintKey)}>
+                <Switch
+                  checked={entry[key]}
+                  onChange={(value) => patch({ [key]: value } as Partial<LoreEntry>)}
+                  label={t(labelKey)}
+                />
+                <span>{t(labelKey)}</span>
+              </label>
+            ))}
           </div>
         </div>
       ) : null}
@@ -692,28 +704,32 @@ const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }
       }
     >
       <div className={styles.bookMeta}>
-        <input
-          className={styles.input}
-          value={book.name}
-          maxLength={TAVERN_LIMITS.BOOK_NAME}
-          placeholder={t('tavernBookName')}
-          onChange={(event) => patch({ name: event.target.value })}
-        />
-        <label className={styles.flag}>
-          {t('tavernBookScanDepth')}
+        <label className={styles.labeledField}>
+          <span className={styles.fieldLabel}>{t('tavernBookName')}</span>
+          <input
+            className={styles.input}
+            value={book.name}
+            maxLength={TAVERN_LIMITS.BOOK_NAME}
+            placeholder={t('tavernBookName')}
+            onChange={(event) => patch({ name: event.target.value })}
+          />
+        </label>
+        <label className={styles.miniField}>
+          <span className={styles.fieldLabel}>{t('tavernBookScanDepth')}</span>
           <input
             className={styles.numInput}
             type="number"
             min={1}
             max={10}
             value={book.scanDepth}
+            title={t('tavernBookScanDepthHint')}
             onChange={(event) =>
               patch({ scanDepth: Math.min(Math.max(Number(event.target.value) || 2, 1), 10) })
             }
           />
         </label>
-        <label className={styles.flag}>
-          {t('tavernBookBudget')}
+        <label className={styles.miniField}>
+          <span className={styles.fieldLabel}>{t('tavernBookBudget')}</span>
           <input
             className={styles.numInput}
             type="number"
@@ -721,6 +737,7 @@ const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }
             max={32000}
             step={128}
             value={book.budgetTokens}
+            title={t('tavernBookBudgetHint')}
             onChange={(event) =>
               patch({
                 budgetTokens: Math.min(Math.max(Number(event.target.value) || 1024, 100), 32000),
@@ -728,11 +745,14 @@ const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }
             }
           />
         </label>
-        <Switch
-          checked={book.recursive}
-          onChange={(value) => patch({ recursive: value })}
-          label={t('tavernBookRecursive')}
-        />
+        <label className={styles.flagToggle} title={t('tavernBookRecursiveHint')}>
+          <Switch
+            checked={book.recursive}
+            onChange={(value) => patch({ recursive: value })}
+            label={t('tavernBookRecursive')}
+          />
+          <span>{t('tavernBookRecursive')}</span>
+        </label>
       </div>
       {book.entries.map((entry) => (
         <EntryRow

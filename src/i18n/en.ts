@@ -2957,6 +2957,8 @@ export const en = {
     'New “Tavern” entry in the top bar: SillyTavern ported as a fully server-less front-end mode — character cards (PNG chara V2/V3 and JSON import/export, embedded lorebooks auto-split, original-art avatars kept), a macro engine ({{char}} {{user}} {{persona}} {{random}} {{roll}} and friends, with nesting, comments and unknown-macro passthrough), world books (keyword / regex / whole-word / selective / recursive activation, depth and priority, budget trimming, ST world-book JSON import/export), Author’s Note injected at depth; “Start chat” creates a tavern session with the greeting in place, “Add as chat role” bridges into the existing role system, ST chat JSONL imports continue where they left off; sampling presets (temperature / top_p / penalties) override globals per session; whole-library export/import',
   changelogV2745Deep:
     'Deep tavern adaptation: the top-bar Tavern gains Templates / Regex / Personas tabs — context templates (ST Prompt Manager-style ordered parts, each toggleable / reorderable, with main·jailbreak·author’s-note text overrides), regex scripts (find-replace over outgoing prompts and incoming replies, with $1 back-references, macros, depth ranges, whole-message matching and a live preview), and multiple user personas (avatar + one-tap set-as-current); multi-card group chats (pick 2–6 cards, each persona injected as its own block); world-book budget can be a percentage of the context window; automatic trimming of the oldest history against the current model’s context window (keeping the first system message and the latest question) so requests never overflow; optional trimming of incomplete reply sentences; one-tap ST chat JSONL export per session; a new “Tavern” settings section manages all global toggles and defaults',
+  changelogV2745Polish:
+    'Tavern UI polish: every world-book switch now carries a visible text label plus a hover hint (constant / selective / case-sensitive / whole-word / regex / recursive), and comment / keys / secondary keys / content / position / priority / depth all get field titles; the sidebar footer is a tidy two-column grid (Settings|WebVM, Docs|Lab, Tavern|Dev tools) with a grouping hairline; new page motion — tavern tab fades/slides in, entry bodies slide open, the card grid staggers up and lifts on hover, and modals fade-and-scale in, all honoring prefers-reduced-motion',
   changelogV2745Fix:
     'Fix (issue #14 follow-up): the character picker on the new-chat welcome screen previously fell back to single-select with no Mute; it now supports multi-select groups too — the pending group is stored in pendingRoleIds/pendingMutedRoleIds and written once into roleIds/roleId/mutedRoleIds when the first message creates the session, while a single-role pick still syncs the global default role',
   changelogV2745License:
@@ -3024,6 +3026,20 @@ export const en = {
   tavernBookScanDepth: 'Scan depth',
   tavernBookBudget: 'Budget (est. tokens)',
   tavernBookRecursive: 'Recursive activation',
+  tavernBookEntryContentLabel: 'Injection content',
+  tavernBookEntryContentPlaceholder: 'Text injected when this entry fires; macros supported',
+  tavernBookEntryEnabledHint: 'Turn off to exclude this entry from activation',
+  tavernBookEntryConstantHint: 'Constant: injected every turn regardless of keywords, by priority',
+  tavernBookEntrySelectiveHint: 'Selective: needs a primary key AND a secondary key to activate',
+  tavernBookEntryCaseHint: 'Match keywords case-sensitively',
+  tavernBookEntryWholeHint: 'Whole word: keys must sit at word boundaries (cat misses category)',
+  tavernBookEntryRegexHint: 'Treat keys as regex (invalid patterns fall back to literals)',
+  tavernBookEntryPositionHint: 'Into definitions = merged into the system prompt; Insert at depth = a standalone system message before the Nth-from-last message',
+  tavernBookEntryOrderHint: 'Priority: higher numbers claim the injection budget first',
+  tavernBookEntryDepthHint: 'Injection depth: how many messages back from the latest',
+  tavernBookScanDepthHint: 'How many recent messages plus the current question are scanned for keys',
+  tavernBookBudgetHint: 'Total injection budget for this book (estimated tokens); overflow drops by priority',
+  tavernBookRecursiveHint: 'Recursive: newly activated text feeds one more scan round',
   tavernBookAddEntry: 'Add entry',
   tavernBookEntryComment: 'Comment',
   tavernBookEntryKeys: 'Keys (comma separated)',

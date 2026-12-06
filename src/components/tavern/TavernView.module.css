@@ -494,3 +494,135 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+/* ---------------- 细化字段与开关标签（世界书 UI） ---------------- */
+
+.labeledField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.miniField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flagToggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.flagToggle:hover {
+  background-color: var(--dsw-alias-bg-card);
+}
+
+/* ---------------- 页面动画 ---------------- */
+
+/* 页签切换：内容淡入上移（pane 随 tab 重挂载触发） */
+.pane {
+  animation: tavernPaneIn 200ms ease-out;
+}
+
+@keyframes tavernPaneIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 条目展开：正文滑入 */
+.entryBody {
+  animation: tavernEntryOpen 180ms ease-out;
+}
+
+@keyframes tavernEntryOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 卡片网格：入场轻微错峰上浮 */
+.tile {
+  animation: tavernTileIn 220ms ease-out both;
+  transition:
+    transform var(--ds-transition-duration) var(--ds-ease-in-out),
+    box-shadow var(--ds-transition-duration) var(--ds-ease-in-out),
+    border-color var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.tile:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.tile:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.tile:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.tile:nth-child(n + 5) {
+  animation-delay: 120ms;
+}
+
+@keyframes tavernTileIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--dsw-alias-border-l3);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+}
+
+.listRow {
+  transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.listRow:hover {
+  border-color: var(--dsw-alias-border-l3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane,
+  .entryBody,
+  .tile {
+    animation: none;
+  }
+
+  .tile,
+  .tile:hover,
+  .listRow {
+    transition: none;
+  }
+}

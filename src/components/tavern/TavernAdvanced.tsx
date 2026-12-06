@@ -244,11 +244,14 @@ const RegexEditor = ({ script, onClose }: { script: RegexScript; onClose: () => 
           placeholder={t('tavernRegexName')}
           onChange={(event) => patch({ name: event.target.value })}
         />
-        <Switch
-          checked={draft.enabled}
-          onChange={(value) => patch({ enabled: value })}
-          label={t('tavernRegexName')}
-        />
+        <label className={styles.flagToggle} title={t('tavernBookEntryEnabledHint')}>
+          <Switch
+            checked={draft.enabled}
+            onChange={(value) => patch({ enabled: value })}
+            label={t('tavernBookEntryEnabled')}
+          />
+          <span>{t('tavernBookEntryEnabled')}</span>
+        </label>
         <Button
           variant="primary"
           size="m"
@@ -340,6 +343,7 @@ const RegexEditor = ({ script, onClose }: { script: RegexScript; onClose: () => 
             min={-1}
             max={TAVERN_LIMITS.DEPTH_MAX}
             value={draft.minDepth}
+            title={t('tavernRegexHint')}
             onChange={(event) => patch({ minDepth: num(event.target.value, -1) })}
           />
         </label>
@@ -351,6 +355,7 @@ const RegexEditor = ({ script, onClose }: { script: RegexScript; onClose: () => 
             min={-1}
             max={TAVERN_LIMITS.DEPTH_MAX}
             value={draft.maxDepth}
+            title={t('tavernRegexHint')}
             onChange={(event) => patch({ maxDepth: num(event.target.value, -1) })}
           />
         </label>
