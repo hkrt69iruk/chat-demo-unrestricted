@@ -114,6 +114,8 @@ export const zh = {
   telemetryShareSitePlaceholder: '留空使用当前页面地址',
   telemetryShareEndpointLabel: '粘贴服务地址',
   telemetrySharePasteNote: '读取分享时只放行 pastes.dev、gist.githubusercontent.com 与这里填写的主机，避免链接把页面当任意请求代理。',
+  changelogV2743Title: 'v2.7.43 · 2026-12',
+  changelogV2743Features: '手机端设置修复与打磨：二级页标题此前被圆形返回钮压住（标题盒宽度塌陷导致无法居中），现在标题真正居中、不再重叠；两级切换加入方向动画（进二级从右滑入、回一级从左滑入、横切淡入），关闭设置先播收场动画再退出（尊重系统「减弱动态效果」）；首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（如「正在加载 static/js/async/4959.js（1/4）」），慢网下不再是无信息的转圈。',
   changelogV2742Title: 'v2.7.42 · 2026-12',
   changelogV2742Features: '手机端设置移植 fakeseek 同款二级页：一级是分组卡片列表（应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于），点行进二级页，标题栏左侧圆形返回钮逐层退回（桌面端仍是侧栏标签不变）；窄屏重命名会话改为顶部锚定弹窗，输入法弹出不再遮住输入框，抽屉里的 NanoVM / 设置等入口也不再凑热闹；设置 → 数据管理新增红色「归档全部」：一次归档该工作区全部未归档会话，不改内容与时间，可在归档视图逐个还原；浏览器工具新增 SSH 环境（DeepSeek Harness Environment 插件移植）：ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 经 WebSocket 网关（自托管 scripts/ssh-env-relay.mjs）用系统 OpenSSH 在远端主机执行，文件读写、搜索与 Shell 遵循 read-only / workspace-write / danger-full-access 沙箱策略，模型只能以成对的 sandbox_permissions + justification 申请一次性放宽，批不批由你决定。',
   changelogV2741Title: 'v2.7.41 · 2026-12',

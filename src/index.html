@@ -74,6 +74,7 @@
         <div class="boot-mark">DEEPSEEK UNRESTRICTED</div>
         <div class="boot-spinner" data-boot-spinner></div>
         <div class="boot-hint" data-boot-hint>正在加载界面…</div>
+        <div class="boot-files" data-boot-files aria-hidden="true"></div>
       </div>
     </div>
     <style>
@@ -193,6 +194,28 @@
 
       #boot[data-theme='dark'] .boot-hint {
         color: rgb(173, 178, 184);
+      }
+
+      /* 实时加载清单行：当前脚本 + 完成计数 */
+      .boot-files {
+        max-width: 420px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-family: Menlo, Consolas, 'Liberation Mono', monospace;
+        font-size: 11px;
+        line-height: 16px;
+        color: rgb(158, 162, 168);
+        direction: rtl;
+        text-align: center;
+      }
+
+      #boot[data-theme='dark'] .boot-files {
+        color: rgb(129, 133, 140);
+      }
+
+      #boot[data-failed] .boot-files {
+        display: none;
       }
 
       /* 加载失败：脚本没起来时给一句原样报错和一个重试按钮，而不是一直转圈 */
@@ -317,6 +340,93 @@
         root.lang = chinese ? 'zh-CN' : 'en-US'
         if (hint) {
           hint.textContent = chinese ? '正在加载界面…' : 'Loading the interface…'
+        }
+
+        // —— 实时加载清单：跟踪所有 <script src>（含运行时注入的异步分块）——
+        var filesEl = boot && boot.querySelector('[data-boot-files]')
+        var pending = {}
+        var pendingOrder = []
+        var loadedCount = 0
+        var totalCount = 0
+
+        function shortName(url) {
+          try {
+            return new URL(url, location.href).pathname.replace(/^\//, '')
+          } catch (error) {
+            return String(url)
+          }
+        }
+
+        function renderFiles() {
+          if (!filesEl) {
+            return
+          }
+          if (totalCount === 0) {
+            filesEl.textContent = ''
+            return
+          }
+          var current = pendingOrder.length ? shortName(pendingOrder[pendingOrder.length - 1]) : ''
+          filesEl.textContent = current
+            ? (chinese ? '正在加载 ' : 'Loading ') + current + '（' + loadedCount + '/' + totalCount + '）'
+            : (chinese ? '已加载 ' : 'Loaded ') + loadedCount + '/' + totalCount
+        }
+
+        function watchScript(el) {
+          if (!el || el.tagName !== 'SCRIPT') {
+            return
+          }
+          var src = el.getAttribute('src')
+          if (!src) {
+            return
+          }
+          var url = el.src
+          if (pending[url]) {
+            return
+          }
+          pending[url] = true
+          pendingOrder.push(url)
+          totalCount += 1
+          var settle = function () {
+            if (!pending[url]) {
+              return
+            }
+            delete pending[url]
+            pendingOrder = pendingOrder.filter(function (item) {
+              return pending[item] === true
+            })
+            loadedCount += 1
+            renderFiles()
+          }
+          el.addEventListener('load', settle)
+          el.addEventListener('error', settle)
+          renderFiles()
+        }
+
+        function watchTree(root) {
+          if (root.tagName === 'SCRIPT') {
+            watchScript(root)
+          }
+          if (root.querySelectorAll) {
+            var found = root.querySelectorAll('script[src]')
+            for (var index = 0; index < found.length; index += 1) {
+              watchScript(found[index])
+            }
+          }
+        }
+
+        if (filesEl) {
+          watchTree(document.documentElement)
+          new MutationObserver(function (mutations) {
+            for (var index = 0; index < mutations.length; index += 1) {
+              var added = mutations[index].addedNodes
+              for (var nodeIndex = 0; nodeIndex < added.length; nodeIndex += 1) {
+                var node = added[nodeIndex]
+                if (node && node.nodeType === 1) {
+                  watchTree(node)
+                }
+              }
+            }
+          }).observe(document.documentElement, { childList: true, subtree: true })
         }
 
         // 弧长 72° → 288°：0 是刚开始、1 是渲染完成。只增不减——DOMContentLoaded 在

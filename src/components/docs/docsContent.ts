@@ -911,7 +911,7 @@ const zh: DocsDoc = {
           type: 'ul',
           items: [
             '手机上的文档页：目录折叠成顶部「目录」按钮，正文单列、表格横向滑动，滚过首屏后右下角出现「↑ 目录」。',
-            '手机端（含 APK）的设置是两级页：一级按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组，点行进二级页，标题栏左侧圆形返回钮逐层退回；桌面端仍是侧栏标签。窄屏重命名会话改为顶部弹窗，输入法不再遮挡输入框。',
+            '手机端（含 APK）的设置是两级页：一级按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组，点行进二级页，标题栏左侧圆形返回钮逐层退回；桌面端仍是侧栏标签。窄屏重命名会话改为顶部弹窗，输入法不再遮挡输入框。两级切换带方向动画（进二级右滑入、回一级左滑入），关闭设置先播收场动画；系统开启「减弱动态效果」时全部退化为直接切换。',
             'APK 的数据存在应用自己的 WebView 里，卸载 APK 会连同聊天与附件一起删除，重要数据先导出。',
             'APK 跟随系统深浅色：主题保持「跟随系统」时，界面随手机夜间模式自动切换，状态栏与导航栏同步变色；在 设置 → 通用 里手动指定浅色 / 深色则覆盖系统设置。',
             'APK 的返回手势按层消费：先退出分享选择模式、分享页、抽屉或当前弹窗，都没有时才退出应用；返回手势退出后立刻重进会复用本地服务，不再出现端口占用（EADDRINUSE）提示。',
@@ -988,7 +988,7 @@ const zh: DocsDoc = {
             ],
             [
               '打开页面一直停在加载动画',
-              '首屏加载页只在主包下载与渲染期间显示：主包 404 / 断网时会换成原样报错和「重新加载」按钮，慢网络 12 秒后提示可以刷新；正常情况下界面渲染完就自动淡出。',
+              '首屏加载页只在主包下载与渲染期间显示：加载行会实时列出当前正在下载的 JS 分块与完成计数（如「正在加载 static/js/async/4959.js（1/4）」，含运行时注入的异步分块）；主包 404 / 断网时会换成原样报错和「重新加载」按钮，慢网络 12 秒后提示可以刷新；正常情况下界面渲染完就自动淡出。',
             ],
             [
               '预设回答发出后没有思维链，用量也没变',
@@ -2028,7 +2028,7 @@ const en: DocsDoc = {
           type: 'ul',
           items: [
             'Docs on a phone: the table of contents collapses into a top toggle, the article is single-column, tables scroll horizontally, and an "↑ Contents" button appears after the first screen.',
-            'On phones (the APK included) settings are two-level: a grouped home list (App / Privacy & security / Tools & environments / Account & data / About), each row opening a full sub-page with a round back button in the header; desktop keeps the sidebar tabs. Renaming a session on narrow screens uses a top-anchored dialog so the keyboard never covers the input.',
+            'On phones (the APK included) settings are two-level: a grouped home list (App / Privacy & security / Tools & environments / Account & data / About), each row opening a full sub-page with a round back button in the header; desktop keeps the sidebar tabs. Renaming a session on narrow screens uses a top-anchored dialog so the keyboard never covers the input. Level switches carry directional animations (sub-pages slide in from the right, going back from the left) and closing settings plays an exit animation; everything degrades to instant switches when the system requests reduced motion.',
             'APK data lives in its WebView; uninstalling deletes chats and attachments, so export important data first.',
             'The APK follows the system colour scheme: with the theme on “Follow system”, the UI flips between light and dark together with the phone’s night mode, and the status and navigation bars follow; picking light or dark manually in Settings → General overrides that.',
             'The back gesture unwinds one layer at a time — share selection mode, the shared page, the drawer or the top dialog — and only leaves the app when none are open; relaunching right after backing out reuses the local server, so the old EADDRINUSE startup error is gone.',
@@ -2105,7 +2105,7 @@ const en: DocsDoc = {
             ],
             [
               'The page stays on the loading animation',
-              'The boot page only shows while the bundle downloads and renders: a 404 or offline bundle turns it into the raw error plus a Reload button, and a slow network shows a reload hint after 12 seconds; normally it fades out as soon as the interface renders.',
+              'The boot page only shows while the bundle downloads and renders: its loading line names the JS chunk currently downloading with a done/total counter (e.g. Loading static/js/async/4959.js (1/4)), including async chunks injected at runtime; a 404 or offline bundle turns it into the raw error plus a Reload button, and a slow network shows a reload hint after 12 seconds; normally it fades out as soon as the interface renders.',
             ],
             [
               'A preset reply has no thinking and usage did not change',

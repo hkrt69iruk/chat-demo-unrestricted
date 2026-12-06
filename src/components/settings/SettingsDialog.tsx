@@ -368,6 +368,40 @@ const SettingsContent = () => {
   )
   const [archiveAllOpen, setArchiveAllOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
+  // 手机端退出设置先播一段收场动画再真正关闭
+  const [closing, setClosing] = useState(false)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const previousSectionRef = useRef(section)
+
+  useEffect(() => {
+    const el = contentRef.current
+    const previous = previousSectionRef.current
+    previousSectionRef.current = section
+    if (!el || previous === section) {
+      return
+    }
+    // 一级→二级从右侧滑入，二级→一级从左侧滑入，二级横切淡入
+    const direction = section === 'home' ? 'back' : previous === 'home' ? 'forward' : 'swap'
+    el.setAttribute('data-anim', direction)
+    const timer = window.setTimeout(() => el.removeAttribute('data-anim'), 240)
+    return () => window.clearTimeout(timer)
+  }, [section])
+
+  const beginClose = () => {
+    if (historyDelete.busy) {
+      return
+    }
+    if (isMobile && section !== 'home') {
+      setSettingsSection('home')
+      return
+    }
+    if (isMobile && !closing) {
+      setClosing(true)
+      window.setTimeout(() => closeSettings(), 170)
+      return
+    }
+    closeSettings()
+  }
   const replacingHistory = useChatStore((state) => state.importingHistory)
   const historyBusy = historyImport.busy || historyDelete.busy || replacingHistory
   return (
@@ -380,16 +414,7 @@ const SettingsContent = () => {
                 type="button"
                 className={styles.backButton}
                 aria-label={t('settingsBack')}
-                onClick={() => {
-                  if (historyDelete.busy) {
-                    return
-                  }
-                  if (section !== 'home') {
-                    setSettingsSection('home')
-                  } else {
-                    closeSettings()
-                  }
-                }}
+                onClick={beginClose}
               >
                 <IconBackOutline20 />
               </button>
@@ -404,18 +429,10 @@ const SettingsContent = () => {
           )
         }
         closable={!isMobile}
-        className={styles.dialog}
+        className={clsx(styles.dialog, closing && styles.dialogClosing)}
         mainClassName={styles.dialogMain}
-        onClose={() => {
-          if (historyDelete.busy) {
-            return
-          }
-          if (isMobile && section !== 'home') {
-            setSettingsSection('home')
-          } else {
-            closeSettings()
-          }
-        }}
+        titleClassName={styles.dialogTitle}
+        onClose={beginClose}
       >
         {isMobile ? null : (
         <div ref={navigationRef} role="tablist" className={styles.navigation}>
@@ -434,7 +451,7 @@ const SettingsContent = () => {
           ))}
         </div>
         )}
-        <div role="tabpanel" className={styles.content}>
+        <div ref={contentRef} role="tabpanel" className={styles.content}>
           {isMobile && section === 'home' ? (
             <SettingsHome
               themeLabel={t(
@@ -1456,6 +1473,10 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2743Title',
+      items: ['changelogV2743Features'],
+    },
     {
       title: 'changelogV2742Title',
       items: ['changelogV2742Features'],

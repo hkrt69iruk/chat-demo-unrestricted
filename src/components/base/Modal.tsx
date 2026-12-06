@@ -18,6 +18,7 @@ export const Modal = ({
   closable = false,
   className,
   mainClassName,
+  titleClassName,
   /** 隐藏标题栏：用于搜索这类自带头部的面板 */
   hideHeader = false,
   contentStyle,
@@ -31,6 +32,8 @@ export const Modal = ({
   className?: string
   /** 内容区的 class */
   mainClassName?: string
+  /** 标题单元格的 class：需要让标题占满头部宽度（如手机端返回钮 + 居中标题）时使用 */
+  titleClassName?: string
   hideHeader?: boolean
   /** 面板本体的内联样式（尺寸 / 圆角等需要覆盖默认值的场景） */
   contentStyle?: CSSProperties
@@ -79,7 +82,7 @@ export const Modal = ({
       >
         {hideHeader ? null : (
           <div className={styles.header}>
-            <div id={titleId} className={styles.title}>
+            <div id={titleId} className={clsx(styles.title, titleClassName)}>
               {title}
             </div>
             {closable ? (

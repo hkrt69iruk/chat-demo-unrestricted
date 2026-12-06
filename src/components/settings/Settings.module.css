@@ -1235,11 +1235,18 @@
 }
 
 /* —— 手机端二级设置（fakeseek 移植）：一级分组列表 + 标题栏返回钮 —— */
+/* 让标题单元格占满头部宽度：否则 shrink-to-fit 会把居中的标题挤到返回钮上 */
+.dialogTitle {
+  flex: 1;
+  min-width: 0;
+}
+
 .pageTitle {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: 36px;
   gap: 4px;
 }
@@ -1350,4 +1357,71 @@
   display: flex;
   flex-shrink: 0;
   color: var(--dsw-alias-label-caption);
+}
+
+/* 手机端设置两级切换与收场动画 */
+.content[data-anim='forward'] {
+  animation: settingsEnterRight 200ms ease-out;
+}
+
+.content[data-anim='back'] {
+  animation: settingsEnterLeft 200ms ease-out;
+}
+
+.content[data-anim='swap'] {
+  animation: settingsFade 160ms ease-out;
+}
+
+@keyframes settingsEnterRight {
+  from {
+    transform: translateX(28%);
+    opacity: 0.35;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes settingsEnterLeft {
+  from {
+    transform: translateX(-28%);
+    opacity: 0.35;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes settingsFade {
+  from {
+    opacity: 0.4;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.dialogClosing {
+  animation: settingsExit 170ms ease-in forwards;
+}
+
+@keyframes settingsExit {
+  to {
+    transform: translateY(6%);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content[data-anim='forward'],
+  .content[data-anim='back'],
+  .content[data-anim='swap'],
+  .dialogClosing {
+    animation: none;
+  }
 }

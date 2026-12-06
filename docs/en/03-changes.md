@@ -1804,3 +1804,14 @@ A full-project audit was run and the findings fixed, all without changing existi
 | Playwright: mobile settings 11 checks, rename dialog 4, desktop archive-all 4 | pass |
 | Gateway integration (Node WebSocket ↔ ssh-env-relay): bad token / unreachable / unknown method / no bare run / out-of-root write | 5 pass |
 | `node --test` (151 incl. 6 ssh-env) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
+
+### 3.82 Settings header fix, level animations, live boot list (2.7.43)
+
+- **Title no longer under the back button**: on phone widths the sub-page title (“附件” in the screenshot) sat under the round back button. Root cause: the Modal’s title cell shrank to content width, so `.pageTitle`’s centering collapsed to flush-left and the absolutely positioned button overlapped the text. The Modal gained a `titleClassName` prop (the fakeseek source had one; ours did not), the settings dialog passes `flex: 1; min-width: 0`, and `.pageTitle` is now `width: 100%`; measured title center vs viewport center differs by < 1px.
+- **Directional level animations**: home→sub-page slides in from the right (28% offset + fade, 200ms), sub-page→home slides in from the left, sibling switches fade; closing the dialog plays a 170ms slide-down/fade before unmounting. Direction comes from comparing against `previousSectionRef` and is applied via a `data-anim` attribute; everything degrades to instant switches under the system “reduce motion” setting. Desktop and other Modal callers are untouched (the closing animation only gates the mobile close path).
+- **Boot overlay shows the JS being downloaded**: the boot controller now tracks every `<script src>` — the injected bundle plus async chunks added at runtime — through a MutationObserver, and a monospace line under the hint names the file currently downloading with a done/total counter (e.g. “正在加载 static/js/async/4959.js（1/4）”), ellipsized when long and hidden on failure or fade-out. The arc progress, 404 error card, 12s slow-network hint and 30s safety removal all behave as before.
+
+| Check | Result |
+| --- | --- |
+| Playwright: live loading line (captured with a 500ms route delay), overlay removal, non-overlapping centered title, forward/back/exit animation attributes and close timing | 8 pass |
+| `node --test` (151) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
