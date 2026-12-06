@@ -2100,7 +2100,7 @@ export const en = {
   unkernelDiskReset: 'Reset data disk',
   unkernelDiskResetHint:
     'Erase /data and the saved VM snapshots; the next boot recreates the disk from the template. The size setting is kept.',
-  unkernelDiskResetAction: 'Reset…',
+  unkernelDiskResetAction: 'Reset',
   unkernelDiskResetTitle: 'Reset the data disk?',
   unkernelDiskResetBody:
     'Everything in /data, including installed packages and saved VM snapshots, is deleted permanently. The next boot creates an empty disk from the template.',

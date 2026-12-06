@@ -1965,7 +1965,7 @@ export const zh = {
   unkernelDiskReset: '重置数据盘',
   unkernelDiskResetHint:
     '清空 /data 和保存的虚拟机快照，下次启动从模板重新创建；磁盘大小设置保留。',
-  unkernelDiskResetAction: '重置…',
+  unkernelDiskResetAction: '重置',
   unkernelDiskResetTitle: '重置数据盘？',
   unkernelDiskResetBody:
     '/data 里的所有文件、已安装的软件和保存的会话快照都会被删除，无法恢复。下次启动会从模板创建一个空磁盘。',

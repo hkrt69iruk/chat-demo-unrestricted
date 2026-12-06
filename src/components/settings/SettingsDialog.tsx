@@ -544,7 +544,7 @@ const SettingsContent = () => {
                 status={null}
                 action={
                   <Button
-                    variant="danger"
+                    variant="dangerOutlined"
                     size="m"
                     className={styles.cellButton}
                     disabled={historyBusy || unarchivedCount === 0}
