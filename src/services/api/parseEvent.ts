@@ -39,6 +39,8 @@ const readBlock = (value: unknown): OutputBlockStart | null => {
               citations: Array.isArray(value.citations) ? value.citations.filter(isCitation) : [],
             }),
       }
+    case 'redacted_thinking':
+      return isString(value.data) ? (value as OutputBlockStart) : null
     case 'thinking':
       if (!isString(value.thinking)) {
         return null

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { createToolContinuation } from '../api/toolContinuation.js'
 import { getAbortReason, throwIfAborted } from '../../utils/abort.js'
 import { createId } from '../../utils/id.js'
 import { translate } from '../../i18n/index.js'
@@ -2099,7 +2100,8 @@ const runConversationTitle = async (
         enableThinking: false,
       })
     } else {
-      const titleModel = 'deepseek-flash'
+      const titleModel =
+        useSettings.getState().apiProvider === 'deepseek' ? 'deepseek-flash' : model
       const requestUsage = createRequestUsageRecorder(titleModel, { sessionId })
       let stopReason: string | null = null
       let hasToolUse = false
@@ -2675,6 +2677,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             })
           }
         }
+        const nativeAnthropic =
+          useSettings.getState().apiProvider === 'other' &&
+          useSettings.getState().providerConfig.protocol === 'anthropic'
         const events = localModel
           ? streamLocalMessage({
               model: initial.model ?? MODEL,
@@ -2738,15 +2743,20 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               },
               controller.signal
             )
+        const continuation = createToolContinuation()
         const blockIndexes = new Map<number, number>()
         /** 本轮客户端工具调用：index → 累积中的参数 JSON */
-        const toolSlots = new Map<number, { id: string; name: string; json: string }>()
+        const toolSlots = new Map<
+          number,
+          { id: string; name: string; json: string; thoughtSignature?: string }
+        >()
         const requestUsage = createRequestUsageRecorder(initial.model ?? MODEL, {
           sessionId,
           pages: parsedPages(request.question.files),
         })
         try {
           for await (const rawEvent of events) {
+            continuation.observe(rawEvent)
             const event = poisonStreamEvent(rawEvent, poisonConfig)
             requestUsage.observe(event)
             receivedContent ||= event.type === 'content_block_start'
@@ -2765,7 +2775,12 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             } else if (event.type === 'content_block_start') {
               if (event.content_block.type === 'tool_use') {
                 const block = event.content_block
-                toolSlots.set(event.index, { id: block.id, name: block.name, json: '' })
+                toolSlots.set(event.index, {
+                  id: block.id,
+                  name: block.name,
+                  json: '',
+                  thoughtSignature: block.thoughtSignature,
+                })
               }
             } else if (event.type === 'content_block_delta') {
               if (event.delta.type === 'text_delta') {
@@ -2861,6 +2876,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           toolRounds < Math.max(MAX_TOOL_ROUNDS, mode.maxRounds) &&
           !controller.signal.aborted
         ) {
+          const originalContent = continuation.content()
           toolRounds += 1
           const calls: ChatToolCall[] = [...toolSlots.values()].map((slot) => {
             let input: unknown = {}
@@ -2917,12 +2933,16 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           toolMessages.push(
             {
               role: 'assistant',
-              content: results.map((call) => ({
-                type: 'tool_use' as const,
-                id: call.id,
-                name: call.name,
-                input: call.input,
-              })),
+              content: nativeAnthropic
+                ? originalContent
+                : results.map((call) => ({
+                    type: 'tool_use' as const,
+                    id: call.id,
+                    name: call.name,
+                    input: call.input,
+                    thoughtSignature: [...toolSlots.values()].find((slot) => slot.id === call.id)
+                      ?.thoughtSignature,
+                  })),
             },
             {
               role: 'user',

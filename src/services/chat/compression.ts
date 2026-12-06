@@ -30,7 +30,6 @@ const KEEP_ROUNDS = 2
 /** 上次压缩后新增多少轮再触发一次自动压缩 */
 const AUTO_MIN_NEW_ROUNDS = 2
 
-
 const running = new Map<string, AbortController>()
 
 export const isCompressing = (sessionId: string) => running.has(sessionId)
@@ -124,7 +123,10 @@ const summarize = async (
     languageHint: detectTranscriptLanguage(transcript),
   })
   const body = {
-    model: 'deepseek-flash' as const,
+    model:
+      useSettings.getState().apiProvider === 'deepseek'
+        ? 'deepseek-flash'
+        : useSettings.getState().model,
     system: prompt.system,
     messages: [{ role: 'user' as const, content: prompt.user }],
     thinking: { type: 'disabled' as const },

@@ -1,11 +1,10 @@
-import { translate, type TranslationMessage } from '../../i18n/index.js'
+import { streamProviderMessage } from './providerStream.js'
 import { useSettings } from '../settings.js'
 import { resizeUploadImage } from '../../utils/resizeUploadImage.js'
 import { withRequestTimeout } from '../../utils/withRequestTimeout.js'
 import { readMessageEvent } from './parseEvent.js'
 import { readServerSentEvents } from './sse.js'
 import type {
-  ApiErrorBody,
   BetaChatCompletionRequest,
   BetaCompletionRequest,
   BetaStreamEvent,
@@ -16,83 +15,31 @@ import type {
 } from './types.js'
 
 /** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
-export const API_ORIGIN = __API_ORIGIN__
+export {
+  API_ORIGIN,
+  ApiError,
+  apiReferrerPolicy,
+  request,
+  requireOfficialProvider,
+} from './transport.js'
+export type { ApiErrorKind } from './transport.js'
+import {
+  API_ORIGIN,
+  ApiError,
+  request,
+  readErrorResponse,
+  requireOfficialProvider,
+} from './transport.js'
 /** Anthropic 兼容接口的前缀 */
 const ANTHROPIC_BASE_URL = `${API_ORIGIN}/anthropic/v1`
 /** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
 const FILES_BETA = 'files-api-2025-04-14'
 
-export type ApiErrorKind =
-  /** 非 2xx 响应 */
-  | 'http'
-  /** 流中返回的错误帧（如等待生成超时），随后连接关闭 */
-  | 'stream'
-  /** 请求没有到达服务端（断网、跨域被拦截等） */
-  | 'network'
-  /** 流在 message_stop 之前结束 */
-  | 'interrupted'
-  /** 响应不符合协议（如非 SSE 响应） */
-  | 'protocol'
-
-export class ApiError extends Error {
-  readonly localMessage?: TranslationMessage
-
-  constructor(
-    readonly kind: ApiErrorKind,
-    message: string | TranslationMessage,
-    readonly status?: number
-  ) {
-    super(typeof message === 'string' ? message : translate(message.key, message.params))
-    this.name = 'ApiError'
-    this.localMessage = typeof message === 'string' ? undefined : message
-  }
-}
-
-const isErrorBody = (value: unknown): value is ApiErrorBody =>
+const isErrorBody = (value: unknown): value is { error: { message: string } } =>
   typeof value === 'object' &&
   value !== null &&
   'error' in value &&
-  typeof (value as ApiErrorBody).error?.message === 'string'
-
-const readErrorResponse = async (
-  response: Response,
-  kind: 'http' | 'protocol' = 'http',
-  fallback = response.statusText
-): Promise<ApiError> => {
-  const text = await response.text().catch(() => '')
-  let message = text || fallback
-  try {
-    const body: unknown = JSON.parse(text)
-    if (isErrorBody(body)) {
-      message = body.error.message
-    }
-  } catch {
-    // 非 JSON 响应体直接展示原文
-  }
-  return new ApiError(kind, message, response.status)
-}
-
-/** 遥测开关「API 请求不携带 Referer」生效时的 fetch referrerPolicy，否则 undefined（浏览器默认） */
-export const apiReferrerPolicy = (): ReferrerPolicy | undefined =>
-  useSettings.getState().stripApiReferrer ? 'no-referrer' : undefined
-
-export const request = async (url: string, init: RequestInit): Promise<Response> => {
-  let response: Response
-  try {
-    // 遥测开关：API 请求不携带 Referer（Origin 由浏览器强制添加，脚本无法去除）
-    const referrerPolicy = apiReferrerPolicy()
-    response = await fetch(url, referrerPolicy ? { ...init, referrerPolicy } : init)
-  } catch (error) {
-    if (init.signal?.aborted) {
-      throw error
-    }
-    throw new ApiError('network', error instanceof Error ? error.message : String(error))
-  }
-  if (!response.ok) {
-    throw await readErrorResponse(response)
-  }
-  return response
-}
+  typeof (value as { error?: { message?: unknown } }).error?.message === 'string'
 
 const anthropicHeaders = (apiKey: string, beta: boolean): Record<string, string> => ({
   // DeepSeek 兼容接口的鉴权方式，也可使用 Authorization: Bearer。
@@ -122,6 +69,7 @@ export const uploadFile = async (
   purpose: FilePurpose | null,
   signal?: AbortSignal
 ): Promise<FileObject> => {
+  requireOfficialProvider(apiKey)
   const form = new FormData()
   if (purpose) {
     form.append('purpose', purpose)
@@ -138,6 +86,7 @@ export const uploadFile = async (
 
 /** DELETE /anthropic/v1/files/{file_id} */
 export const deleteFile = async (apiKey: string, fileId: string): Promise<void> => {
+  requireOfficialProvider(apiKey)
   await request(`${ANTHROPIC_BASE_URL}/files/${encodeURIComponent(fileId)}`, {
     method: 'DELETE',
     headers: anthropicHeaders(apiKey, true),
@@ -160,6 +109,17 @@ export async function* streamMessage(
   body: CreateMessageRequest,
   signal: AbortSignal
 ): AsyncGenerator<MessageStreamEvent> {
+  const state = useSettings.getState()
+  if (apiKey !== state.apiKey) {
+    throw new ApiError('protocol', 'Provider or credential changed; retry the request')
+  }
+  if (state.apiProvider === 'other') {
+    if (apiKey !== state.otherApiKey) {
+      throw new ApiError('protocol', 'Provider changed; retry the request')
+    }
+    yield* streamProviderMessage({ ...state.providerConfig }, apiKey, body, signal)
+    return
+  }
   const response = await request(`${ANTHROPIC_BASE_URL}/messages`, {
     method: 'POST',
     headers: {
@@ -213,6 +173,7 @@ const streamBeta = async function* (
   body: BetaChatCompletionRequest | BetaCompletionRequest,
   signal: AbortSignal
 ): AsyncGenerator<BetaStreamEvent> {
+  requireOfficialProvider(apiKey)
   const response = await request(url, {
     method: 'POST',
     headers: {

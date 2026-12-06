@@ -1425,3 +1425,27 @@
     animation: none;
   }
 }
+
+.providerButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.providerButtons button {
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-selector);
+  color: inherit;
+  border-radius: 18px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.providerButtons button[aria-pressed='true'] {
+  background: var(--dsw-alias-button-primary-fill);
+  color: white;
+}
+.providerHint {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+  margin: 8px 0;
+}

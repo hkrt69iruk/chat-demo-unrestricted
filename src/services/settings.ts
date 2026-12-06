@@ -1,4 +1,11 @@
 import { create } from 'zustand'
+import {
+  readProviderConfig,
+  normalizeProviderUrl,
+  providerIdentity,
+  type ApiProvider,
+  type ProviderConfig,
+} from './api/provider.js'
 import { normalizeOutputRegexRule, type OutputRegexRule } from './chat/outputRegex.js'
 import type { SandboxMode } from './agent/environment.js'
 import { DEFAULT_CUSTOM_COT } from './chat/defaultCot.js'
@@ -54,6 +61,14 @@ export type ShareBackend = 'fragment' | 'paste'
 /** 本机设置存 localStorage；API Key 可选仅保留在当前页面的内存中。 */
 type Settings = {
   apiKey: string | null
+  credentialRevision: number
+  providerConfigPersistent: boolean
+  officialModel: ChatModel
+  otherModel: ChatModel
+  apiProvider: ApiProvider
+  providerConfig: ProviderConfig
+  officialApiKey: string | null
+  otherApiKey: string | null
   apiKeyStorage: ApiKeyStorage
   /** 当前模型：内置 flash / v4-pro，或云端列表里的任意 id */
   model: ChatModel
@@ -270,6 +285,10 @@ const initialShareExpiry = (): ShareExpiry => {
 
 const KEYS = {
   apiKey: 'chat-demo:api-key',
+  apiProvider: 'chat-demo:api-provider',
+  providerConfig: 'chat-demo:provider-config',
+  otherApiKey: 'chat-demo:other-api-key',
+  otherModel: 'chat-demo:other-model',
   apiKeyStorage: 'chat-demo:api-key-storage',
   model: 'chat-demo:model',
   streamOutput: 'chat-demo:stream-output',
@@ -403,6 +422,7 @@ const initialApiKeyStorage: ApiKeyStorage = (() => {
 if (initialApiKeyStorage === 'session') {
   // 清除旧页面可能遗留的凭据，且不将它载入内存。
   write(KEYS.apiKey, null)
+  write(KEYS.otherApiKey, null)
 }
 
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
@@ -627,10 +647,22 @@ const initialStmModules = (): string[] => {
   }
 }
 
+const initialProvider: ApiProvider = read(KEYS.apiProvider) === 'other' ? 'other' : 'deepseek'
+const initialOfficialKey = initialApiKeyStorage === 'persistent' ? read(KEYS.apiKey) : null
+const initialOtherKey = initialApiKeyStorage === 'persistent' ? read(KEYS.otherApiKey) : null
+
 export const useSettings = create<Settings>(() => ({
-  apiKey: initialApiKeyStorage === 'persistent' ? read(KEYS.apiKey) : null,
+  credentialRevision: 0,
+  providerConfigPersistent: true,
+  officialModel: initialModel(),
+  otherModel: read(KEYS.otherModel) ?? '',
+  apiKey: initialProvider === 'deepseek' ? initialOfficialKey : initialOtherKey,
+  apiProvider: initialProvider,
+  officialApiKey: initialOfficialKey,
+  otherApiKey: initialOtherKey,
+  providerConfig: readProviderConfig(read(KEYS.providerConfig)),
   apiKeyStorage: initialApiKeyStorage,
-  model: initialModel(),
+  model: initialProvider === 'deepseek' ? initialModel() : (read(KEYS.otherModel) ?? ''),
   streamOutput: read(KEYS.streamOutput) !== 'false',
   locale: initialLocale(),
   location: initialLocation(),
@@ -710,7 +742,9 @@ export const useSettings = create<Settings>(() => ({
   shareBackend: read(KEYS.shareBackend) === 'paste' ? 'paste' : 'fragment',
   shareSiteBase: (read(KEYS.shareSiteBase) ?? DEFAULT_SHARE_SITE_BASE).trim().slice(0, 200),
   shareGistToken: (read(KEYS.shareGistToken) ?? '').trim().slice(0, 200),
-  sharePasteEndpoint: normalizePasteEndpoint(read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT),
+  sharePasteEndpoint: normalizePasteEndpoint(
+    read(KEYS.sharePasteEndpoint) ?? DEFAULT_PASTE_ENDPOINT
+  ),
   sharePasteService: initialPasteService(),
   shareEnclosedEndpoint: normalizeEnclosedEndpoint(
     read(KEYS.shareEnclosedEndpoint) ?? DEFAULT_ENCLOSED_ENDPOINT
@@ -750,8 +784,13 @@ export const setModel = (model: ChatModel) => {
   if (next === '') {
     return
   }
-  write(KEYS.model, next)
-  useSettings.setState({ model: next })
+  write(useSettings.getState().apiProvider === 'deepseek' ? KEYS.model : KEYS.otherModel, next)
+  useSettings.setState({
+    model: next,
+    ...(useSettings.getState().apiProvider === 'deepseek'
+      ? { officialModel: next }
+      : { otherModel: next }),
+  })
 }
 
 export const setLocale = (locale: Locale) => {
@@ -775,26 +814,170 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
   useSettings.setState({ ttsVoice })
 }
 
-export const setApiKey = (apiKey: string | null) => {
-  // 另一页面可能在验证期间切换为仅当前会话保存。
-  const apiKeyStorage =
-    read(KEYS.apiKeyStorage) === 'session' ? 'session' : useSettings.getState().apiKeyStorage
-  if (apiKeyStorage === 'persistent') {
-    write(KEYS.apiKey, apiKey)
+/** Switching never copies credentials or models across backends. */
+export const setApiProvider = (apiProvider: ApiProvider) => {
+  const state = useSettings.getState()
+  if (state.apiProvider === apiProvider) {
+    return
   }
-  useSettings.setState({ apiKey, apiKeyStorage })
+  write(KEYS.apiProvider, apiProvider)
+  useSettings.setState({
+    apiProvider,
+    apiKey: apiProvider === 'deepseek' ? state.officialApiKey : state.otherApiKey,
+    model: apiProvider === 'deepseek' ? state.officialModel : state.otherModel,
+  })
+}
+
+export const setProviderConfig = (config: ProviderConfig) => {
+  const next = {
+    ...config,
+    baseUrl: config.baseUrl.trim() ? normalizeProviderUrl(config.baseUrl) : '',
+  }
+  const state = useSettings.getState()
+  if (providerIdentity(next) === providerIdentity(state.providerConfig)) {
+    return
+  }
+  // Commit all persisted changes before publishing the new in-memory identity.
+  // With entirely blocked storage, a fresh page may still operate session-only.
+  let persisted = true
+  try {
+    persistAtomically([
+      // Remove endpoint-bound credentials before installing the new endpoint.
+      [KEYS.otherApiKey, null],
+      [KEYS.otherModel, null],
+      [KEYS.providerConfig, JSON.stringify(next)],
+    ])
+  } catch (error) {
+    if (
+      (state.providerConfigPersistent && state.providerConfig.baseUrl) ||
+      read(KEYS.providerConfig) ||
+      read(KEYS.otherApiKey) ||
+      knownPersistedOtherKey ||
+      knownPersistedOfficialKey
+    ) {
+      throw error
+    }
+    persisted = false
+  }
+  knownPersistedOtherKey = false
+  useSettings.setState({
+    providerConfig: next,
+    providerConfigPersistent: persisted,
+    otherApiKey: null,
+    otherModel: '',
+    credentialRevision: state.credentialRevision + 1,
+    ...(persisted ? {} : { apiKeyStorage: 'session' as const }),
+    ...(state.apiProvider === 'other' ? { apiKey: null, model: '' } : {}),
+  })
+}
+
+let knownPersistedOtherKey = !!initialOtherKey
+let knownPersistedOfficialKey = !!initialOfficialKey
+
+const persistAtomically = (entries: Array<[string, string | null]>) => {
+  const previous = entries.map(([key]) => [key, localStorage.getItem(key)] as const)
+  try {
+    for (const [key, value] of entries) {
+      if (!write(key, value)) {
+        throw new Error('Cannot persist provider settings')
+      }
+    }
+  } catch (error) {
+    // Undo identity changes before restoring credentials. If rollback itself
+    // fails, leave credentials removed rather than attach them to a new endpoint.
+    for (const [key, value] of previous.reverse()) {
+      try {
+        if (localStorage.getItem(key) !== value && !write(key, value)) {
+          break
+        }
+      } catch {
+        break
+      }
+    }
+    throw error
+  }
+}
+
+const assertCustomIdentity = () => {
+  const state = useSettings.getState()
+  const storedConfig = read(KEYS.providerConfig)
+  if (
+    storedConfig &&
+    providerIdentity(readProviderConfig(storedConfig)) !== providerIdentity(state.providerConfig)
+  ) {
+    throw new Error('Provider configuration changed in another tab; reload before saving a key')
+  }
+}
+
+export const setApiKey = (apiKey: string | null) => {
+  const state = useSettings.getState()
+  if (state.apiProvider === 'other') {
+    assertCustomIdentity()
+  }
+  const apiKeyStorage = read(KEYS.apiKeyStorage) === 'session' ? 'session' : state.apiKeyStorage
+  if (apiKeyStorage === 'persistent') {
+    if (state.apiProvider === 'other' && !state.providerConfigPersistent) {
+      throw new Error('Provider configuration is session-only; use session credential storage')
+    }
+    persistAtomically([[state.apiProvider === 'deepseek' ? KEYS.apiKey : KEYS.otherApiKey, apiKey]])
+  } else {
+    // Do not require storage access when there are no saved credentials to remove.
+    if (
+      read(KEYS.apiKey) ||
+      read(KEYS.otherApiKey) ||
+      knownPersistedOtherKey ||
+      knownPersistedOfficialKey
+    ) {
+      persistAtomically([
+        [KEYS.apiKey, null],
+        [KEYS.otherApiKey, null],
+      ])
+    }
+  }
+  if (apiKeyStorage === 'session') {
+    knownPersistedOtherKey = false
+    knownPersistedOfficialKey = false
+  } else if (state.apiProvider === 'other') {
+    knownPersistedOtherKey = !!apiKey
+  } else {
+    knownPersistedOfficialKey = !!apiKey
+  }
+  useSettings.setState({
+    apiKey,
+    apiKeyStorage,
+    credentialRevision: state.credentialRevision + 1,
+    ...(state.apiProvider === 'deepseek' ? { officialApiKey: apiKey } : { otherApiKey: apiKey }),
+  })
 }
 
 export const setApiKeyStorage = (apiKeyStorage: ApiKeyStorage): boolean => {
-  const previousPreference = read(KEYS.apiKeyStorage)
-  const { apiKey } = useSettings.getState()
-  if (!write(KEYS.apiKeyStorage, apiKeyStorage)) {
-    return false
+  const state = useSettings.getState()
+  try {
+    if (apiKeyStorage === 'persistent') {
+      // Includes the inactive custom key while Official is selected.
+      assertCustomIdentity()
+      if (!state.providerConfigPersistent && state.otherApiKey) {
+        return false
+      }
+    }
+    persistAtomically([
+      [KEYS.apiKeyStorage, apiKeyStorage],
+      [KEYS.apiKey, apiKeyStorage === 'persistent' ? state.officialApiKey : null],
+      [KEYS.otherApiKey, apiKeyStorage === 'persistent' ? state.otherApiKey : null],
+    ])
+  } catch {
+    if (
+      apiKeyStorage !== 'session' ||
+      read(KEYS.apiKey) ||
+      read(KEYS.otherApiKey) ||
+      knownPersistedOtherKey ||
+      knownPersistedOfficialKey
+    ) {
+      return false
+    }
   }
-  if (!write(KEYS.apiKey, apiKeyStorage === 'persistent' ? apiKey : null)) {
-    write(KEYS.apiKeyStorage, previousPreference)
-    return false
-  }
+  knownPersistedOtherKey = apiKeyStorage === 'persistent' && !!state.otherApiKey
+  knownPersistedOfficialKey = apiKeyStorage === 'persistent' && !!state.officialApiKey
   useSettings.setState({ apiKeyStorage })
   return true
 }
@@ -1357,12 +1540,22 @@ export const setCompressSummaryStyle = (compressSummaryStyle: Settings['compress
  */
 export const resetSettings = () => {
   for (const key of Object.values(KEYS)) {
-    if (key !== KEYS.apiKey && key !== KEYS.apiKeyStorage) {
+    if (
+      !new Set<string>([
+        KEYS.apiKey,
+        KEYS.apiKeyStorage,
+        KEYS.otherApiKey,
+        KEYS.apiProvider,
+        KEYS.providerConfig,
+      ]).has(key)
+    ) {
       write(key, null)
     }
   }
   useSettings.setState({
-    model: 'deepseek-flash',
+    model: useSettings.getState().apiProvider === 'deepseek' ? 'deepseek-flash' : '',
+    officialModel: 'deepseek-flash',
+    otherModel: '',
     streamOutput: true,
     locale: isChineseBrowser() ? 'zh-CN' : 'en-US',
     themePreference: 'system',
