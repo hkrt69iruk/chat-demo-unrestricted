@@ -380,12 +380,16 @@ const SettingsContent = () => {
     if (!el || previous === section) {
       return
     }
+    // 两级动画只属于手机端：桌面端是侧栏标签直达，滑入效果反而像文字漂移
+    if (!isMobile) {
+      return
+    }
     // 一级→二级从右侧滑入，二级→一级从左侧滑入，二级横切淡入
     const direction = section === 'home' ? 'back' : previous === 'home' ? 'forward' : 'swap'
     el.setAttribute('data-anim', direction)
     const timer = window.setTimeout(() => el.removeAttribute('data-anim'), 240)
     return () => window.clearTimeout(timer)
-  }, [section])
+  }, [section, isMobile])
 
   const beginClose = () => {
     if (historyDelete.busy) {
