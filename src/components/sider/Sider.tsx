@@ -318,26 +318,6 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               <span className={styles.settingsLabel}>{t('nanovm')}</span>
             </button>
           ) : null}
-          {webVMEnabled ? (
-            <button
-              type="button"
-              className={clsx(
-                styles.settings,
-                nanoVMOpen && activeVm === 'webvm' && styles.settingsActive
-              )}
-              onClick={() => {
-                toggleWebVM()
-                if (mobile) {
-                  closeMobileSider()
-                }
-              }}
-            >
-              <span className={styles.settingsIcon}>
-                <IconGlobeLanguageOutline14 />
-              </span>
-              <span className={styles.settingsLabel}>{t('webvm')}</span>
-            </button>
-          ) : null}
           {unkernelEnabled ? (
             <button
               type="button"
@@ -355,8 +335,41 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               <span className={styles.settingsLabel}>{t('unkernel')}</span>
             </button>
           ) : null}
-          {/* 文档 / 实验台 / 开发者工具 / 设置 双行展示；各 VM 入口保持整行不变 */}
+          {/* 两栏网格：设置|WebVM、文档|实验台、酒馆|开发者工具；NanoVM/Unkernel 保持整行 */}
           <div className={styles.bottomGrid}>
+            <button
+              type="button"
+              className={styles.settings}
+              onClick={() => {
+                closeMobileSider()
+                openSettings('home')
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconSettingsOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('settings')}</span>
+            </button>
+            {webVMEnabled ? (
+              <button
+                type="button"
+                className={clsx(
+                  styles.settings,
+                  nanoVMOpen && activeVm === 'webvm' && styles.settingsActive
+                )}
+                onClick={() => {
+                  toggleWebVM()
+                  if (mobile) {
+                    closeMobileSider()
+                  }
+                }}
+              >
+                <span className={styles.settingsIcon}>
+                  <IconGlobeLanguageOutline14 />
+                </span>
+                <span className={styles.settingsLabel}>{t('webvm')}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className={clsx(styles.settings, docsOpen && styles.settingsActive)}
@@ -423,19 +436,6 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
                 <IconCodeOutline16 />
               </span>
               <span className={styles.settingsLabel}>{t('developerToolsTitle')}</span>
-            </button>
-            <button
-              type="button"
-              className={styles.settings}
-              onClick={() => {
-                closeMobileSider()
-                openSettings('home')
-              }}
-            >
-              <span className={styles.settingsIcon}>
-                <IconSettingsOutline16 />
-              </span>
-              <span className={styles.settingsLabel}>{t('settings')}</span>
             </button>
           </div>
         </div>
