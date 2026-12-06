@@ -1,6 +1,7 @@
 ## 11. 许可与致谢
 
-- 代码基于 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，遵循 [MIT](../../LICENSE) 许可。Copyright (c) 2026 xiaohuangbo 与 DeepSeek。构建会把 `LICENSE` 与 `NOTICE` 复制到 `dist/`，分发时请一并保留。组合作品还包含 [NOTICE](../../NOTICE) 列出的 AGPL-3.0 / GPL-2.0 组件。
+- 本项目是 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo) 的非官方修改版（fork）。上游核心原为 MIT 许可，Copyright (c) deepseek-ai；原 MIT 文本的义务通过保留上游版权声明满足，见 [NOTICE](../../NOTICE)。
+- 自 **2.7.45** 起整体作品遵循 [GNU AGPL-3.0-only](../../LICENSE) 许可，由本 fork 维护者 xiaohuangbo 决定。Copyright (c) 2026 xiaohuangbo 与 DeepSeek。构建会把 `LICENSE` 与 `NOTICE` 复制到 `dist/`，分发时请一并保留。组合作品还包含 [NOTICE](../../NOTICE) 列出的其它 AGPL-3.0 / GPL-2.0 与专有组件。
 - 头图 `brand.png` 与 `brand_2.jpg` 为仓库作者提供的素材，版权归其作者；项目与 DeepSeek 官方无关联。
 - 本仓库是个人修改版，不是 DeepSeek 官方项目；使用前请自行确认所用 API 服务的规则与费用。
 - 感谢 [Linux DO 社区](https://linux.do/)：为本项目提供交流、反馈与测试支持。
@@ -22,7 +23,8 @@
 - 感谢 [enclosed](https://github.com/CorentinTh/enclosed)：加密分享与阅后即焚的参考实现，MIT 许可；本仓库借鉴其「密文留在服务端、密钥只放在链接片段、读取后销毁」的思路，改用第三方粘贴服务与纯 JS 后量子实现。
 - 感谢 [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo)：会话搜索（本地全文检索 + 命中片段）与侧栏响应式断点的参考实现。
 - **dsh-genui**：DeepSeek Harness 的内联生成式界面组件语法与项目图标，MIT 许可；本作的「生成 GenUI 界面」工具按其声明式组件树重新实现白名单子集，未复制其运行时。
-- `src/services/unrestricted/` 下的引擎代码（输入扰动、AutoTune、STM、赛跑打分、GODMODE 提示词）移植自 [G0DM0D3](https://github.com/elder-plinius/G0DM0D3)，遵循 [AGPL-3.0](../../src/services/unrestricted/COPYING-AGPL-3.0)；该目录保留原始许可证，与仓库其余 MIT 代码分别适用。
+- `src/services/unrestricted/` 下的引擎代码（输入扰动、AutoTune、STM、赛跑打分、GODMODE 提示词）移植自 [G0DM0D3](https://github.com/elder-plinius/G0DM0D3)，遵循 [AGPL-3.0](../../src/services/unrestricted/COPYING-AGPL-3.0)；该目录保留原始许可证，与仓库其余 AGPL-3.0-only 代码分别适用。
+- **SillyTavern（酒馆）**：`src/services/tavern/` 与 `src/components/tavern/` 下的酒馆模式（角色卡、世界书、聊天格式）移植/参考自 [SillyTavern](https://github.com/SillyTavern/SillyTavern)，Copyright (c) SillyTavern contributors，AGPL-3.0；其数据格式对齐 Character Card Spec V2 / V3 与 SillyTavern 的 chat JSONL 格式。
 
 ---
 

@@ -1,6 +1,7 @@
 ## 11. License and credits
 
-- Code based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), under the [MIT](../../LICENSE) license. Copyright (c) 2026 xiaohuangbo and DeepSeek. The build copies `LICENSE` and `NOTICE` to `dist/`; keep both when redistributing. The combined work also contains AGPL-3.0 and GPL-2.0 components listed in [NOTICE](../../NOTICE).
+- This is an unofficial fork of [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo). The upstream core was MIT-licensed, Copyright (c) deepseek-ai; the obligation of the original MIT text is met by keeping the upstream copyright notice in [NOTICE](../../NOTICE).
+- From version **2.7.45** the whole work is licensed under the [GNU AGPL-3.0-only](../../LICENSE), a decision by the fork maintainer xiaohuangbo. Copyright (c) 2026 xiaohuangbo and DeepSeek. The build copies `LICENSE` and `NOTICE` to `dist/`; keep both when redistributing. The combined work also contains the other AGPL-3.0, GPL-2.0 and proprietary components listed in [NOTICE](../../NOTICE).
 - `brand.png` and `brand_2.jpg` are artwork provided by the repository author and remain theirs; this project is not affiliated with DeepSeek.
 - This is a personal fork, not an official DeepSeek project. Check the terms and costs of whichever API service you point it at.
 - Thanks to the [Linux DO community](https://linux.do/) for discussion, feedback and testing support.
@@ -22,7 +23,8 @@
 - Thanks to [enclosed](https://github.com/CorentinTh/enclosed): the reference implementation for encrypted, self-destructing shares (MIT). This project follows its “ciphertext server-side, key in the link fragment, destroy after reading” design, using a third-party paste service and pure-JS post-quantum crypto.
 - Thanks to [hmjz100/deepseek-chat-demo](https://github.com/hmjz100/deepseek-chat-demo) for the conversation search (local full-text search with snippets) and sider responsive breakpoints reference.
 - **dsh-genui**: the inline generative-UI component syntax and project icon for DeepSeek Harness, MIT licensed; the GenUI tool here reimplements a whitelisted subset of its declarative component tree and does not copy its runtime.
-- The engines under `src/services/unrestricted/` (input perturbation, AutoTune, STM, race scoring, GODMODE prompt) are ported from [G0DM0D3](https://github.com/elder-plinius/G0DM0D3) and licensed [AGPL-3.0](../../src/services/unrestricted/COPYING-AGPL-3.0); that directory keeps its own license, separate from the MIT-licensed rest of the repo.
+- The engines under `src/services/unrestricted/` (input perturbation, AutoTune, STM, race scoring, GODMODE prompt) are ported from [G0DM0D3](https://github.com/elder-plinius/G0DM0D3) and licensed [AGPL-3.0](../../src/services/unrestricted/COPYING-AGPL-3.0); that directory keeps its own license, separate from the AGPL-3.0-only rest of the repo.
+- **SillyTavern**: the tavern mode under `src/services/tavern/` and `src/components/tavern/` (character cards, world book, chat format) is ported from / referenced from [SillyTavern](https://github.com/SillyTavern/SillyTavern), Copyright (c) SillyTavern contributors, AGPL-3.0; its data format aligns with Character Card Spec V2 / V3 and the SillyTavern chat JSONL format.
 
 ---
 

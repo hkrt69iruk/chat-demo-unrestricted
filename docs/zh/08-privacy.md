@@ -13,6 +13,7 @@
 - 遥测还提供：API 请求 `no-referrer`（隐藏部署域名；`Origin` / `User-Agent` 由浏览器添加无法由脚本去除）、删除会话时清理仅被它引用的云端附件副本（`DELETE /anthropic/v1/files/{id}`，尽力而为）；
 - 浏览器工具 / 工作区：开关在 localStorage；工作区文件默认在 `chat-demo:workspace`，切到 OPFS 后改存到站点私有的 `chat-demo-workspace/` 目录（浏览器分配、其它站点无法访问）；工具结果与产物随回复写入 IndexedDB；
 - 统计：`chat-demo:usage-ledger`、`chat-demo:context-usage`、`chat-demo:context-breakdown` 只存聚合数字，不含对话正文；
+- 酒馆模式（SillyTavern 移植）：角色卡、世界书、采样预设、上下文模板、正则脚本与人设只存于 localStorage 的 `chat-demo:tavern`（配额吃紧时头像自动降级）；酒馆对话就是 IndexedDB 里的普通会话。全程不上传——卡 / 世界书 / 人设的 JSON 导入导出与 ST 聊天导出都是本地文件，唯一的网络请求是发往你所配置 API 源的正常对话请求（携带组装好的酒馆系统提示）；
 - 工具会向第三方服务发起请求：Open-Meteo（天气）、BigDataCloud（逆地理）、你让 Agent 抓取的网页；其余工具都在本地完成；
 - Unkernel 页面在 iframe 里运行，资源随应用分发；guest 联网走 Wisp 代理（默认 anura.pro / mercurywork.shop），代理运营方能看到连接的主机名、端口与明文 HTTP 内容，TLS 仍端到端；因为页面固定带 `routes=0`，Debian 里 apt 的索引与 `.deb` 也走这个代理，而不是上游的 CORS 镜像（`mirror.unkernel.dev` 只接受白名单页面源，对本应用一律回 403），所以请求不会发往该镜像。应用的首次运行下载（Steam、浏览器、发行版软件包等）也经由页面发起：同源文件直接 `fetch()`，外站文件走 Wisp 或镜像站；
 - guest 的 GL / Vulkan / VA-API 在本地渲染（WebGL2 / WebGPU / WebCodecs），画面不上传；DSH go 的 24 MiB 二进制来自本仓库，不联网下载；

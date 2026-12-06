@@ -4,7 +4,7 @@
 - Based on [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)
 - Copyright (c) 2026 DeepSeek
 - Copyright (c) 2026 xiaohuangbo
-- Licensed under the MIT License (see `LICENSE`).
+- Licensed under the GNU Affero General Public License v3.0 only (AGPL-3.0-only) (see `LICENSE`). The core was originally MIT and has been re-licensed; see section 3 (Re-licensing). The original MIT copyright notices above are retained to satisfy the upstream MIT attribution obligation.
 
 ## 2. Bundled & Linked Components with Copyleft Licenses
 
@@ -27,3 +27,13 @@
 - Integrates with the [EasyJailbreak](https://github.com/EasyJailbreak/EasyJailbreak) research framework.
 - Licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
 - Python dependencies run externally on the host machine and are excluded from the Android APK distribution.
+
+## 3. Re-licensing
+- The application core was originally distributed under the MIT License as [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo), Copyright (c) deepseek-ai.
+- From version **2.7.45** the whole work is re-licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. This decision was made by the maintainer of this fork, xiaohuangbo.
+- The obligations of the original upstream MIT text are satisfied by retaining the upstream copyright notice (see section 1); the full AGPL-3.0 text is in `LICENSE`.
+- The third-party copyleft and proprietary components listed in section 2 keep their own licenses and are not re-covered by this re-licensing.
+
+## 4. SillyTavern
+- The tavern mode in this project (`src/services/tavern/`, `src/components/tavern/`) is ported from / referenced from [SillyTavern](https://github.com/SillyTavern/SillyTavern), Copyright (c) SillyTavern contributors, licensed under **AGPL-3.0**.
+- Its data format is aligned with the Character Card Spec V2 / V3 and the SillyTavern chat JSONL format.

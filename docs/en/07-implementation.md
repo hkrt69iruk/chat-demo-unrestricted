@@ -148,6 +148,17 @@
 | [`src/services/agent/unkernelTools.ts`](../../src/services/agent/unkernelTools.ts) | The ten `unkernel_*` agent tools |
 | [`src/services/unkernel/session.ts`](../../src/services/unkernel/session.ts) | Unkernel iframe lifecycle, `window.KW.vm` polling, command execution and workspace mount |
 | [`src/services/unkernel/config.ts`](../../src/services/unkernel/config.ts) | Unkernel boot parameters and URL mapping (`distro` / `datasize` / `net` / `sound` / `display` / `worker` / `cpus` / `wisp`, plus `routes=0`, which keeps the upstream CORS mirror out of the guest’s plain HTTP; memory is owned by the page, so no `mem` is sent) |
+| [`src/services/tavern/types.ts`](../../src/services/tavern/types.ts) | Tavern shared contracts: card / world book / preset / context-template / regex / persona / quick-reply types and `TAVERN_LIMITS` |
+| [`src/services/tavern/chara.ts`](../../src/services/tavern/chara.ts) | Character Card V1/V2/V3 parse + embed: hand-written CRC32 and PNG chunk walker, `chara`/`ccv3` base64 tEXt, pixel-preserving re-export, embedded `character_book` split, SVG avatar fallback |
+| [`src/services/tavern/macro.ts`](../../src/services/tavern/macro.ts) | Macro engine: `{{char}} {{user}} {{persona}} {{random}} {{roll}}` etc., inner-first nesting (32-pass cap), unknown/unclosed passthrough |
+| [`src/services/tavern/worldbook.ts`](../../src/services/tavern/worldbook.ts) | World-book activation: keyword / regex / whole-word (CJK boundary) / selective / constant / recursive matching, priority order, token budget split into defs vs depth |
+| [`src/services/tavern/contextTemplate.ts`](../../src/services/tavern/contextTemplate.ts) | ST Prompt Manager-style ordered assembly: `assembleContext` over toggleable/reorderable parts with main/jailbreak/author's-note overrides, plus part editors |
+| [`src/services/tavern/regex.ts`](../../src/services/tavern/regex.ts) | Regex scripts: compile/replace over prompts and responses, `$1` back-refs + macros, depth targeting, whole-message anchoring, invalid-pattern skip |
+| [`src/services/tavern/prompt.ts`](../../src/services/tavern/prompt.ts) · [`stchat.ts`](../../src/services/tavern/stchat.ts) · [`stworldbook.ts`](../../src/services/tavern/stworldbook.ts) | Default template + depth insertion; ST chat JSONL encode/decode; ST world-book JSON import/export |
+| [`src/services/tavern/tavernStore.ts`](../../src/services/tavern/tavernStore.ts) | Tavern data layer (zustand + localStorage `chat-demo:tavern`): cards / books / presets / templates / regex / personas CRUD, quota-downgrade persistence, whole-library export/import |
+| [`src/services/chat/tavernTurn.ts`](../../src/services/chat/tavernTurn.ts) | Per-turn planner: resolves cards (single/group) + persona + template, activates lore, assembles and macro-renders the system prompt, builds depth notes, sampling overrides, context-window budget + truncation |
+| [`src/components/tavern/TavernView.tsx`](../../src/components/tavern/TavernView.tsx) · [`TavernAdvanced.tsx`](../../src/components/tavern/TavernAdvanced.tsx) | Top-bar Tavern UI: cards/books/presets/templates/regex/personas tabs, card editor, group-select mode |
+| [`src/components/settings/TavernSettings.tsx`](../../src/components/settings/TavernSettings.tsx) | Settings → Tavern: global toggles (enable, scan depth, budget/percent, context cap, recursion, output processing, default preset/template) |
 
 ---
 

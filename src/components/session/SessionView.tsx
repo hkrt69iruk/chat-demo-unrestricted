@@ -3,7 +3,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
-import { forkSession, setSessionSystemPrompt } from '../../services/chat/store.js'
+import {
+  buildTavernChatExport,
+  forkSession,
+  setSessionSystemPrompt,
+} from '../../services/chat/store.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import { BASIC_ROLE_ID, getRole } from '../../services/companion.js'
 import { useSettings } from '../../services/settings.js'
@@ -34,7 +38,8 @@ import { copyText } from '../../utils/clipboard.js'
 import { createId } from '../../utils/id.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
-import { IconShareOutline16 } from '../base/icons.js'
+import { IconShareOutline16, IconTavernOutline16 } from '../base/icons.js'
+import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { showToast } from '../base/toastState.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
 import { MessageList } from '../messages/MessageList.js'
@@ -69,6 +74,7 @@ export const SessionView = ({
 }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
+  const tavernCards = useTavern((state) => state.cards)
   const title = session.title || t('untitledChat')
   const pendingShare = useShareSelect((state) => state.requestedBy)
   const shareEncryption = useSettings((state) => state.shareEncryption)
@@ -121,7 +127,8 @@ export const SessionView = ({
     setSelecting(true)
   }, [pendingShare, session])
 
-  const toggleRound = (id: string) => {    setSelected((previous) => {
+  const toggleRound = (id: string) => {
+    setSelected((previous) => {
       const next = new Set(previous)
       if (next.has(id)) {
         next.delete(id)
@@ -291,18 +298,33 @@ export const SessionView = ({
       {selecting ? (
         <div className={styles.header}>
           <div className={styles.title}>{t('shareSelectingTitle')}</div>
-          <Button variant="outlined" size="s" className={styles.headerAction} onClick={cancelSelect}>
+          <Button
+            variant="outlined"
+            size="s"
+            className={styles.headerAction}
+            onClick={cancelSelect}
+          >
             {t('cancel')}
           </Button>
         </div>
       ) : isMobile ? (
-        <MobileHeader title={title} onShare={startSelect} />
+        <MobileHeader
+          title={title}
+          onShare={startSelect}
+          onTavern={() => useTavernView.getState().openTavern('cards')}
+        />
       ) : (
         <div className={styles.header}>
           <div className={clsx(styles.title, siderCollapsed && styles.withCollapsedSider)}>
             {title}
           </div>
           <div className={styles.headerActions}>
+            <IconButton
+              size="m"
+              icon={<IconTavernOutline16 />}
+              tooltip={t('tavernEntry')}
+              onClick={() => useTavernView.getState().openTavern('cards')}
+            />
             <IconButton
               size="m"
               icon={<IconShareOutline16 />}
@@ -322,6 +344,52 @@ export const SessionView = ({
           </div>
         </div>
       )}
+      {session.tavern ? (
+        <div className={styles.promptNotice}>
+          <span className={styles.promptNoticeText}>
+            {(() => {
+              const ids = session.tavern?.cardIds?.length
+                ? session.tavern.cardIds
+                : [session.tavern?.cardId ?? '']
+              const names = ids
+                .map((id) => tavernCards.find((card) => card.id === id)?.name)
+                .filter((name): name is string => Boolean(name))
+              return ids.length > 1
+                ? t('tavernGroupSessionNotice', { names: names.join('、') })
+                : t('tavernSessionNotice', { name: names[0] ?? '—' })
+            })()}
+          </span>
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => {
+              const exported = buildTavernChatExport(session.id)
+              if (!exported) {
+                showToast({ key: 'tavernChatFailed' })
+                return
+              }
+              const url = URL.createObjectURL(
+                new Blob([exported.text], { type: 'application/jsonl' })
+              )
+              const anchor = document.createElement('a')
+              anchor.href = url
+              anchor.download = exported.filename
+              anchor.click()
+              setTimeout(() => URL.revokeObjectURL(url), 4000)
+              showToast({ key: 'tavernExportChatDone' })
+            }}
+          >
+            {t('tavernExportChat')}
+          </button>
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => useTavernView.getState().openTavern('cards')}
+          >
+            {t('tavernEntry')}
+          </button>
+        </div>
+      ) : null}
       {session.systemPrompt ? (
         <div className={styles.promptNotice}>
           <span className={styles.promptNoticeText}>{t('sessionPromptNotice')}</span>

@@ -655,3 +655,34 @@
   font-size: 11.5px;
   line-height: 16px;
 }
+
+/* 酒馆快捷回复（2.7.45）：输入栏上方的一排按钮 */
+.quickReplies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 2px;
+}
+
+.quickReply {
+  padding: 5px 12px;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: 999px;
+  background-color: var(--dsw-alias-bg-card);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.quickReply:hover:not(:disabled) {
+  background-color: var(--dsw-alias-bg-hover, var(--dsw-alias-bg-card));
+  color: var(--dsw-alias-label-primary);
+}
+
+.quickReply:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

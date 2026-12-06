@@ -96,6 +96,17 @@
 | Browser tools     | Max subsession depth                 | `2` (1–8)                    | `chat-demo:agent-subsession-depth`         | Unaffected                      |
 | Browser tools     | Max subsession rounds                | `6` (1–20)                   | `chat-demo:agent-subsession-rounds`        | Unaffected                      |
 | Statistics        | Custom billing rules                 | Empty                        | `chat-demo:pricing-rules`                  | Unaffected                      |
+| Tavern            | Cards / books / presets / templates / regex / personas | Empty library | `chat-demo:tavern`          | Cleared with storage mode       |
+| Tavern            | Enable tavern mode                   | On                           | `chat-demo:tavern-enabled`                 | Unaffected                      |
+| Tavern            | World-book scan depth                | `2` (1–10)                   | `chat-demo:tavern-scan-depth`              | Unaffected                      |
+| Tavern            | World-book injection budget          | `1024` (1–32000)             | `chat-demo:tavern-budget-tokens`           | Unaffected                      |
+| Tavern            | Budget as % of context               | Off                          | `chat-demo:tavern-budget-percent`          | Unaffected                      |
+| Tavern            | Context fill cap                     | `80` (10–100)                | `chat-demo:tavern-context-percent`         | Unaffected                      |
+| Tavern            | Global recursive scan                | Off                          | `chat-demo:tavern-recursive-scan`          | Unaffected                      |
+| Tavern            | Trim incomplete sentence             | Off                          | `chat-demo:tavern-trim-incomplete`         | Unaffected                      |
+| Tavern            | Render replies as Markdown           | On                           | `chat-demo:tavern-markdown`                | Unaffected                      |
+| Tavern            | Default sampling preset              | Empty (follow globals)       | `chat-demo:tavern-default-preset`          | Unaffected                      |
+| Tavern            | Default context template             | Empty (built-in default)     | `chat-demo:tavern-default-template`        | Unaffected                      |
 | Data              | API provider                         | `deepseek`                   | `chat-demo:api-provider`                   | Unaffected                      |
 | Data              | Custom endpoint config               | Chat Completions, no URL     | `chat-demo:provider-config`                | Unaffected                      |
 | Data              | Other-provider API key               | Empty                        | `chat-demo:other-api-key`                  | Cleared with storage mode       |

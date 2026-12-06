@@ -67,7 +67,10 @@ const zh: DocsDoc = {
               '通用设置',
               '主题、界面语言、朗读音色、位置、随对话更新的标题、回复展示（思考内容自动折叠）、每日用量与提醒',
             ],
-            ['模型', '当前模型、流式输出、温度、Top P、频率/存在惩罚、输出正则替换、最大输出、自动压缩、关键词拒答'],
+            [
+              '模型',
+              '当前模型、流式输出、温度、Top P、频率/存在惩罚、输出正则替换、最大输出、自动压缩、关键词拒答',
+            ],
             ['角色', '角色卡：昵称、性别、人设、头像、自动记忆；会话在输入栏选角色'],
             ['本地模型', 'WebGPU 探测、WebLLM 模型目录、MLC-LLM API、模型包导入、缓存与上下文窗口'],
             [
@@ -127,6 +130,72 @@ const zh: DocsDoc = {
             '设置 → 提示词「每 N 轮重注入人设」（0 = 关闭）：每隔 N 个用户轮次把角色组人设追加到本轮提问末尾（深度 0），前面轮次的前缀缓存完整保留；输入栏角色面板显示倒计时，并有一键「本回合注入」。',
             '角色卡有「生效范围」：任何提供商 / 仅 DeepSeek 官方 / 仅其他提供商 / 按模型 id 子串。绑定不匹配当前提供商或模型时，该角色在输入栏选择器置灰，请求组装时自动让位（等同未选），换回匹配的提供商即恢复。',
           ],
+        },
+      ],
+    },
+    {
+      id: 'tavern',
+      title: '酒馆模式（SillyTavern 移植）',
+      blocks: [
+        {
+          type: 'p',
+          text: '顶栏新增「酒馆」：角色卡、世界书、宏与作者注移植自 SillyTavern（AGPL-3.0），纯浏览器运行、无后端，全部数据只存本机浏览器。',
+        },
+        {
+          type: 'ul',
+          items: [
+            '导入 Character Card V2/V3（PNG 的 chara / ccv3 数据块）或 JSON 卡；导出回 PNG 保留原图像素，可直接拿回 SillyTavern 使用。',
+            '「开始对话」把卡变成酒馆会话：开场白（含备用开场白）自动落定，系统提示每轮按卡 + 世界书组装，标题锁定角色名。',
+            '「添加为聊天角色」把卡压成普通聊天角色，并入既有的角色 / 群聊 / 圆桌与提供商绑定链路。',
+            '世界书：关键词 / 正则 / 整词 / 选择性激活、常量、优先级与注入预算、递归激活；支持 ST 世界书 JSON 导入导出，卡内嵌书自动拆分挂载。',
+            '宏：{{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} 等，嵌套内层先算，未知宏原样保留。',
+            '作者注与世界书「按深度插入」以 system 消息插入历史倒数第 N 条之前（自定义 Chat Completions 提供商）；官方与其他协议自动拼到本轮提问尾部，效果等价且不影响前缀缓存。',
+            '采样预设（温度 / top_p / 频率 / 存在惩罚）按会话覆盖全局设置；-1 / 0 表示跟随全局。',
+            'ST 聊天 JSONL 可导入为可续聊的酒馆会话；「设置」页签支持整库 JSON 导出导入备份。',
+            '模板页签：ST Prompt Manager 式上下文模板，按顺序拼装 main / 世界书 / 角色描述 / 性格 / 场景 / 用户人设 / 示例 / 作者注 / 越狱各部件，可逐个开关、上下移、并为 main·jailbreak·作者注填自定义文本；设为默认后所有新会话沿用。',
+            '正则页签：对「发给模型的提示」或「助手回复」做查找替换，支持 $1 反向引用与宏、按深度区间命中历史、整条匹配、实时预览；非法正则运行时自动跳过。',
+            '人设页签：保存多套带头像的用户人设，一键「设为当前」写入全局 {{persona}}。',
+            '角色卡页签支持「群聊选择」：勾选 2–6 张卡开始群聊，各卡人格独立成块注入，模型分饰多角。',
+            '设置 → 酒馆分区统管全局开关：启用酒馆、世界书扫描深度与注入预算（可按上下文窗口百分比计）、上下文占用上限（超出自动从最旧历史截断，保留首条 system 与最新提问）、全局递归激活、裁掉不完整句、回复 Markdown 渲染、默认采样预设与默认上下文模板。',
+            '会话内可一键导出为 SillyTavern 聊天 JSONL；卡片编辑器里配置的快捷回复显示在输入栏上方，点击按宏渲染后作为你的消息发送。',
+          ],
+        },
+        {
+          type: 'note',
+          text: '酒馆模式移植 / 参考自 SillyTavern：https://github.com/SillyTavern/SillyTavern 。自 2.7.45 起全项目以 AGPL-3.0-only 许可，详见「许可与致谢」。',
+        },
+      ],
+    },
+    {
+      id: 'tavern',
+      title: 'Tavern mode (SillyTavern port)',
+      blocks: [
+        {
+          type: 'p',
+          text: 'A new “Tavern” entry lives in the top bar: character cards, world books, macros and the author’s note are ported from SillyTavern (AGPL-3.0), running entirely in the browser with no backend; all data stays on this device.',
+        },
+        {
+          type: 'ul',
+          items: [
+            'Import Character Card V2/V3 (the chara / ccv3 tEXt chunks in a PNG) or plain JSON cards; export writes back into the PNG keeping the original pixels, ready to move straight back to SillyTavern.',
+            '“Start chat” turns a card into a tavern session: the greeting (or one of its alternates) is placed, the system prompt is rebuilt every turn from card plus world books, and the title locks to the character name.',
+            '“Add as chat role” compresses the card into a regular chat role, flowing through the existing role / group / roundtable and provider-binding pipeline.',
+            'World books: keyword / regex / whole-word / selective activation, constants, priority and injection budget, recursive activation; ST world-book JSON imports and exports, embedded card books split automatically.',
+            'Macros: {{char}} {{user}} {{persona}} {{random::a::b}} {{roll::2d6+1}} and friends, nesting evaluated inner-first, unknown macros kept verbatim.',
+            'The author’s note and “insert at depth” world-book entries splice in as system messages before the Nth-from-last message (custom Chat Completions providers); the official endpoint and other protocols append them to the current question instead — equivalent effect, prefix-cache friendly.',
+            'Sampling presets (temperature / top_p / frequency / presence penalties) override global settings per session; -1 / 0 means “follow globals”.',
+            'ST chat JSONL imports as a continuable tavern session; the Settings tab exports and imports the whole library as one JSON backup.',
+            'Templates tab: an ST Prompt Manager-style context template assembles main / world info / char description / personality / scenario / persona / examples / author’s note / jailbreak parts in order — each toggleable, reorderable, with custom text overrides for main·jailbreak·author’s note; setting one as default applies it to all new sessions.',
+            'Regex tab: find-replace over the prompt sent to the model or the assistant reply, with $1 back-references and macros, depth-range targeting into history, whole-message matching and a live preview; invalid regexes are skipped at runtime.',
+            'Personas tab: keep multiple user personas with avatars; one tap on “Set as current” writes it into the global {{persona}}.',
+            'The Cards tab has a “Group select” mode: pick 2–6 cards to start a group chat where each persona is injected as its own block and the model plays all of them.',
+            'Settings → Tavern manages the global toggles: enable tavern, world-book scan depth and injection budget (optionally a percentage of the context window), context fill cap (overflow trims the oldest history, keeping the first system message and the latest question), global recursive scan, trim incomplete sentences, Markdown rendering, and the default sampling preset and context template.',
+            'Sessions export to SillyTavern chat JSONL in one tap; quick replies configured in the card editor appear above the composer and send as your message (macros rendered) when tapped.',
+          ],
+        },
+        {
+          type: 'note',
+          text: 'Ported from / referenced from SillyTavern: https://github.com/SillyTavern/SillyTavern . From 2.7.45 the whole project is licensed AGPL-3.0-only — see “License and credits”.',
         },
       ],
     },
@@ -1407,8 +1476,16 @@ const en: DocsDoc = {
           rows: [
             ['temperature', '1', 'Sampling only; thinking mode is pinned to 1 by the server'],
             ['top_p', '1', 'Nucleus sampling threshold'],
-            ['frequency_penalty', '0', '-2 to 2, penalises tokens by how often they appeared; sent only when non-zero'],
-            ['presence_penalty', '0', '-2 to 2, penalises any token that appeared, favouring new topics; sent only when non-zero'],
+            [
+              'frequency_penalty',
+              '0',
+              '-2 to 2, penalises tokens by how often they appeared; sent only when non-zero',
+            ],
+            [
+              'presence_penalty',
+              '0',
+              '-2 to 2, penalises any token that appeared, favouring new topics; sent only when non-zero',
+            ],
             ['max_tokens', 'model default', 'Includes thinking tokens; empty means server default'],
             ['Thinking depth', 'off', '0–4 maps to budget_tokens and reasoning_effort'],
             [
@@ -1483,7 +1560,10 @@ const en: DocsDoc = {
           type: 'p',
           text: 'max_tokens is the output cap for one reply, thinking tokens included. Empty means the server decides; the range is 1–65536. When the cap is hit, stop_reason is max_tokens and the UI says the output limit was reached; for long text, continuing in segments is more reliable than one huge cap.',
         },
-        { type: 'h3', text: 'Frequency and presence penalty (frequency_penalty / presence_penalty)' },
+        {
+          type: 'h3',
+          text: 'Frequency and presence penalty (frequency_penalty / presence_penalty)',
+        },
         {
           type: 'p',
           text: 'Both range from -2 to 2, default 0, and live on sliders in Settings → Model. frequency_penalty grows with how often a token already appeared (the sharper tool against verbal tics); presence_penalty fires once per token that appeared at all and pushes toward new topics. For mild de-duplication 0.2–0.6 works well; too high and the wording turns stiff, even avoiding necessary pronouns.',
@@ -1902,10 +1982,26 @@ const en: DocsDoc = {
               'Custom injection tool: the model writes its answer body into an argument you define, and the client restores it as text',
               'read-only',
             ],
-            ['list_sessions', 'Read the session directory (optionally with body excerpts)', 'read-only · confirm'],
-            ['open_subsession', 'Create a model subsession (role group + optional system prompt)', 'write · confirm'],
-            ['chat_subsession', 'Send a message into a subsession and await its reply', 'network · confirm'],
-            ['role_roundtable', 'Characters discuss a topic in a fresh subsession; returns the transcript', 'network · confirm'],
+            [
+              'list_sessions',
+              'Read the session directory (optionally with body excerpts)',
+              'read-only · confirm',
+            ],
+            [
+              'open_subsession',
+              'Create a model subsession (role group + optional system prompt)',
+              'write · confirm',
+            ],
+            [
+              'chat_subsession',
+              'Send a message into a subsession and await its reply',
+              'network · confirm',
+            ],
+            [
+              'role_roundtable',
+              'Characters discuss a topic in a fresh subsession; returns the transcript',
+              'network · confirm',
+            ],
           ],
         },
         {

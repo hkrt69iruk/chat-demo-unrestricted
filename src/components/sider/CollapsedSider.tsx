@@ -2,6 +2,7 @@ import {
   IconFlaskOutline16,
   IconPanelLeftOutline16,
   IconSearchOutline16,
+  IconTavernOutline16,
   NewChatIcon,
 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -11,6 +12,7 @@ import { openBetaModeDialog } from './betaModeState.js'
 import { useSettings } from '../../services/settings.js'
 import { showToast } from '../base/toastState.js'
 import { closeLab } from '../../services/lab/labStore.js'
+import { useTavernView } from '../../services/tavern/tavernStore.js'
 import { shortcutLabel } from '../../utils/platform.js'
 import { IconButton } from '../base/IconButton.js'
 import { SessionSearch } from './SessionSearch.js'
@@ -52,15 +54,22 @@ export const CollapsedSider = () => {
         <IconButton
           size="m"
           tone="primary"
+          icon={<IconTavernOutline16 />}
+          tooltip={t('tavernEntry')}
+          onClick={() => useTavernView.getState().openTavern('cards')}
+        />
+        <IconButton
+          size="m"
+          tone="primary"
           icon={<IconFlaskOutline16 />}
           tooltip={t('betaDialogTitle')}
           onClick={() => {
-              if (useSettings.getState().apiProvider === 'other') {
-                showToast({ key: 'apiOfficialOnly', type: 'error' })
-                return
-              }
-              openBetaModeDialog()
-            }}
+            if (useSettings.getState().apiProvider === 'other') {
+              showToast({ key: 'apiOfficialOnly', type: 'error' })
+              return
+            }
+            openBetaModeDialog()
+          }}
         />
       </div>
     </div>

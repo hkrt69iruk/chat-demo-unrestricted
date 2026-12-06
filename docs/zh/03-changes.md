@@ -1829,6 +1829,7 @@ if (toolUse) { ... } else {
 - **多角色群聊**：会话新增 `roleIds`（有序角色组）与 `mutedRoleIds`（临时静音），`roleId` 恒等于组内第一位以兼容旧链路（列表徽标、分支复制、自动记忆等）。输入栏角色面板从单选改为多选：点行加入/移出，触发钮显示「阿莉雅 +N」；已选行右侧「静音」只影响本轮注入的组，不改变选择顺序。system 组装走新的 `groupSystemPrompt`：单人输出与旧 `roleSystemPrompt` 逐字节一致（默认行为零变化），多人则加一段群聊行为说明并把每位角色独立成块（完整 3000 字人设互不挤占），多人组内自动跳过无属性的默认角色。
 - **每 N 轮深度 0 重注入**：设置 → 提示词新增「每 N 轮重注入人设」（`chat-demo:persona-reinject-turns`，0–99，默认 0=关闭）。命中节拍的轮次把当前角色组人设包上 `[人格提醒]` 追加到本轮提问文本末尾——与记忆卡片同一深度 0 模式：前缀全部不动，缓存完好；不能借道 `latest_reminder`（服务端按逗号严格解析五段，2.7.16 实测 400）。节拍为纯模运算（第 N、2N… 轮自动命中，首轮必不注入），403 扰动重发路径同样携带。输入栏角色面板底部显示「{k} 轮后重注入」倒计时并提供「本回合注入」：手动触发当轮必注入并把节拍基准归到当前轮。节拍状态只在内存（刷新即重置），不入库。
 - **测试**：新增 `tests/persona-group.test.mjs` 8 项（去重保序、roleIds 优先与旧字段退化、静音过滤、单人逐字节一致、多人分块与 2900 字全文保留、节拍矩阵 15/30/45、手动重置、倒计时）；Playwright 14 项：勾选第二位后触发钮「+1」、system 群聊头与两块人设、静音退化单人、每 2 轮在第 2/4 轮命中且提醒位于提问文本之后、默认不带提醒、倒计时显示、手动注入与重置。
+- **新对话多选补丁（issue #14 后续，2.7.45）**：修复社区反馈——欢迎页（尚未发出第一条消息）的角色选择器此前退化为单选、且没有「静音」。现在新对话也走多选：选择器把预选角色组存进 chat store 的 `pendingRoleIds` / `pendingMutedRoleIds`（响应式，与 `pendingBetaMode` 同款），点行加入/移出、可静音，触发钮同样显示「阿莉雅 +N」；首个提问建会话时把预选组一次性写入新会话的 `roleIds` / `roleId` / `mutedRoleIds` 并清空预选。`newChat()` 会重置预选，保证每个新对话从干净状态开始。单角色预选仍同步为全局默认角色（`setActiveRole`），不改变旧有默认行为。Playwright 8 项验证：新对话多选两位、触发钮 +1、群聊提示、静音可用、发送后被静音成员不进 system。
 
 | 检查 | 结果 |
 | --- | --- |
@@ -1850,3 +1851,20 @@ if (toolUse) { ... } else {
 | --- | --- |
 | Playwright：模型自开会话分区与两开关、子会话深度/轮数控件、统计页计费规则编辑与刷新持久化、其他提供商下角色 binding 置灰与 Beta 拦截、SSE 工具往返（get_datetime 执行）→ 分享 v2 → 分享页角色徽章 + 工具步折叠与详情 | 17 项通过 |
 | `node --test`（208 项，含 agent-sessions 10 项与 share v2 用例）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
+### 3.86 酒馆模式：SillyTavern 纯前端移植与 AGPL 再许可（2.7.45）
+
+- **顶栏入口**：会话顶栏与移动端顶栏新增「酒馆」按钮（高脚杯图标），侧栏底部与折叠栏药丸同步入口；打开为全屏视图（同文档 / 实验台模式），四个页签——角色卡 / 世界书 / 预设 / 设置。全程无后端：解析、组装、存储在浏览器内完成，数据落 localStorage `chat-demo:tavern`（头像过大时自动降级重存，不炸库）。
+- **角色卡**：导入 / 导出 SillyTavern Character Card Spec V2 / V3——PNG 的 `tEXt` 块（`chara` / `ccv3`，base64 JSON）自写 CRC32 与 chunk 遍历纯前端解析，导出时删旧块、重算 CRC、插回 IEND 之前，原图像素字节不动；也接受 JSON 卡与 ST v1 旧格式。卡内嵌 `character_book` 导入时自动拆成世界书并挂 `bookId`。卡字段全量编辑（描述 / 性格 / 场景 / 开场白 + 最多 8 条备用开场白 / 对话示例 / 系统提示覆盖 / 标签 / 头像 / 作者备注）。
+- **宏引擎**：`{{char}} {{user}} {{persona}} {{scenario}} {{lastmessage}}`、`{{time}} {{date}} {{weekday}}`、`{{random::a::b}} {{pick::…}} {{roll::2d6+1}}`、`{{lower|upper|caps|trim|slice::…}}`、`{{newline}} {{space}} {{empty}}`、`{{//注释}}`；嵌套内层先算（32 层上限），未知指令与未闭合宏原样保留（与 ST 一致）。系统提示、世界书命中、作者注、开场白共用同一次宏渲染，骰子不会二次重掷。
+- **世界书（lorebook）**：条目支持主键 / 副键（选择性 AND）、整词（含 CJK 边界规则）、大小写、正则（非法回退字面量）、常量、优先级 order、注入位置（并入定义 / 按深度插入）、深度、预算（估算 token，超出按优先级丢弃）；支持递归激活（新激活正文回灌扫描，两轮上限，不死循环）。可导入 / 导出 ST 世界书 JSON（字段名对齐），卡内嵌书与全局书都能挂到会话。
+- **会话组装**：`Session.tavern` 元数据（卡 id / 附加书 / 预设 / 作者注 / 用户名 / persona / 开场白选择）；每轮 `planTavernTurn` 动态组装——卡字段进默认模板（卡级覆盖优先），defs 命中并入系统段，at-depth 命中与作者注按深度倒数插入 system 消息（仅自定义 chat-completions 协议；官方与其他协议降级拼到提问尾部，与前缀缓存策略一致）。酒馆会话自动锁定标题为角色名、不参与自动标题；聊天角色组让位于卡人格。
+- **与旧体系打通**：「开始对话」一键建酒馆会话并落定开场白（宏已渲染）；「添加为聊天角色」把卡（含常量 lore）压成 Role 提示词并入既有角色 / 群聊 / 圆桌链路；ST 聊天 JSONL（version 4，含坏行容错与 `char_name` 变体）可导入为可续聊的酒馆会话；采样预设（温度 / top_p / 频率 / 存在惩罚，-1 与 0 哨兵表示不覆盖）按会话覆盖全局设置，优先级在自动调参之上、显式设定之下无冲突（tavern 会话仍受 403 扰动等重试链路保护）。
+- **上下文模板（Prompt Manager）**：顶栏酒馆新增「模板」页签。ST 式有序部件（main / 世界书前 / 角色描述 / 性格 / 场景 / 用户人设 / 世界书后 / 对话示例 / 作者注 / 越狱），逐个开关、上下移重排，main·jailbreak·作者注可填自定义文本覆盖默认；`assembleContext` 按 order 稳定排序拼装、空部件跳过、`collapseBlankLines` 收尾。可「设为默认」（`chat-demo:tavern-default-template`），会话也可单独指定 `templateId`。卡级 `system_prompt` 作为 main 部件覆盖。
+- **正则脚本**：新增「正则」页签。对出站提示（`promptSend`，改写发给模型的用户消息，按 `minDepth`/`maxDepth` 命中历史，0=最新）或入站回复（`response`）做查找替换；支持 `$1..$9`/`$&` 反向引用与宏（替换串先过 `renderMacro`）、`matchWholeMessage` 整条锚定、非法正则运行时跳过；编辑器带实时预览。全局脚本存于酒馆库，会话可用 `regexIds` 收窄。
+- **多套用户人设**：新增「人设」页签，保存多套带头像的人设，「设为当前」写入全局 `{{persona}}`；会话可用 `personaId` 引用或 `persona` 就地覆盖。
+- **多卡群聊**：角色卡页签「群聊选择」模式勾选 2–6 张卡开始群聊，`Session.tavern.cardIds` 记录整组、`cardId` 同步首位兼容旧链路；`planTavernTurn` 把各卡描述/性格/场景/示例拼成带名字的独立块（对齐既有角色群聊），`{{char}}` 宏落定为联合名，开场白取首卡。
+- **上下文窗口感知**：世界书注入预算可切换为「按上下文窗口百分比」（`tavernBudgetPercent`，用 `contextWindowFor(model)` 换算）；`tavernContextPercent` 设定占用上限，`truncateTavernMessages` 在组装后超限时从最旧历史整条丢弃、始终保留首条 system 与最新提问（无工具轮才截断，避免破坏 tool_use/tool_result 配对）。
+- **输出处理与导出**：`tavernTrimIncomplete` 裁掉回复结尾被 max_tokens 截断的半句（回退到最后一个句末标点）；`tavernMarkdown` 控制回复渲染；会话顶栏「导出 ST 聊天」把可见分支线性化为 SillyTavern JSONL（version 4）下载；卡片编辑器配置的快捷回复显示在输入栏上方，点击按宏渲染后作为用户消息发送。
+- **设置深度集成**：设置弹窗新增「酒馆」分区（`settingsGroupTools` 组），统管启用开关、世界书扫描深度/预算/百分比/递归、上下文占用上限、输出处理、默认预设与默认模板；全局设置经依赖注入（`bindTavernSettings`，store.ts 模块作用域绑定）供 `planTavernTurn` 读取，避免 tavernTurn 反向 import settings 把 assets 拖进单测。
+- **AGPL 再许可**：自 2.7.45 起全项目改为 AGPL-3.0-only（上游 deepseek-ai/chat-demo 的 MIT 义务经保留版权声明满足），`LICENSE` 换全文、`NOTICE` 增补再许可与 SillyTavern 溯源两节、docs 第 11 章双语改写。移植与参考：SillyTavern（AGPL-3.0）https://github.com/SillyTavern/SillyTavern 。
+- **测试与验证**：新增 `tests/tavern-chara.test.mjs` 24 项（PNG 往返 / CRC / ccv3 优先 / 书映射 / 裁剪 / 中文报错）、`tests/tavern-macro.test.mjs` 28 项（全指令族 / 嵌套 / 上限 / 骰子固定序列）、`tests/tavern-worldbook.test.mjs` 28 项（匹配真值表 / 递归 / 预算 / 分流）、`tests/tavern-prompt.test.mjs` + `tests/tavern-stchat.test.mjs` 27 项（模板组装 / 深度插入 / JSONL 往返）、`tests/tavern-store.test.mjs` 17 项（normalize / CRUD / 配额降级 / 整库导入导出）、`tests/tavern-turn.test.mjs` 19 项（回合规划集成契约 + 群聊/模板/百分比预算/上下文截断）、`tests/tavern-context-template.test.mjs` 31 项（有序组装/开关/重排/覆盖/normalize）、`tests/tavern-regex.test.mjs` 39 项（编译/替换/深度/作用域/预览）；Playwright 覆盖导卡、开聊、世界书触发进请求体、作者注插入、群聊、模板禁用部件、正则改写、整库导出。

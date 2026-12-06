@@ -17,6 +17,7 @@ export type SettingsSection =
   | 'workspace'
   | 'nanovm'
   | 'unkernel'
+  | 'tavern'
   | 'stats'
   | 'telemetry'
   | 'account'

@@ -11,18 +11,14 @@ import { useTranslate } from '../../i18n/index.js'
 import {
   armPersonaReinject,
   personaReinjectBase,
-  setSessionRole,
+  setPendingRoles,
   setSessionRoles,
+  togglePendingRoleMute,
   toggleSessionRoleMute,
   useChatStore,
 } from '../../services/chat/store.js'
 import { personaCountdown, roleBindingActive } from '../../services/chat/personaGroup.js'
-import {
-  BASIC_ROLE_ID,
-  setActiveRole,
-  useRoles,
-  type Role,
-} from '../../services/companion.js'
+import { BASIC_ROLE_ID, setActiveRole, useRoles, type Role } from '../../services/companion.js'
 import { useSettings } from '../../services/settings.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { showToast } from '../base/toastState.js'
@@ -49,6 +45,9 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
   const session = useChatStore((state) =>
     sessionId === null ? undefined : state.sessionCache[sessionId]
   )
+  // 新对话（无会话）用预选角色组；已有会话用会话自身的 roleIds/mutedRoleIds
+  const pendingRoleIds = useChatStore((state) => state.pendingRoleIds)
+  const pendingMutedRoleIds = useChatStore((state) => state.pendingMutedRoleIds)
   const reinjectEvery = useSettings((state) => state.personaReinjectTurns)
   const apiProvider = useSettings((state) => state.apiProvider)
   const providerConfig = useSettings((state) => state.providerConfig)
@@ -67,18 +66,19 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
   })
   useDismiss(open, [anchorRef, floatingRef], () => setOpen(false), { captureEscape: true })
 
-  // 会话的角色组成员（含静音者）；无会话时退化为全局默认角色单选
+  // 会话的角色组成员（含静音者）；新对话用预选组，未预选时退化为全局默认角色
   const group = useMemo(() => {
-    if (sessionId === null) {
-      return [activeId]
-    }
-    const ids = session?.roleIds?.length
-      ? session.roleIds
-      : [session?.roleId ?? activeId].filter(Boolean)
-    const unique = ids.filter((id, index) => ids.indexOf(id) === index)
+    const ids =
+      sessionId === null
+        ? (pendingRoleIds ?? [activeId])
+        : session?.roleIds?.length
+          ? session.roleIds
+          : [session?.roleId ?? activeId]
+    const present = ids.filter(Boolean)
+    const unique = present.filter((id, index) => present.indexOf(id) === index)
     return unique.length ? unique : [BASIC_ROLE_ID]
-  }, [sessionId, session, activeId])
-  const muted = new Set(session?.mutedRoleIds ?? [])
+  }, [sessionId, session, activeId, pendingRoleIds])
+  const muted = new Set(sessionId === null ? pendingMutedRoleIds : (session?.mutedRoleIds ?? []))
   const ctx = {
     provider: apiProvider,
     protocol: apiProvider === 'other' ? providerConfig.protocol : undefined,
@@ -87,32 +87,35 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
   const current = roles.find((role) => role.id === group[0]) ?? roles[0]
   const extra = group.length - 1
   const label = extra > 0 ? `${current.name} +${extra}` : current.name
-  const turn = sessionId === null ? 0 : (session?.messages ?? []).filter((m) => m.role === 'user').length + 1
+  const turn =
+    sessionId === null ? 0 : (session?.messages ?? []).filter((m) => m.role === 'user').length + 1
   const countdown =
     sessionId === null ? 0 : personaCountdown(turn, personaReinjectBase(sessionId), reinjectEvery)
 
+  // 多选切换：新对话写预选组、已有会话写会话角色组。单选结果同步为全局默认角色。
   const toggleMember = (role: Role) => {
-    if (sessionId === null) {
-      return
-    }
     const next = group.includes(role.id)
       ? group.filter((id) => id !== role.id)
       : role.id === BASIC_ROLE_ID
         ? [BASIC_ROLE_ID]
         : [...group.filter((id) => id !== BASIC_ROLE_ID), role.id]
-    setSessionRoles(sessionId, next.length ? next : [BASIC_ROLE_ID])
+    const resolved = next.length ? next : [BASIC_ROLE_ID]
+    if (sessionId === null) {
+      setPendingRoles(resolved)
+      if (resolved.length === 1) {
+        setActiveRole(resolved[0])
+      }
+    } else {
+      setSessionRoles(sessionId, resolved)
+    }
   }
 
-  const choose = (role: Role) => {
-    setActiveRole(role.id)
-    if (sessionId !== null) {
-      setSessionRole(sessionId, role.id)
+  const toggleMute = (role: Role) => {
+    if (sessionId === null) {
+      togglePendingRoleMute(role.id)
+    } else {
+      toggleSessionRoleMute(sessionId, role.id)
     }
-    setOpen(false)
-    showToast({
-      key: 'roleSwitched',
-      params: { role: role.id === BASIC_ROLE_ID ? 'DeepSeek' : role.name },
-    })
   }
 
   return (
@@ -143,7 +146,7 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
               aria-label={t('roleLabel')}
             >
               <div className={styles.head}>
-                <span>{sessionId === null ? t('roleLabel') : t('rolesGroupTitle')}</span>
+                <span>{group.length > 1 ? t('rolesGroupTitle') : t('roleLabel')}</span>
                 <button
                   type="button"
                   className={styles.manage}
@@ -155,9 +158,7 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
                   {t('roleManage')}
                 </button>
               </div>
-              {sessionId !== null && group.length > 1 ? (
-                <p className={styles.groupHint}>{t('rolesGroupHint')}</p>
-              ) : null}
+              {group.length > 1 ? <p className={styles.groupHint}>{t('rolesGroupHint')}</p> : null}
               {roles.map((role) => {
                 const selected = group.includes(role.id)
                 const isMuted = muted.has(role.id)
@@ -172,16 +173,16 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
                       role="option"
                       aria-selected={selected}
                       aria-disabled={!bindable || undefined}
-                      className={clsx(styles.option, selected && styles.active, !bindable && styles.unbound)}
+                      className={clsx(
+                        styles.option,
+                        selected && styles.active,
+                        !bindable && styles.unbound
+                      )}
                       onClick={() => {
                         if (!bindable) {
                           return
                         }
-                        if (sessionId === null) {
-                          choose(role)
-                        } else {
-                          toggleMember(role)
-                        }
+                        toggleMember(role)
                       }}
                     >
                       <RoleAvatar role={role} size={24} />
@@ -197,13 +198,13 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
                       </span>
                       {selected ? <IconCheckedOutline14 /> : null}
                     </button>
-                    {sessionId !== null && selected && role.id !== BASIC_ROLE_ID ? (
+                    {selected && role.id !== BASIC_ROLE_ID ? (
                       <button
                         type="button"
                         className={styles.mute}
                         aria-pressed={isMuted}
                         title={t(isMuted ? 'rolesUnmute' : 'rolesMute')}
-                        onClick={() => toggleSessionRoleMute(sessionId, role.id)}
+                        onClick={() => toggleMute(role)}
                       >
                         {t(isMuted ? 'rolesUnmute' : 'rolesMute')}
                       </button>

@@ -973,6 +973,26 @@ export const IconTelemetryOutline16 = () => (
   </svg>
 )
 
+/** 酒馆模式：高脚杯（SillyTavern 移植入口），与烧瓶 / 机器人图标区分 */
+export const IconTavernOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M3.2 2.5h9.6L8 8.4 3.2 2.5ZM8 8.4v4.4M5.6 13.2h4.8"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M4.4 4.4h7.2"
+      stroke="currentColor"
+      strokeWidth={1.1}
+      strokeLinecap="round"
+      opacity={0.55}
+    />
+  </svg>
+)
+
 /** Beta 模式：烧瓶（实验性接口），与本地模型的芯片、虚拟机终端都不重复 */
 export const IconFlaskOutline16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">

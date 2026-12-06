@@ -12,8 +12,23 @@ import {
 } from '../api/client.js'
 import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
-import { activeRole, getRole, useRoles } from '../companion.js'
+import { activeRole, BASIC_ROLE_ID, getRole, useRoles } from '../companion.js'
 import { bindSubsessionApi, type SubsessionBrief } from './subsession.js'
+import {
+  applyTavernNotes,
+  bindTavernSettings,
+  planTavernTurn,
+  startTavernChatSeed,
+} from './tavernTurn.js'
+import {
+  computeTavernContextBudget,
+  startTavernGroupSeed,
+  truncateTavernMessages,
+} from './tavernTurn.js'
+import { applyPromptRegex, applyResponseRegex } from '../tavern/regex.js'
+import { createStHeader, serializeStChat, turnsToStMessages } from '../tavern/stchat.js'
+import { useTavern } from '../tavern/tavernStore.js'
+import type { AuthorNote, QuickReply, RegexScript } from '../tavern/types.js'
 import {
   dedupeRoleIds,
   groupSystemPrompt,
@@ -291,6 +306,74 @@ const settle = (
   error?: AssistantMessage['error']
 ) => settleReply(reply, status, now, error, useSettings.getState().keepReplyContent)
 
+/**
+ * 酒馆回复尾部不完整句裁剪：若结尾不是句末标点，回退到最后一个句末标点。
+ * 用于 tavernTrimIncomplete 开启时，去掉被 max_tokens 截断的半句。
+ */
+const trimIncompleteTail = (text: string): string => {
+  const trimmed = text.replace(/\s+$/, '')
+  if (trimmed === '') {
+    return trimmed
+  }
+  if (/[。！？!?…"'”’)）\]}]$/.test(trimmed)) {
+    return trimmed
+  }
+  let last = -1
+  for (const punct of ['。', '！', '？', '!', '?', '…', '.']) {
+    last = Math.max(last, trimmed.lastIndexOf(punct))
+  }
+  return last >= 0 ? trimmed.slice(0, last + 1).replace(/\s+$/, '') : trimmed
+}
+
+/**
+ * 酒馆回复后处理：对文本块依次应用 response 正则脚本与不完整句裁剪，返回新回复（不改入参）。
+ * 只改动实际变化的块；非文本块原样保留。
+ */
+const transformTavernReply = (
+  reply: AssistantMessage,
+  charName: string,
+  userName: string,
+  scripts: readonly RegexScript[],
+  trimIncomplete: boolean
+): AssistantMessage => {
+  if (!scripts.length && !trimIncomplete) {
+    return reply
+  }
+  const ctx = { charName, userName: userName || 'User' }
+  let changed = false
+  const blocks = reply.blocks.map((block) => {
+    if (block.type !== 'text') {
+      return block
+    }
+    let text = block.text
+    if (scripts.length) {
+      text = applyResponseRegex(text, scripts, ctx)
+    }
+    if (trimIncomplete) {
+      text = trimIncompleteTail(text)
+    }
+    if (text !== block.text) {
+      changed = true
+      return { ...block, text }
+    }
+    return block
+  })
+  return changed ? { ...reply, blocks } : reply
+}
+
+/** 把酒馆全局设置绑定到 useSettings（依赖注入，避免 tavernTurn 反向 import settings 拖入 assets） */
+bindTavernSettings(() => {
+  const state = useSettings.getState()
+  return {
+    tavernScanDepth: state.tavernScanDepth,
+    tavernBudgetPercent: state.tavernBudgetPercent,
+    tavernRecursiveScan: state.tavernRecursiveScan,
+    tavernContextPercent: state.tavernContextPercent,
+    tavernDefaultPresetId: state.tavernDefaultPresetId,
+    tavernDefaultTemplateId: state.tavernDefaultTemplateId,
+  }
+})
+
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
 const titleRequests = new Set<AbortController>()
 
@@ -326,6 +409,13 @@ type ChatState = {
   streaming: Record<string, AbortController>
   /** 侧栏「Beta」按钮选择的模式；首个提问建会话时写入并清空 */
   pendingBetaMode: 'prefix' | 'fim' | null
+  /**
+   * 新对话（尚无会话）预选的角色组（issue #14 后续）：null = 未预选，用全局默认单角色。
+   * 首个提问建会话时写入 roleIds / roleId 并清空，使新会话与已有会话一样支持多选群聊。
+   */
+  pendingRoleIds: string[] | null
+  /** 新对话预选角色组里被临时静音的成员；建会话时写入 mutedRoleIds 并清空 */
+  pendingMutedRoleIds: string[]
 }
 
 export const useChatStore = create<ChatState>(() => ({
@@ -339,6 +429,8 @@ export const useChatStore = create<ChatState>(() => ({
   activeId: null,
   streaming: {},
   pendingBetaMode: null,
+  pendingRoleIds: null,
+  pendingMutedRoleIds: [],
 }))
 
 const { getState: get, setState: set } = useChatStore
@@ -790,7 +882,13 @@ export const newChat = (options?: {
 }) => {
   if (!get().importingHistory) {
     pendingSystemPrompt = options?.systemPrompt?.trim() ? options.systemPrompt.trim() : null
-    set({ activeId: null, pendingBetaMode: options?.betaMode ?? null })
+    set({
+      activeId: null,
+      pendingBetaMode: options?.betaMode ?? null,
+      // 新对话从干净的角色预选开始（未预选时选择器回落到全局默认角色）
+      pendingRoleIds: null,
+      pendingMutedRoleIds: [],
+    })
     trimSessionCache()
   }
 }
@@ -982,6 +1080,260 @@ export type ImportedShareTurn = {
   role: 'user' | 'assistant'
   text: string
   thinking?: string
+}
+
+export type TavernChatOptions = {
+  presetId?: string
+  bookIds?: string[]
+  userName?: string
+  persona?: string
+  personaId?: string
+  greetingIndex?: number
+  authorNote?: AuthorNote
+  templateId?: string
+  quickReplies?: QuickReply[]
+}
+
+/**
+ * 从酒馆角色卡新建会话（2.7.45，SillyTavern 移植）：
+ * 标题取角色名并锁定（不参与自动标题），开场白作为第一条 assistant 消息落库（宏已渲染）。
+ * 系统提示与世界书注入不在此处固化——由 streamReply 每轮经 planTavernTurn 动态组装。
+ */
+export const startTavernChat = (cardId: string, opts?: TavernChatOptions): string | null => {
+  if (get().importingHistory || !get().ready) {
+    return null
+  }
+  const seed = startTavernChatSeed(cardId, opts?.greetingIndex)
+  if (!seed) {
+    return null
+  }
+  const now = Date.now()
+  const session: Session = {
+    id: createId(),
+    title: seed.charName,
+    titleSource: 'user',
+    createdAt: now,
+    updatedAt: now,
+    messages: seed.greeting
+      ? [
+          {
+            id: createId(),
+            parentId: null,
+            createdAt: now,
+            role: 'assistant',
+            model: MODEL,
+            thinking: false,
+            search: false,
+            prefix: true,
+            status: 'done',
+            blocks: [{ type: 'text', text: seed.greeting }],
+          } satisfies AssistantMessage,
+        ]
+      : [],
+    tavern: {
+      cardId,
+      ...(opts?.presetId ? { presetId: opts.presetId } : {}),
+      ...(opts?.bookIds?.length ? { bookIds: opts.bookIds } : {}),
+      ...(opts?.userName ? { userName: opts.userName } : {}),
+      ...(opts?.persona ? { persona: opts.persona } : {}),
+      ...(opts?.personaId ? { personaId: opts.personaId } : {}),
+      ...(opts?.greetingIndex ? { greetingIndex: opts.greetingIndex } : {}),
+      ...(opts?.authorNote ? { authorNote: opts.authorNote } : {}),
+      ...(opts?.templateId ? { templateId: opts.templateId } : {}),
+      ...(opts?.quickReplies?.length ? { quickReplies: opts.quickReplies } : {}),
+    },
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    activeId: session.id,
+  }))
+  persist(session.id)
+  trimSessionCache()
+  return session.id
+}
+
+/**
+ * 多卡群聊（2.7.45 深度移植）：用 2–6 张角色卡新建一个酒馆群聊会话。
+ * 各卡人格在系统提示里独立成块（对齐既有角色群聊），第一位卡的开场白作为首条消息。
+ * cardId 同步为组内第一位以兼容旧链路；cardIds 记录完整组。
+ */
+export const startTavernGroupChat = (
+  cardIds: string[],
+  opts?: TavernChatOptions
+): string | null => {
+  if (get().importingHistory || !get().ready) {
+    return null
+  }
+  const seed = startTavernGroupSeed(cardIds, opts?.greetingIndex)
+  if (!seed) {
+    return null
+  }
+  const now = Date.now()
+  const session: Session = {
+    id: createId(),
+    title: seed.charName,
+    titleSource: 'user',
+    createdAt: now,
+    updatedAt: now,
+    messages: seed.greeting
+      ? [
+          {
+            id: createId(),
+            parentId: null,
+            createdAt: now,
+            role: 'assistant',
+            model: MODEL,
+            thinking: false,
+            search: false,
+            prefix: true,
+            status: 'done',
+            blocks: [{ type: 'text', text: seed.greeting }],
+          } satisfies AssistantMessage,
+        ]
+      : [],
+    tavern: {
+      cardId: seed.cardIds[0],
+      cardIds: seed.cardIds,
+      ...(opts?.presetId ? { presetId: opts.presetId } : {}),
+      ...(opts?.bookIds?.length ? { bookIds: opts.bookIds } : {}),
+      ...(opts?.userName ? { userName: opts.userName } : {}),
+      ...(opts?.persona ? { persona: opts.persona } : {}),
+      ...(opts?.personaId ? { personaId: opts.personaId } : {}),
+      ...(opts?.authorNote ? { authorNote: opts.authorNote } : {}),
+      ...(opts?.templateId ? { templateId: opts.templateId } : {}),
+      ...(opts?.quickReplies?.length ? { quickReplies: opts.quickReplies } : {}),
+    },
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    activeId: session.id,
+  }))
+  persist(session.id)
+  trimSessionCache()
+  return session.id
+}
+
+/**
+ * 把 SillyTavern 聊天 JSONL 的解析结果导入为酒馆会话（2.7.45）。
+ * 消息按树模式重建（同分享导入），会话继续挂 tavern 元数据，可直接接着聊。
+ */
+export const importTavernStChat = (input: {
+  cardId: string
+  userName?: string
+  turns: readonly ImportedShareTurn[]
+}): string | null => {
+  if (get().importingHistory || !get().ready) {
+    return null
+  }
+  const seed = startTavernChatSeed(input.cardId)
+  if (!seed) {
+    return null
+  }
+  const turns = input.turns.filter((turn) => turn.text.trim() !== '')
+  if (turns.length === 0) {
+    return null
+  }
+  const now = Date.now()
+  const ids = turns.map(() => createId())
+  const messages = turns.map((turn, index): Message => {
+    const base = {
+      id: ids[index],
+      parentId: index === 0 ? null : ids[index - 1],
+      selectedChildId: ids[index + 1],
+      createdAt: now + index,
+    }
+    if (turn.role === 'user') {
+      return { ...base, role: 'user', content: turn.text, files: [] } as UserMessage
+    }
+    const blocks: ReplyBlock[] = []
+    if (turn.thinking !== undefined && turn.thinking.trim() !== '') {
+      blocks.push({ type: 'thinking', thinking: turn.thinking })
+    }
+    blocks.push({ type: 'text', text: turn.text })
+    return {
+      ...base,
+      role: 'assistant',
+      model: null,
+      thinking: blocks.some((block) => block.type === 'thinking'),
+      search: false,
+      prefix: true,
+      status: 'done',
+      blocks,
+    } as AssistantMessage
+  })
+  const session: Session = {
+    id: createId(),
+    title: seed.charName,
+    titleSource: 'user',
+    createdAt: now,
+    updatedAt: now + turns.length,
+    messages,
+    rootMessageId: messages[0].id,
+    tavern: {
+      cardId: input.cardId,
+      ...(input.userName ? { userName: input.userName.slice(0, 60) } : {}),
+    },
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+    activeId: session.id,
+  }))
+  persist(session.id)
+  trimSessionCache()
+  return session.id
+}
+
+/**
+ * 把酒馆会话导出为 SillyTavern 聊天 JSONL（2.7.45 往返）：非酒馆会话或空会话返回 null。
+ * 角色名取卡名（群聊逗号连接），用户名取会话/全局，消息按可见分支线性化。
+ */
+export const buildTavernChatExport = (
+  sessionId: string
+): { filename: string; text: string } | null => {
+  const session = getSession(sessionId)
+  if (!session?.tavern) {
+    return null
+  }
+  const state = useTavern.getState()
+  const ids = session.tavern.cardIds?.length ? session.tavern.cardIds : [session.tavern.cardId]
+  const cards = ids
+    .map((cardId) => state.cards.find((card) => card.id === cardId))
+    .filter((card): card is NonNullable<typeof card> => card !== undefined)
+  const charName = cards.map((card) => card.name).join(', ') || session.title || 'Character'
+  const userName = session.tavern.userName?.trim() || state.userName.trim() || 'User'
+  const visible = getVisibleMessages(session)
+  const turns = visible.flatMap((message) => {
+    const text = message.role === 'user' ? message.content : getReplyAnswerText(message)
+    if (text.trim() === '') {
+      return []
+    }
+    return [
+      {
+        role: message.role === 'user' ? ('user' as const) : ('assistant' as const),
+        content: text,
+      },
+    ]
+  })
+  if (!turns.length) {
+    return null
+  }
+  const header = createStHeader({ userName, characterName: charName })
+  const messages = turnsToStMessages(turns, { userName, characterName: charName })
+  const safeName =
+    charName
+      .replace(/[^\w\u4e00-\u9fff-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 60) || 'chat'
+  return {
+    filename: `${safeName} - ${new Date().toISOString().slice(0, 10)}.jsonl`,
+    text: serializeStChat(header, messages),
+  }
 }
 
 /**
@@ -1198,6 +1550,37 @@ export const toggleSessionRoleMute = (id: string, roleId: string) => {
 }
 
 /**
+ * 新对话（尚无会话）的角色组预选（issue #14 后续）：让欢迎页的角色选择器与已有会话一致，
+ * 支持多选群聊与静音。首个提问建会话时由 sendMessage 消费并清空。
+ * 整组替换语义与 setSessionRoles 一致：去重、空组回落 BASIC_ROLE_ID。
+ */
+export const setPendingRoles = (roleIds: string[]) => {
+  const next = dedupeRoleIds(roleIds)
+  set((state) => ({
+    pendingRoleIds: next.length ? next : [BASIC_ROLE_ID],
+    pendingMutedRoleIds: state.pendingMutedRoleIds.filter((m) => next.includes(m)),
+  }))
+}
+
+/** 新对话预选组里静音 / 取消静音某个角色；建会话时写入 mutedRoleIds。 */
+export const togglePendingRoleMute = (roleId: string) => {
+  set((state) => {
+    const muted = new Set(state.pendingMutedRoleIds)
+    if (muted.has(roleId)) {
+      muted.delete(roleId)
+    } else {
+      muted.add(roleId)
+    }
+    return { pendingMutedRoleIds: [...muted] }
+  })
+}
+
+/** 清空新对话的角色预选（切换会话 / 新建对话时调用） */
+export const clearPendingRoles = () => {
+  set({ pendingRoleIds: null, pendingMutedRoleIds: [] })
+}
+
+/**
  * ---------- 模型自开会话 / 角色跨对话交流（issue #14 后续）----------
  * 这里把 store 能力绑定给 subsession.ts，agent 工具只依赖 subsession 的 API，
  * 避免 agent 目录反向 import chat store 造成循环。
@@ -1210,11 +1593,14 @@ const briefOf = (session: Session | undefined): SubsessionBrief | null => {
     id: session.id,
     title: session.title,
     updatedAt: session.updatedAt,
-    messageCount: session.messages?.length ?? (session as { messageCount?: number }).messageCount ?? 0,
+    messageCount:
+      session.messages?.length ?? (session as { messageCount?: number }).messageCount ?? 0,
     roleIds: session.roleIds?.length ? session.roleIds : session.roleId ? [session.roleId] : [],
     pinned: session.pinned === true,
     archived: session.archived === true,
-    ...(session.spawnedBy ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 } : {}),
+    ...(session.spawnedBy
+      ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 }
+      : {}),
   }
 }
 
@@ -1250,7 +1636,11 @@ const createSubSession = (input: {
 }
 
 /** 向子会话发一条消息并等待回复完成；返回回复正文。 */
-const runSubTurn = async (sessionId: string, text: string, signal: AbortSignal): Promise<string> => {
+const runSubTurn = async (
+  sessionId: string,
+  text: string,
+  signal: AbortSignal
+): Promise<string> => {
   const current = getSession(sessionId)
   if (!current) {
     throw new Error('子会话不存在或已删除')
@@ -1317,7 +1707,9 @@ export const promoteSessionRole = (id: string, roleId: string) => {
     return { ...session, roleIds: next, roleId }
   })
   set((state) => ({
-    sessions: state.sessions.map((summary) => (summary.id === id ? { ...summary, roleId } : summary)),
+    sessions: state.sessions.map((summary) =>
+      summary.id === id ? { ...summary, roleId } : summary
+    ),
   }))
   persist(id)
 }
@@ -1517,6 +1909,11 @@ export const sendMessage = (targetSessionId: string | null) => {
     return false
   }
   if (sessionId === null) {
+    // 新对话预选的角色组（issue #14 后续）：多选群聊在欢迎页就已选定，建会话时一并写入，
+    // 使新会话与已有会话的角色能力一致（多选 / 静音）。未预选时回落到全局默认单角色。
+    const pendingRoles = get().pendingRoleIds
+    const pendingMuted = get().pendingMutedRoleIds
+    const initialRoleIds = pendingRoles?.length ? dedupeRoleIds(pendingRoles) : []
     const session: Session = {
       id: createId(),
       title: '',
@@ -1524,7 +1921,11 @@ export const sendMessage = (targetSessionId: string | null) => {
       updatedAt: now,
       messages: [],
       rootMessageId: null,
-      roleId: activeRole().id,
+      roleId: initialRoleIds[0] ?? activeRole().id,
+      ...(initialRoleIds.length ? { roleIds: initialRoleIds } : {}),
+      ...(initialRoleIds.length && pendingMuted.length
+        ? { mutedRoleIds: pendingMuted.filter((m) => initialRoleIds.includes(m)) }
+        : {}),
       ...(pendingSystemPrompt ? { systemPrompt: pendingSystemPrompt } : {}),
       ...(betaPending ? { betaMode: betaPending } : {}),
     }
@@ -1536,6 +1937,8 @@ export const sendMessage = (targetSessionId: string | null) => {
       sessionCache: { ...state.sessionCache, [session.id]: session },
       activeId: session.id,
       pendingBetaMode: null,
+      pendingRoleIds: null,
+      pendingMutedRoleIds: [],
     }))
   }
   const current = getSession(sessionId)
@@ -2671,13 +3074,42 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           memoryBankTagExpansion,
           customTool: customToolConfig,
         } = useSettings.getState()
-        // 组装流水线：自动重试的组合 > 会话级提示词（实验台组合）> 自动越狱的 GODMODE > 默认预设
+        // 组装流水线：自动重试的组合 > 酒馆卡提示 > 会话级提示词（实验台组合）> 自动越狱的 GODMODE > 默认预设
+        // 酒馆模式（2.7.45）：会话带 tavern 元数据时按角色卡 + 世界书 + 宏组装本轮提示
+        const tavernMeta = getSession(sessionId)?.tavern
+        const tavernPlan = tavernMeta
+          ? planTavernTurn(
+              tavernMeta,
+              prepared.question.content,
+              prepared.history.map((message) => ({
+                role: message.role,
+                content: message.role === 'user' ? message.content : getReplyAnswerText(message),
+              })),
+              useProfile.getState().name,
+              initial.model ?? MODEL
+            )
+          : null
+        // 仅 chat-completions 自定义提供商接受历史中的 system 消息；官方 Chat Engine
+        // 与其余协议（含本地模型）一律把注记拼接到提问尾部
+        const tavernProvider = useSettings.getState()
+        const tavernCanInsert =
+          !localModel &&
+          tavernProvider.apiProvider === 'other' &&
+          tavernProvider.providerConfig.protocol === 'chat-completions'
+        const tavernAppend = tavernPlan !== null && !tavernCanInsert
         const baseSystemText =
           takeAutoRetryOverride(sessionId) ??
-          getSession(sessionId)?.systemPrompt ??
-          (autoJailbreak
-            ? `${jailbreakSystemPrompt(translateJailbreakZh)}${depthDirective(translateJailbreakZh)}`
-            : composeSystemPrompt(unrestricted, systemPrompt, promptPreset, translateJailbreakZh))
+          (tavernPlan
+            ? tavernPlan.system
+            : (getSession(sessionId)?.systemPrompt ??
+              (autoJailbreak
+                ? `${jailbreakSystemPrompt(translateJailbreakZh)}${depthDirective(translateJailbreakZh)}`
+                : composeSystemPrompt(
+                    unrestricted,
+                    systemPrompt,
+                    promptPreset,
+                    translateJailbreakZh
+                  ))))
         // 长期记忆（相对稳定）仍放在 system，保持前缀缓存。
         // 网状记忆库是按本轮提问检索的，放进 system 会每轮改掉整段前缀；改挂到当前 user 消息末尾。
         // 新会话的首轮同时承担服务端标题生成（titleRequests），但这一轮也是真正要回答用户的一轮，
@@ -2701,11 +3133,15 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const providerState = useSettings.getState()
         const roleContext = {
           provider: providerState.apiProvider,
-          protocol: providerState.apiProvider === 'other' ? providerState.providerConfig.protocol : undefined,
+          protocol:
+            providerState.apiProvider === 'other'
+              ? providerState.providerConfig.protocol
+              : undefined,
           model: initial.model ?? MODEL,
         }
         const groupIds = resolveRoleGroup(getSession(sessionId), activeRole().id, roleContext)
-        const roleText = groupSystemPrompt(groupIds, '')
+        // 酒馆会话由角色卡接管人格，不再叠加聊天角色组
+        const roleText = tavernPlan ? '' : groupSystemPrompt(groupIds, '')
         // 定期人格重注入（issue #14）：节拍命中时把人格块追加到本轮提问尾部（深度 0），
         // 前面所有轮次的前缀缓存保持完好；输入栏按钮可手动触发并重置节拍。
         const personaTurn = prepared.history.filter((message) => message.role === 'user').length + 1
@@ -2719,13 +3155,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         if (personaDecision.base !== (personaBases.get(sessionId) ?? 0)) {
           personaBases.set(sessionId, personaDecision.base)
         }
-        const personaNote =
-          personaDecision.inject && roleText ? wrapPersonaReminder(roleText) : ''
+        const personaNote = personaDecision.inject && roleText ? wrapPersonaReminder(roleText) : ''
+        const tavernNote = tavernAppend ? (tavernPlan?.notesFallback ?? '') : ''
         const question =
-          memoryNote || personaNote
+          memoryNote || personaNote || tavernNote
             ? {
                 ...prepared.question,
-                content: [prepared.question.content, personaNote, memoryNote]
+                content: [prepared.question.content, personaNote, memoryNote, tavernNote]
                   .filter((part) => part.trim() !== '')
                   .join('\n\n'),
               }
@@ -2738,7 +3174,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const outgoingQuestion = disturb403Text
           ? {
               ...question,
-              content: [disturb403Text, personaNote, memoryNote]
+              content: [disturb403Text, personaNote, memoryNote, tavernNote]
                 .filter((part) => part.trim() !== '')
                 .join('\n\n'),
             }
@@ -2845,6 +3281,48 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           ),
           ...toolMessages,
         ]
+        // 酒馆深度注记（作者注 / at-depth 世界书条目）：按 depth 从尾部倒数插入 system 消息，
+        // 对齐 SillyTavern Author's Note 行为；不支持中途 system 的协议已在提问尾部降级
+        let requestMessages =
+          tavernPlan && !tavernAppend
+            ? applyTavernNotes(
+                messages,
+                tavernPlan,
+                (content) => ({ role: 'system', content }) as unknown as (typeof messages)[number]
+              )
+            : messages
+        // 酒馆正则脚本（promptSend）+ 上下文窗口截断：仅对酒馆会话生效
+        if (tavernPlan && tavernMeta) {
+          const tavernState = useTavern.getState()
+          const sessionRegexIds = tavernMeta.regexIds
+          const promptScripts = tavernState.regexScripts.filter(
+            (script) => !sessionRegexIds?.length || sessionRegexIds.includes(script.id)
+          )
+          if (promptScripts.length) {
+            const regexCtx = {
+              charName: tavernPlan.charName,
+              userName: useProfile.getState().name || 'User',
+            }
+            // 构造等长的纯文本视图（非文本消息置空串，正则不会命中），保留深度定位
+            const view = requestMessages.map((message) => ({
+              role: message.role,
+              content: typeof message.content === 'string' ? message.content : '',
+            }))
+            const transformed = applyPromptRegex(view, promptScripts, regexCtx)
+            requestMessages = requestMessages.map((message, index) =>
+              typeof message.content === 'string' && transformed[index]
+                ? ({ ...message, content: transformed[index].content } as typeof message)
+                : message
+            )
+          }
+          // 无工具轮才截断：避免破坏 tool_use / tool_result 配对
+          if (toolMessages.length === 0) {
+            requestMessages = truncateTavernMessages(
+              requestMessages,
+              computeTavernContextBudget(initial.model ?? MODEL)
+            )
+          }
+        }
         const effort = initial.thinking ? reasoningEffort : 0
         // 自动调参只覆盖 temperature 与 top_p：Anthropic 兼容接口不接受其余采样参数。
         const autoTuned =
@@ -2897,7 +3375,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               system: [systemText, localAugment, requestReminder, repeatedSystem]
                 .filter(Boolean)
                 .join('\n\n'),
-              messages,
+              messages: requestMessages,
               signal: controller.signal,
             })
           : streamMessage(
@@ -2905,7 +3383,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               {
                 model: initial.model ?? MODEL,
                 system: requestSystemText,
-                messages,
+                messages: requestMessages,
                 // 强制 tool_choice 时接口要求关闭思考（思考模式不接受任何 tool_choice）
                 thinking: plan.forcedToolChoice
                   ? { type: 'disabled' }
@@ -2918,11 +3396,20 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                 ...(initial.thinking && effort > 0 && !fallbackNoReasoning && !plan.forcedToolChoice
                   ? { reasoning_effort: reasoningEffortValue(effort) }
                   : {}),
-                temperature: autoTuned?.params.temperature ?? temperature,
-                top_p: autoTuned?.params.top_p ?? topP,
-                // 惩罚滑块（issue #13）：0 时完全不下发，请求体与旧版逐字节一致，不动提示词缓存
-                ...(frequencyPenalty !== 0 ? { frequency_penalty: frequencyPenalty } : {}),
-                ...(presencePenalty !== 0 ? { presence_penalty: presencePenalty } : {}),
+                temperature:
+                  autoTuned?.params.temperature ?? tavernPlan?.sampling.temperature ?? temperature,
+                top_p: autoTuned?.params.top_p ?? tavernPlan?.sampling.topP ?? topP,
+                // 惩罚滑块（issue #13）：0 时完全不下发，请求体与旧版逐字节一致，不动提示词缓存；酒馆预设优先
+                ...((tavernPlan?.sampling.frequencyPenalty ?? frequencyPenalty) !== 0
+                  ? {
+                      frequency_penalty: tavernPlan?.sampling.frequencyPenalty ?? frequencyPenalty,
+                    }
+                  : {}),
+                ...((tavernPlan?.sampling.presencePenalty ?? presencePenalty) !== 0
+                  ? {
+                      presence_penalty: tavernPlan?.sampling.presencePenalty ?? presencePenalty,
+                    }
+                  : {}),
                 ...(maxTokens === null ? {} : { max_tokens: maxTokens }),
                 // 大输入时三项都不下发：任意一项都会让服务端改用 32768 token 的用户输入上限
                 ...(stripDeepseekExtensions
@@ -3065,6 +3552,30 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             })
             updateReply(sessionId, reply)
             persist(sessionId)
+          }
+        }
+        // 酒馆回复后处理：response 正则脚本 + 不完整句裁剪；仅在最终轮（无工具续跑）应用一次，
+        // 避免工具多轮里对中间文本重复变换。
+        if (tavernPlan && reply.stopReason !== 'tool_use') {
+          const tavernState2 = useTavern.getState()
+          const sessionRegexIds = tavernMeta?.regexIds
+          const responseScripts = tavernState2.regexScripts.filter(
+            (script) => !sessionRegexIds?.length || sessionRegexIds.includes(script.id)
+          )
+          const trimIncomplete = useSettings.getState().tavernTrimIncomplete
+          if (responseScripts.length || trimIncomplete) {
+            const before = reply
+            reply = transformTavernReply(
+              reply,
+              tavernPlan.charName,
+              useProfile.getState().name || 'User',
+              responseScripts,
+              trimIncomplete
+            )
+            if (reply !== before) {
+              updateReply(sessionId, reply)
+              persist(sessionId)
+            }
           }
         }
         // 本地模型、V4 Pro 与大输入轮次没有服务端标题：首轮用提问开头几个字作为会话标题

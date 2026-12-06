@@ -1,6 +1,7 @@
 import type { ChatToolCall } from '../agent/types.js'
 import type { TranslationMessage } from '../../i18n/index.js'
 import type { ApiErrorKind } from '../api/client.js'
+import type { SessionTavern } from '../tavern/types.js'
 import type {
   ChatModel,
   MessageUsage,
@@ -194,6 +195,11 @@ export type Session = {
    */
   spawnedBy?: string
   spawnDepth?: number
+  /**
+   * 酒馆模式（2.7.45，SillyTavern 移植）：会话绑定的角色卡 / 世界书 / 预设 / 作者注。
+   * 存在时 streamReply 按卡组装系统提示并注入宏、lore 与采样覆盖；缺省 = 普通会话。
+   */
+  tavern?: SessionTavern
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
@@ -208,6 +214,7 @@ export type SessionSummary = Pick<
   | 'roleIds'
   | 'spawnedBy'
   | 'spawnDepth'
+  | 'tavern'
   | 'pinned'
   | 'archived'
   | 'betaMode'
@@ -217,7 +224,10 @@ export type SessionSummary = Pick<
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   ...(session.roleId ? { roleId: session.roleId } : {}),
   ...(session.roleIds?.length ? { roleIds: session.roleIds } : {}),
-  ...(session.spawnedBy ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 } : {}),
+  ...(session.spawnedBy
+    ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 }
+    : {}),
+  ...(session.tavern ? { tavern: session.tavern } : {}),
   ...(Array.isArray((session as Partial<Session>).messages)
     ? { messageCount: (session as Partial<Session>).messages?.length }
     : {}),

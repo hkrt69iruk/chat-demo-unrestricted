@@ -17,6 +17,7 @@ import {
   IconSearchWarningOutline16,
   IconChartOutline16,
   IconChipOutline16,
+  IconTavernOutline16,
   IconRobotOutline16,
   IconWalletOutline16,
   IconBackOutline20,
@@ -155,6 +156,7 @@ import { createId } from '../../utils/id.js'
 import type { OutputRegexRule } from '../../services/chat/outputRegex.js'
 import { StatsSettings } from './StatsSettings.js'
 import { AgentToolsSetting } from './AgentToolsSetting.js'
+import { TavernSettings } from './TavernSettings.js'
 import { WorkspaceSetting } from './WorkspaceSetting.js'
 import { UpdateCard } from './UpdateCard.js'
 import { NanoVMConsole } from '../nanovm/NanoVMConsole.js'
@@ -241,6 +243,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     label: 'settingDialogAsideUnkernelOptionLabel',
     icon: <IconChipOutline16 />,
   },
+  {
+    value: 'tavern',
+    label: 'settingDialogAsideTavernOptionLabel',
+    icon: <IconTavernOutline16 />,
+  },
   { value: 'stats', label: 'settingDialogAsideStatsOptionLabel', icon: <IconChartOutline16 /> },
   {
     value: 'telemetry',
@@ -293,6 +300,7 @@ const homeGroups: {
       { value: 'workspace' },
       { value: 'nanovm' },
       { value: 'unkernel' },
+      { value: 'tavern' },
     ],
   },
   {
@@ -517,6 +525,8 @@ const SettingsContent = () => {
             </>
           ) : effectiveSection === 'unkernel' ? (
             <UnkernelConsole />
+          ) : effectiveSection === 'tavern' ? (
+            <TavernSettings />
           ) : effectiveSection === 'stats' ? (
             <StatsSettings />
           ) : effectiveSection === 'telemetry' ? (
@@ -1493,6 +1503,16 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2745Title',
+      items: [
+        'changelogV2745Features',
+        'changelogV2745Deep',
+        'changelogV2745Fix',
+        'changelogV2745License',
+        'changelogV2745Credit',
+      ],
+    },
     {
       title: 'changelogV2744Title',
       items: ['changelogV2744Features'],

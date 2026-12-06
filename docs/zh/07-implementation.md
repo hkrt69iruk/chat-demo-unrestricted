@@ -148,6 +148,17 @@
 | [`src/services/agent/unkernelTools.ts`](../../src/services/agent/unkernelTools.ts)                                           | 十个 `unkernel_*` Agent 工具                                                                                                                                                         |
 | [`src/services/unkernel/session.ts`](../../src/services/unkernel/session.ts)                                                 | Unkernel iframe 生命周期、`window.KW.vm` 轮询、命令执行与工作区挂载                                                                                                                  |
 | [`src/services/unkernel/config.ts`](../../src/services/unkernel/config.ts)                                                   | Unkernel 启动参数与 URL 映射（`distro` / `datasize` / `net` / `sound` / `display` / `worker` / `cpus` / `wisp`，以及固定关闭上游 CORS 镜像路由的 `routes=0`；内存交给页面自己管，不传 `mem`） |
+| [`src/services/tavern/types.ts`](../../src/services/tavern/types.ts) | 酒馆共享契约：角色卡 / 世界书 / 预设 / 上下文模板 / 正则 / 人设 / 快捷回复类型与 `TAVERN_LIMITS` |
+| [`src/services/tavern/chara.ts`](../../src/services/tavern/chara.ts) | 角色卡 V1/V2/V3 解析与嵌入：自写 CRC32 与 PNG chunk 遍历、`chara`/`ccv3` base64 tEXt、像素无损再导出、内嵌 `character_book` 拆分、SVG 头像兜底 |
+| [`src/services/tavern/macro.ts`](../../src/services/tavern/macro.ts) | 宏引擎：`{{char}} {{user}} {{persona}} {{random}} {{roll}}` 等，内层先算嵌套（32 轮上限）、未知/未闭合原样保留 |
+| [`src/services/tavern/worldbook.ts`](../../src/services/tavern/worldbook.ts) | 世界书激活：关键词 / 正则 / 整词（CJK 边界）/ 选择性 / 常量 / 递归匹配，优先级排序，token 预算分流 defs 与 depth |
+| [`src/services/tavern/contextTemplate.ts`](../../src/services/tavern/contextTemplate.ts) | ST Prompt Manager 式有序组装：`assembleContext` 按可开关/重排部件拼装，main/jailbreak/作者注可覆盖，附部件编辑辅助 |
+| [`src/services/tavern/regex.ts`](../../src/services/tavern/regex.ts) | 正则脚本：对提示与回复编译/替换，`$1` 反向引用 + 宏，深度定位，整条锚定，非法正则跳过 |
+| [`src/services/tavern/prompt.ts`](../../src/services/tavern/prompt.ts) · [`stchat.ts`](../../src/services/tavern/stchat.ts) · [`stworldbook.ts`](../../src/services/tavern/stworldbook.ts) | 默认模板 + 深度插入；ST 聊天 JSONL 编解码；ST 世界书 JSON 导入导出 |
+| [`src/services/tavern/tavernStore.ts`](../../src/services/tavern/tavernStore.ts) | 酒馆数据层（zustand + localStorage `chat-demo:tavern`）：卡 / 书 / 预设 / 模板 / 正则 / 人设 CRUD，配额降级持久化，整库导出导入 |
+| [`src/services/chat/tavernTurn.ts`](../../src/services/chat/tavernTurn.ts) | 回合规划器：解析角色（单卡/群聊）+ 人设 + 模板，激活世界书，组装并宏渲染系统提示，生成深度注记、采样覆盖、上下文窗口预算与截断 |
+| [`src/components/tavern/TavernView.tsx`](../../src/components/tavern/TavernView.tsx) · [`TavernAdvanced.tsx`](../../src/components/tavern/TavernAdvanced.tsx) | 顶栏酒馆 UI：卡/书/预设/模板/正则/人设页签、卡片编辑器、群聊选择模式 |
+| [`src/components/settings/TavernSettings.tsx`](../../src/components/settings/TavernSettings.tsx) | 设置 → 酒馆：全局开关（启用、扫描深度、预算/百分比、上下文上限、递归、输出处理、默认预设/模板） |
 
 ---
 

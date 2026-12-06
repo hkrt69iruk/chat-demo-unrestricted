@@ -13,6 +13,7 @@ import {
   IconPinOutline16,
   IconSearchOutline16,
   IconSettingsOutline16,
+  IconTavernOutline16,
   IconTerminalOutline16,
   IconThinkOutline16,
   IconTrashOutline16,
@@ -34,6 +35,7 @@ import { Modal } from '../base/Modal.js'
 import { showToast } from '../base/toastState.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { closeLab, openLab, useLab } from '../../services/lab/labStore.js'
+import { useTavernView } from '../../services/tavern/tavernStore.js'
 import { openDeveloperTools } from '../session/developerToolsState.js'
 import { closeDocs, openDocs, useDocs } from '../../services/docs/docsStore.js'
 import { toggleNanoVM, toggleWebVM, useNanoVM } from '../../services/nanovm/session.js'
@@ -391,6 +393,23 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
                 <IconThinkOutline16 />
               </span>
               <span className={styles.settingsLabel}>{t('labEntry')}</span>
+            </button>
+            <button
+              type="button"
+              className={styles.settings}
+              onClick={() => {
+                closeDocs()
+                closeLab()
+                useTavernView.getState().openTavern('cards')
+                if (mobile) {
+                  closeMobileSider()
+                }
+              }}
+            >
+              <span className={styles.settingsIcon}>
+                <IconTavernOutline16 />
+              </span>
+              <span className={styles.settingsLabel}>{t('tavernEntry')}</span>
             </button>
             <button
               type="button"

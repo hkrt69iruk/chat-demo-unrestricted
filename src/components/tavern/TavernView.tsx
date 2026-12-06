@@ -1,0 +1,1333 @@
+import { useRef, useState } from 'react'
+import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
+import { Modal } from '../base/Modal.js'
+import { Select } from '../base/Select.js'
+import { Switch } from '../base/Switch.js'
+import { showToast } from '../base/toastState.js'
+import { IconCloseOutline16, IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
+import { useTranslate } from '../../i18n/index.js'
+import { addRole } from '../../services/companion.js'
+import {
+  startTavernChat,
+  startTavernGroupChat,
+  importTavernStChat,
+} from '../../services/chat/store.js'
+import { cardToRolePrompt } from '../../services/tavern/prompt.js'
+import {
+  base64ToBytes,
+  buildCardPng,
+  cardToCharaSpec,
+  characterBookToLoreBook,
+  normalizeCard,
+  parseCardBytes,
+  pngToAvatarDataUrl,
+  svgAvatar,
+} from '../../services/tavern/chara.js'
+import { loreBookToSt, parseStWorldbook } from '../../services/tavern/stworldbook.js'
+import { parseStChat, stMessagesToTurns } from '../../services/tavern/stchat.js'
+import {
+  TAVERN_LIMITS,
+  type AuthorNote,
+  type LoreBook,
+  type LoreEntry,
+  type QuickReply,
+  type TavernCard,
+  type TavernPreset,
+} from '../../services/tavern/types.js'
+import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
+import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
+import styles from './TavernView.module.css'
+
+const closeTavern = () => useTavernView.getState().closeTavern()
+
+const newId = (prefix: string) =>
+  `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+const downloadBlob = (filename: string, blob: Blob) => {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+}
+
+const dataUrlToBytes = (dataUrl: string): Uint8Array | null => {
+  const comma = dataUrl.indexOf(',')
+  if (comma < 0) {
+    return null
+  }
+  return base64ToBytes(dataUrl.slice(comma + 1))
+}
+
+const freshCard = (): TavernCard => ({
+  id: newId('c'),
+  spec: 'v3',
+  name: '',
+  description: '',
+  personality: '',
+  scenario: '',
+  firstMes: '',
+  alternateGreetings: [],
+  mesExample: '',
+  systemPrompt: '',
+  creatorNotes: '',
+  tags: [],
+  avatar: '',
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+})
+
+const freshBook = (name: string): LoreBook => ({
+  id: newId('b'),
+  name,
+  entries: [],
+  recursive: false,
+  scanDepth: 2,
+  budgetTokens: 1024,
+})
+
+const freshEntry = (): LoreEntry => ({
+  id: newId('e'),
+  keys: [],
+  secondaryKeys: [],
+  comment: '',
+  content: '',
+  constant: false,
+  selective: false,
+  caseSensitive: false,
+  wholeWord: true,
+  useRegex: false,
+  order: 100,
+  depth: 4,
+  position: 'defs',
+  enabled: true,
+})
+
+const freshPreset = (): TavernPreset => ({
+  id: newId('p'),
+  name: '',
+  temperature: -1,
+  topP: -1,
+  frequencyPenalty: 0,
+  presencePenalty: 0,
+})
+
+/* ---------------------------------- 角色卡编辑 ---------------------------------- */
+
+const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () => void }) => {
+  const t = useTranslate()
+  const { books, presets } = useTavern()
+  const [draft, setDraft] = useState<TavernCard>(initial)
+  const [presetId, setPresetId] = useState('')
+  const [greetingIndex, setGreetingIndex] = useState(0)
+  const [noteOn, setNoteOn] = useState(false)
+  const [noteText, setNoteText] = useState('')
+  const [noteDepth, setNoteDepth] = useState(4)
+  const [quickReplies, setQuickReplies] = useState<QuickReply[]>([])
+  const avatarRef = useRef<HTMLInputElement>(null)
+  const patch = (part: Partial<TavernCard>) =>
+    setDraft((prev) => ({ ...prev, ...part, updatedAt: Date.now() }))
+
+  const save = () => {
+    if (draft.name.trim() === '') {
+      showToast({ key: 'tavernCardNameRequired' })
+      return
+    }
+    useTavern.getState().upsertCard(draft)
+    showToast({ key: 'tavernCardSaved' })
+    onClose()
+  }
+
+  const openChat = () => {
+    if (draft.name.trim() === '') {
+      showToast({ key: 'tavernCardNameRequired' })
+      return
+    }
+    useTavern.getState().upsertCard(draft)
+    const authorNote: AuthorNote | undefined =
+      noteOn && noteText.trim() !== ''
+        ? { content: noteText.slice(0, TAVERN_LIMITS.AUTH_NOTE), depth: noteDepth, enabled: true }
+        : undefined
+    const cleanedQuick = quickReplies.filter(
+      (item) => item.label.trim() !== '' && item.text.trim() !== ''
+    )
+    const id = startTavernChat(draft.id, {
+      ...(presetId ? { presetId } : {}),
+      ...(greetingIndex > 0 ? { greetingIndex } : {}),
+      ...(authorNote ? { authorNote } : {}),
+      ...(cleanedQuick.length ? { quickReplies: cleanedQuick } : {}),
+    })
+    if (id === null) {
+      showToast({ key: 'tavernChatFailed' })
+      return
+    }
+    closeTavern()
+  }
+
+  const addAsRole = () => {
+    const book = draft.bookId ? books.find((item) => item.id === draft.bookId) : undefined
+    const constantText = (book?.entries ?? [])
+      .filter((entry) => entry.enabled && entry.constant)
+      .map((entry) => entry.content)
+      .join('\n\n')
+    const role = addRole({
+      name: draft.name.slice(0, TAVERN_LIMITS.NAME) || 'Role',
+      prompt: cardToRolePrompt(draft, constantText),
+      avatar: draft.avatar,
+    })
+    showToast({ key: 'tavernRoleAdded', params: { name: role.name } })
+  }
+
+  const exportCard = () => {
+    const book = draft.bookId ? books.find((item) => item.id === draft.bookId) : null
+    const png = draft.avatar.startsWith('data:image/png') ? dataUrlToBytes(draft.avatar) : null
+    try {
+      if (png) {
+        const bytes = buildCardPng(png, draft, book ?? null)
+        const buffer = bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength
+        ) as ArrayBuffer
+        downloadBlob(`${draft.name || 'card'}.png`, new Blob([buffer], { type: 'image/png' }))
+      } else {
+        const spec = cardToCharaSpec(draft, book ?? null)
+        downloadBlob(
+          `${draft.name || 'card'}.json`,
+          new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' })
+        )
+      }
+    } catch {
+      showToast({ key: 'tavernExportFailed' })
+    }
+  }
+
+  const greetingOptions = [draft.firstMes, ...draft.alternateGreetings]
+
+  return (
+    <Modal
+      title={draft.name || t('tavernNewCard')}
+      closable
+      onClose={onClose}
+      contentStyle={{ width: 'min(860px, 94vw)', maxHeight: '88vh' }}
+      mainClassName={styles.editorMain}
+      footer={
+        <div className={styles.editorFooter}>
+          <Button variant="primary" size="m" onClick={openChat}>
+            {t('tavernCardChat')}
+          </Button>
+          <Button variant="outlined" size="m" onClick={save}>
+            {t('tavernCardSave')}
+          </Button>
+          <Button variant="outlined" size="m" onClick={addAsRole}>
+            {t('tavernCardAddRole')}
+          </Button>
+          <Button variant="outlined" size="m" onClick={exportCard}>
+            {t('tavernCardExport')}
+          </Button>
+          <Button
+            variant="dangerOutlined"
+            size="m"
+            onClick={() => {
+              useTavern.getState().deleteCard(draft.id)
+              showToast({ key: 'tavernCardDeleted' })
+              onClose()
+            }}
+          >
+            {t('delete')}
+          </Button>
+        </div>
+      }
+    >
+      <div className={styles.editorGrid}>
+        <div className={styles.avatarCell}>
+          {draft.avatar === '' ? (
+            <div className={styles.avatarFallback}>{(draft.name || '?').slice(0, 1)}</div>
+          ) : (
+            <img className={styles.avatar} src={draft.avatar} alt="" />
+          )}
+          <input
+            ref={avatarRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            style={{ display: 'none' }}
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (!file) {
+                return
+              }
+              void file
+                .slice(0, 3_000_000)
+                .arrayBuffer()
+                .then((buffer) => {
+                  const type = file.type === 'image/png' ? 'image/png' : file.type
+                  const bytes = new Uint8Array(buffer)
+                  let binary = ''
+                  for (const byte of bytes) {
+                    binary += String.fromCharCode(byte)
+                  }
+                  patch({ avatar: `data:${type};base64,${btoa(binary)}`.slice(0, 3_000_000) })
+                })
+            }}
+          />
+          <Button variant="outlined" size="s" onClick={() => avatarRef.current?.click()}>
+            {t('tavernCardAvatarPick')}
+          </Button>
+        </div>
+        <label className={styles.field}>
+          <span>{t('tavernCardName')}</span>
+          <input
+            className={styles.input}
+            value={draft.name}
+            maxLength={TAVERN_LIMITS.NAME}
+            onChange={(event) => patch({ name: event.target.value })}
+          />
+        </label>
+        <label className={styles.field}>
+          <span>{t('tavernCardTags')}</span>
+          <input
+            className={styles.input}
+            value={draft.tags.join(', ')}
+            placeholder={t('tavernTagsPlaceholder')}
+            onChange={(event) =>
+              patch({
+                tags: event.target.value
+                  .split(',')
+                  .map((item) => item.trim().slice(0, TAVERN_LIMITS.TAG))
+                  .filter((item) => item !== '')
+                  .slice(0, TAVERN_LIMITS.TAGS),
+              })
+            }
+          />
+        </label>
+        {(
+          [
+            ['description', t('tavernCardDescription'), 8],
+            ['personality', t('tavernCardPersonality'), 4],
+            ['scenario', t('tavernCardScenario'), 4],
+            ['firstMes', t('tavernCardFirstMes'), 4],
+            ['mesExample', t('tavernCardMesExample'), 8],
+            ['systemPrompt', t('tavernCardSystemPrompt'), 5],
+            ['creatorNotes', t('tavernCardCreatorNotes'), 3],
+          ] as const
+        ).map(([key, label, rows]) => (
+          <label
+            key={key}
+            className={
+              key === 'description' || key === 'mesExample' ? styles.fieldWide : styles.field
+            }
+          >
+            <span>{label}</span>
+            <textarea
+              className={styles.textarea}
+              rows={rows}
+              value={draft[key]}
+              maxLength={TAVERN_LIMITS.FIELD}
+              onChange={(event) =>
+                patch({
+                  [key]: event.target.value.slice(0, TAVERN_LIMITS.FIELD),
+                } as Partial<TavernCard>)
+              }
+            />
+          </label>
+        ))}
+        <div className={styles.fieldWide}>
+          <span className={styles.fieldLabel}>{t('tavernCardGreetings')}</span>
+          {draft.alternateGreetings.map((greeting, index) => (
+            <div key={index} className={styles.altRow}>
+              <textarea
+                className={styles.textarea}
+                rows={3}
+                value={greeting}
+                maxLength={TAVERN_LIMITS.FIELD}
+                onChange={(event) => {
+                  const next = [...draft.alternateGreetings]
+                  next[index] = event.target.value.slice(0, TAVERN_LIMITS.FIELD)
+                  patch({ alternateGreetings: next })
+                }}
+              />
+              <IconButton
+                size="xs"
+                icon={<IconTrashOutline16 />}
+                aria-label={t('delete')}
+                onClick={() =>
+                  patch({
+                    alternateGreetings: draft.alternateGreetings.filter((_, i) => i !== index),
+                  })
+                }
+              />
+            </div>
+          ))}
+          {draft.alternateGreetings.length < TAVERN_LIMITS.GREETINGS ? (
+            <Button
+              variant="outlined"
+              size="s"
+              onClick={() => patch({ alternateGreetings: [...draft.alternateGreetings, ''] })}
+            >
+              {t('tavernCardGreetingAdd')}
+            </Button>
+          ) : null}
+        </div>
+        <div className={styles.startRow}>
+          <label className={styles.smallField}>
+            <span className={styles.fieldLabel}>{t('tavernGreetingLabel')}</span>
+            <Select
+              value={String(greetingIndex)}
+              options={greetingOptions.map((_, index) => ({
+                value: String(index),
+                label: `${index + 1}`,
+              }))}
+              onChange={(value) => setGreetingIndex(Number(value))}
+              ariaLabel={t('tavernGreetingLabel')}
+            />
+          </label>
+          <label className={styles.smallField}>
+            <span className={styles.fieldLabel}>{t('tavernPresetLabel')}</span>
+            <Select
+              value={presetId}
+              options={[
+                { value: '', label: t('tavernPresetGlobal') },
+                ...presets.map((preset) => ({ value: preset.id, label: preset.name || '—' })),
+              ]}
+              onChange={setPresetId}
+              ariaLabel={t('tavernPresetLabel')}
+            />
+          </label>
+          <label className={styles.smallField}>
+            <span className={styles.fieldLabel}>{t('tavernBookLabel')}</span>
+            <Select
+              value={draft.bookId ?? ''}
+              options={[
+                { value: '', label: t('tavernBookNone') },
+                ...books.map((book) => ({ value: book.id, label: book.name || '—' })),
+              ]}
+              onChange={(value) =>
+                patch({ ...(value ? { bookId: value } : { bookId: undefined }) })
+              }
+              ariaLabel={t('tavernBookLabel')}
+            />
+          </label>
+        </div>
+        <div className={styles.noteRow}>
+          <Switch checked={noteOn} onChange={setNoteOn} label={t('tavernAuthorNote')} />
+          {noteOn ? (
+            <>
+              <input
+                className={styles.inputWide}
+                value={noteText}
+                maxLength={TAVERN_LIMITS.AUTH_NOTE}
+                placeholder={t('tavernAuthorNotePlaceholder')}
+                onChange={(event) => setNoteText(event.target.value)}
+              />
+              <input
+                className={styles.numInput}
+                type="number"
+                min={1}
+                max={TAVERN_LIMITS.DEPTH_MAX}
+                value={noteDepth}
+                onChange={(event) =>
+                  setNoteDepth(
+                    Math.min(Math.max(Number(event.target.value) || 1, 1), TAVERN_LIMITS.DEPTH_MAX)
+                  )
+                }
+                aria-label={t('tavernAuthorNoteDepth')}
+              />
+            </>
+          ) : null}
+        </div>
+        <div className={styles.fieldWide}>
+          <span className={styles.fieldLabel}>{t('tavernQuickReplies')}</span>
+          {quickReplies.map((quick, index) => (
+            <div key={quick.id} className={styles.altRow}>
+              <input
+                className={styles.input}
+                value={quick.label}
+                maxLength={TAVERN_LIMITS.QUICK_LABEL}
+                placeholder={t('tavernQuickLabel')}
+                onChange={(event) => {
+                  const next = [...quickReplies]
+                  next[index] = { ...quick, label: event.target.value }
+                  setQuickReplies(next)
+                }}
+              />
+              <input
+                className={styles.input}
+                value={quick.text}
+                maxLength={TAVERN_LIMITS.QUICK_TEXT}
+                placeholder={t('tavernQuickText')}
+                onChange={(event) => {
+                  const next = [...quickReplies]
+                  next[index] = { ...quick, text: event.target.value }
+                  setQuickReplies(next)
+                }}
+              />
+              <IconButton
+                size="xs"
+                icon={<IconTrashOutline16 />}
+                aria-label={t('delete')}
+                onClick={() => setQuickReplies(quickReplies.filter((_, i) => i !== index))}
+              />
+            </div>
+          ))}
+          {quickReplies.length < TAVERN_LIMITS.QUICK_REPLIES ? (
+            <Button
+              variant="outlined"
+              size="s"
+              onClick={() =>
+                setQuickReplies([
+                  ...quickReplies,
+                  { id: `q${Date.now().toString(36)}-${quickReplies.length}`, label: '', text: '' },
+                ])
+              }
+            >
+              {t('tavernQuickAdd')}
+            </Button>
+          ) : null}
+          <span className={styles.hint}>{t('tavernQuickHint')}</span>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+/* ---------------------------------- 世界书编辑 ---------------------------------- */
+
+const EntryRow = ({
+  entry,
+  onChange,
+  onDelete,
+}: {
+  entry: LoreEntry
+  onChange: (next: LoreEntry) => void
+  onDelete: () => void
+}) => {
+  const t = useTranslate()
+  const [open, setOpen] = useState(false)
+  const patch = (part: Partial<LoreEntry>) => onChange({ ...entry, ...part })
+  return (
+    <div className={styles.entryRow}>
+      <div className={styles.entryHead}>
+        <Switch
+          checked={entry.enabled}
+          onChange={(value) => patch({ enabled: value })}
+          label={entry.comment || entry.keys.join(', ') || t('tavernBookEntryEnabled')}
+        />
+        <button type="button" className={styles.entryTitle} onClick={() => setOpen(!open)}>
+          {entry.comment ||
+            entry.keys.join(', ') ||
+            (entry.constant ? t('tavernBookEntryConstant') : '—')}
+        </button>
+        <span className={styles.entryMeta}>
+          {entry.constant ? 'C' : ''}
+          {entry.useRegex ? 'R' : ''}
+          {entry.position === 'depth' ? `@${entry.depth}` : `#${entry.order}`}
+        </span>
+        <IconButton
+          size="xs"
+          icon={<IconTrashOutline16 />}
+          aria-label={t('delete')}
+          onClick={onDelete}
+        />
+      </div>
+      {open ? (
+        <div className={styles.entryBody}>
+          <input
+            className={styles.input}
+            value={entry.comment}
+            placeholder={t('tavernBookEntryComment')}
+            maxLength={TAVERN_LIMITS.NAME}
+            onChange={(event) => patch({ comment: event.target.value })}
+          />
+          <input
+            className={styles.input}
+            value={entry.keys.join(', ')}
+            placeholder={t('tavernBookEntryKeys')}
+            onChange={(event) =>
+              patch({
+                keys: event.target.value
+                  .split(',')
+                  .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
+                  .filter((item) => item !== '')
+                  .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
+              })
+            }
+          />
+          <input
+            className={styles.input}
+            value={entry.secondaryKeys.join(', ')}
+            placeholder={t('tavernBookEntrySecondary')}
+            onChange={(event) =>
+              patch({
+                secondaryKeys: event.target.value
+                  .split(',')
+                  .map((item) => item.trim().slice(0, TAVERN_LIMITS.KEY))
+                  .filter((item) => item !== '')
+                  .slice(0, TAVERN_LIMITS.KEYS_PER_ENTRY),
+              })
+            }
+          />
+          <textarea
+            className={styles.textarea}
+            rows={4}
+            value={entry.content}
+            maxLength={TAVERN_LIMITS.ENTRY_CONTENT}
+            onChange={(event) => patch({ content: event.target.value })}
+          />
+          <div className={styles.entryFlags}>
+            <Select
+              value={entry.position}
+              options={[
+                { value: 'defs', label: t('tavernPosDefs') },
+                { value: 'depth', label: t('tavernPosDepth') },
+              ]}
+              onChange={(value) => patch({ position: value })}
+              ariaLabel={t('tavernBookEntryPosition')}
+            />
+            <input
+              className={styles.numInput}
+              type="number"
+              min={0}
+              max={999}
+              value={entry.order}
+              onChange={(event) =>
+                patch({ order: Math.min(Math.max(Number(event.target.value) || 0, 0), 999) })
+              }
+              aria-label={t('tavernBookEntryOrder')}
+            />
+            <input
+              className={styles.numInput}
+              type="number"
+              min={1}
+              max={TAVERN_LIMITS.DEPTH_MAX}
+              value={entry.depth}
+              onChange={(event) =>
+                patch({
+                  depth: Math.min(
+                    Math.max(Number(event.target.value) || 1, 1),
+                    TAVERN_LIMITS.DEPTH_MAX
+                  ),
+                })
+              }
+              aria-label={t('tavernBookEntryDepth')}
+            />
+            <label className={styles.flag}>
+              <Switch
+                checked={entry.constant}
+                onChange={(value) => patch({ constant: value })}
+                label={t('tavernBookEntryConstant')}
+              />
+            </label>
+            <label className={styles.flag}>
+              <Switch
+                checked={entry.selective}
+                onChange={(value) => patch({ selective: value })}
+                label={t('tavernBookEntrySelective')}
+              />
+            </label>
+            <label className={styles.flag}>
+              <Switch
+                checked={entry.caseSensitive}
+                onChange={(value) => patch({ caseSensitive: value })}
+                label={t('tavernBookEntryCase')}
+              />
+            </label>
+            <label className={styles.flag}>
+              <Switch
+                checked={entry.wholeWord}
+                onChange={(value) => patch({ wholeWord: value })}
+                label={t('tavernBookEntryWhole')}
+              />
+            </label>
+            <label className={styles.flag}>
+              <Switch
+                checked={entry.useRegex}
+                onChange={(value) => patch({ useRegex: value })}
+                label={t('tavernBookEntryRegex')}
+              />
+            </label>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }) => {
+  const t = useTranslate()
+  const book = useTavern((state) => state.books.find((item) => item.id === bookId))
+  if (!book) {
+    return null
+  }
+  const patch = (part: Partial<LoreBook>) => useTavern.getState().upsertBook({ ...book, ...part })
+  return (
+    <Modal
+      title={book.name || t('tavernTabBooks')}
+      closable
+      onClose={onClose}
+      contentStyle={{ width: 'min(860px, 94vw)', maxHeight: '88vh' }}
+      mainClassName={styles.editorMain}
+      footer={
+        <div className={styles.editorFooter}>
+          <Button
+            variant="outlined"
+            size="m"
+            onClick={() => {
+              const name = book.name.trim() || 'worldbook'
+              downloadBlob(
+                `${name}.json`,
+                new Blob([JSON.stringify(loreBookToSt(book), null, 2)], {
+                  type: 'application/json',
+                })
+              )
+            }}
+          >
+            {t('tavernBookExport')}
+          </Button>
+          <Button variant="primary" size="m" onClick={onClose}>
+            {t('close')}
+          </Button>
+        </div>
+      }
+    >
+      <div className={styles.bookMeta}>
+        <input
+          className={styles.input}
+          value={book.name}
+          maxLength={TAVERN_LIMITS.BOOK_NAME}
+          placeholder={t('tavernBookName')}
+          onChange={(event) => patch({ name: event.target.value })}
+        />
+        <label className={styles.flag}>
+          {t('tavernBookScanDepth')}
+          <input
+            className={styles.numInput}
+            type="number"
+            min={1}
+            max={10}
+            value={book.scanDepth}
+            onChange={(event) =>
+              patch({ scanDepth: Math.min(Math.max(Number(event.target.value) || 2, 1), 10) })
+            }
+          />
+        </label>
+        <label className={styles.flag}>
+          {t('tavernBookBudget')}
+          <input
+            className={styles.numInput}
+            type="number"
+            min={100}
+            max={32000}
+            step={128}
+            value={book.budgetTokens}
+            onChange={(event) =>
+              patch({
+                budgetTokens: Math.min(Math.max(Number(event.target.value) || 1024, 100), 32000),
+              })
+            }
+          />
+        </label>
+        <Switch
+          checked={book.recursive}
+          onChange={(value) => patch({ recursive: value })}
+          label={t('tavernBookRecursive')}
+        />
+      </div>
+      {book.entries.map((entry) => (
+        <EntryRow
+          key={entry.id}
+          entry={entry}
+          onChange={(next) =>
+            patch({ entries: book.entries.map((item) => (item.id === next.id ? next : item)) })
+          }
+          onDelete={() => patch({ entries: book.entries.filter((item) => item.id !== entry.id) })}
+        />
+      ))}
+      <Button
+        variant="outlined"
+        size="s"
+        onClick={() => {
+          if (book.entries.length >= TAVERN_LIMITS.ENTRIES_PER_BOOK) {
+            showToast({ key: 'tavernBookEntryLimit' })
+            return
+          }
+          patch({ entries: [...book.entries, freshEntry()] })
+        }}
+      >
+        {t('tavernBookAddEntry')}
+      </Button>
+    </Modal>
+  )
+}
+
+/* ---------------------------------- 主视图 ---------------------------------- */
+
+export const TavernView = () => {
+  const t = useTranslate()
+  const tab = useTavernView((state) => state.tab)
+  const setTab = useTavernView((state) => state.setTab)
+  const cards = useTavern((state) => state.cards)
+  const books = useTavern((state) => state.books)
+  const presets = useTavern((state) => state.presets)
+  const persona = useTavern((state) => state.persona)
+  const userName = useTavern((state) => state.userName)
+  const [editingCard, setEditingCard] = useState<TavernCard | null>(null)
+  const [editingBook, setEditingBook] = useState<string | null>(null)
+  const [groupMode, setGroupMode] = useState(false)
+  const [groupSel, setGroupSel] = useState<string[]>([])
+  const cardFileRef = useRef<HTMLInputElement>(null)
+  const bookFileRef = useRef<HTMLInputElement>(null)
+  const chatFileRef = useRef<HTMLInputElement>(null)
+  const libFileRef = useRef<HTMLInputElement>(null)
+
+  const importCards = async (files: File[]) => {
+    let ok = 0
+    for (const file of files) {
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer())
+        const parsed = parseCardBytes(bytes)
+        const card = normalizeCard(parsed.card)
+        if (!card) {
+          continue
+        }
+        const raw = parsed.card as Record<string, unknown>
+        const bookRaw =
+          (raw.data as Record<string, unknown> | undefined)?.character_book ?? raw.character_book
+        const embedded = characterBookToLoreBook(bookRaw, card.name)
+        if (embedded) {
+          useTavern.getState().upsertBook({
+            ...freshBook(`${card.name} Book`),
+            id: embedded.bookId,
+            entries: embedded.entries,
+          })
+          card.bookId = embedded.bookId
+        }
+        card.avatar = parsed.png ? pngToAvatarDataUrl(parsed.png) : svgAvatar(card.name)
+        if (!useTavern.getState().upsertCard(card)) {
+          showToast({ key: 'tavernCardLimit' })
+          break
+        }
+        ok += 1
+      } catch {
+        showToast({ key: 'tavernImportFailed', params: { name: file.name.slice(0, 40) } })
+      }
+    }
+    if (ok > 0) {
+      showToast({ key: 'tavernImported', params: { count: ok } })
+    }
+  }
+
+  const importBookFile = async (file: File) => {
+    try {
+      const json = JSON.parse(await file.text()) as unknown
+      const book = parseStWorldbook(json)
+      if (!book) {
+        showToast({ key: 'tavernImportFailed', params: { name: file.name.slice(0, 40) } })
+        return
+      }
+      useTavern.getState().upsertBook(book)
+      showToast({ key: 'tavernBookImported', params: { count: book.entries.length } })
+    } catch {
+      showToast({ key: 'tavernImportFailed', params: { name: file.name.slice(0, 40) } })
+    }
+  }
+
+  const importChatFile = async (file: File) => {
+    try {
+      const parsed = parseStChat(await file.text())
+      if (!parsed) {
+        showToast({ key: 'tavernImportFailed', params: { name: file.name.slice(0, 40) } })
+        return
+      }
+      const turns = stMessagesToTurns(
+        parsed.messages,
+        parsed.header.character_name,
+        parsed.header.user_name
+      )
+      const state = useTavern.getState()
+      const card =
+        state.cards.find(
+          (item) => item.name.toLowerCase() === parsed.header.character_name.toLowerCase()
+        ) ??
+        (() => {
+          const created: TavernCard = {
+            ...freshCard(),
+            name: parsed.header.character_name || 'Char',
+          }
+          if (!state.upsertCard(created)) {
+            return null
+          }
+          return created
+        })()
+      if (!card) {
+        showToast({ key: 'tavernCardLimit' })
+        return
+      }
+      const id = importTavernStChat({
+        cardId: card.id,
+        userName: parsed.header.user_name,
+        turns: turns.map((turn) => ({ role: turn.role, text: turn.content })),
+      })
+      if (id) {
+        closeTavern()
+      } else {
+        showToast({ key: 'tavernChatFailed' })
+      }
+    } catch {
+      showToast({ key: 'tavernImportFailed', params: { name: file.name.slice(0, 40) } })
+    }
+  }
+
+  return (
+    <div className={styles.view}>
+      <div className={styles.header}>
+        <div className={styles.heading}>
+          <div className={styles.title}>{t('tavernTitle')}</div>
+          <div className={styles.subtitle}>{t('tavernSubtitle')}</div>
+        </div>
+        <div className={styles.tabs} role="tablist">
+          {(
+            [
+              ['cards', t('tavernTabCards')],
+              ['books', t('tavernTabBooks')],
+              ['presets', t('tavernTabPresets')],
+              ['templates', t('tavernTabTemplates')],
+              ['regex', t('tavernTabRegex')],
+              ['personas', t('tavernTabPersonas')],
+              ['settings', t('tavernTabSettings')],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              className={tab === key ? styles.tabActive : styles.tab}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <IconButton
+          size="xl"
+          tone="primary"
+          icon={<IconCloseOutline16 />}
+          aria-label={t('close')}
+          onClick={closeTavern}
+        />
+      </div>
+
+      {tab === 'cards' ? (
+        <div className={styles.pane}>
+          <div className={styles.toolbar}>
+            <input
+              ref={cardFileRef}
+              type="file"
+              accept="image/png,.png,.json"
+              multiple
+              style={{ display: 'none' }}
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? [])
+                event.target.value = ''
+                void importCards(files)
+              }}
+            />
+            <Button variant="primary" size="m" onClick={() => cardFileRef.current?.click()}>
+              {t('tavernImportCards')}
+            </Button>
+            <Button variant="outlined" size="m" onClick={() => setEditingCard(freshCard())}>
+              {t('tavernNewCard')}
+            </Button>
+            <input
+              ref={chatFileRef}
+              type="file"
+              accept=".jsonl,.jsonl"
+              style={{ display: 'none' }}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) {
+                  void importChatFile(file)
+                }
+              }}
+            />
+            <Button variant="outlined" size="m" onClick={() => chatFileRef.current?.click()}>
+              {t('tavernImportChat')}
+            </Button>
+            <Button
+              variant={groupMode ? 'primary' : 'outlined'}
+              size="m"
+              onClick={() => {
+                setGroupMode((value) => !value)
+                setGroupSel([])
+              }}
+            >
+              {t('tavernGroupMode')}
+            </Button>
+            {groupMode ? (
+              <>
+                <span className={styles.count}>
+                  {t('tavernGroupSelected', { count: groupSel.length })}
+                </span>
+                <Button
+                  variant="primary"
+                  size="m"
+                  onClick={() => {
+                    if (groupSel.length < 2) {
+                      showToast({ key: 'tavernGroupNeedTwo' })
+                      return
+                    }
+                    const id = startTavernGroupChat(groupSel)
+                    if (id) {
+                      closeTavern()
+                    } else {
+                      showToast({ key: 'tavernChatFailed' })
+                    }
+                  }}
+                >
+                  {t('tavernGroupStart')}
+                </Button>
+                <Button variant="outlined" size="m" onClick={() => setGroupSel([])}>
+                  {t('tavernGroupClear')}
+                </Button>
+              </>
+            ) : (
+              <span className={styles.count}>{cards.length}</span>
+            )}
+          </div>
+          {groupMode ? <div className={styles.hint}>{t('tavernGroupHint')}</div> : null}
+          {cards.length === 0 ? (
+            <div className={styles.empty}>{t('tavernNoCards')}</div>
+          ) : (
+            <div className={styles.grid}>
+              {cards.map((card) => {
+                const selected = groupSel.includes(card.id)
+                const toggleSelect = () =>
+                  setGroupSel((prev) => {
+                    if (prev.includes(card.id)) {
+                      return prev.filter((id) => id !== card.id)
+                    }
+                    if (prev.length >= TAVERN_LIMITS.GROUP_CARDS) {
+                      showToast({ key: 'tavernGroupMax' })
+                      return prev
+                    }
+                    return [...prev, card.id]
+                  })
+                return (
+                  <div
+                    key={card.id}
+                    className={
+                      groupMode && selected ? `${styles.tile} ${styles.tileSelected}` : styles.tile
+                    }
+                    onClick={groupMode ? toggleSelect : undefined}
+                    role={groupMode ? 'button' : undefined}
+                    tabIndex={groupMode ? 0 : undefined}
+                    onKeyDown={
+                      groupMode
+                        ? (event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault()
+                              toggleSelect()
+                            }
+                          }
+                        : undefined
+                    }
+                  >
+                    {groupMode ? (
+                      <div className={styles.tileCheck} aria-hidden>
+                        {selected ? '✓' : ''}
+                      </div>
+                    ) : null}
+                    {card.avatar === '' ? (
+                      <div className={styles.tileAvatarFallback}>
+                        {(card.name || '?').slice(0, 1)}
+                      </div>
+                    ) : (
+                      <img className={styles.tileAvatar} src={card.avatar} alt="" />
+                    )}
+                    <div className={styles.tileName} title={card.name}>
+                      {card.name}
+                    </div>
+                    {card.tags.length ? (
+                      <div className={styles.tileTags}>{card.tags.slice(0, 3).join(' · ')}</div>
+                    ) : null}
+                    {groupMode ? null : (
+                      <div className={styles.tileActions}>
+                        <Button
+                          variant="primary"
+                          size="s"
+                          onClick={() => {
+                            const id = startTavernChat(card.id)
+                            if (id) {
+                              closeTavern()
+                            } else {
+                              showToast({ key: 'tavernChatFailed' })
+                            }
+                          }}
+                        >
+                          {t('tavernCardChat')}
+                        </Button>
+                        <IconButton
+                          size="xs"
+                          icon={<IconEditOutline16 />}
+                          aria-label={t('tavernCardEdit')}
+                          onClick={() => setEditingCard(card)}
+                        />
+                        <IconButton
+                          size="xs"
+                          icon={<IconTrashOutline16 />}
+                          aria-label={t('delete')}
+                          onClick={() => {
+                            useTavern.getState().deleteCard(card.id)
+                            showToast({ key: 'tavernCardDeleted' })
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {tab === 'books' ? (
+        <div className={styles.pane}>
+          <div className={styles.toolbar}>
+            <input
+              ref={bookFileRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) {
+                  void importBookFile(file)
+                }
+              }}
+            />
+            <Button variant="primary" size="m" onClick={() => bookFileRef.current?.click()}>
+              {t('tavernBookImport')}
+            </Button>
+            <Button
+              variant="outlined"
+              size="m"
+              onClick={() => {
+                const state = useTavern.getState()
+                if (state.books.length >= TAVERN_LIMITS.BOOKS) {
+                  showToast({ key: 'tavernBookLimit' })
+                  return
+                }
+                const book = freshBook('')
+                state.upsertBook(book)
+                setEditingBook(book.id)
+              }}
+            >
+              {t('tavernNewBook')}
+            </Button>
+            <span className={styles.count}>{books.length}</span>
+          </div>
+          {books.length === 0 ? (
+            <div className={styles.empty}>{t('tavernNoBooks')}</div>
+          ) : (
+            <div className={styles.list}>
+              {books.map((book) => (
+                <div key={book.id} className={styles.listRow}>
+                  <button
+                    type="button"
+                    className={styles.listTitle}
+                    onClick={() => setEditingBook(book.id)}
+                  >
+                    {book.name || '—'}
+                  </button>
+                  <span className={styles.entryMeta}>
+                    {book.entries.filter((entry) => entry.enabled).length}/{book.entries.length}
+                  </span>
+                  <IconButton
+                    size="xs"
+                    icon={<IconEditOutline16 />}
+                    aria-label={t('tavernCardEdit')}
+                    onClick={() => setEditingBook(book.id)}
+                  />
+                  <IconButton
+                    size="xs"
+                    icon={<IconTrashOutline16 />}
+                    aria-label={t('delete')}
+                    onClick={() => useTavern.getState().deleteBook(book.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {tab === 'presets' ? (
+        <div className={styles.pane}>
+          <div className={styles.toolbar}>
+            <Button
+              variant="primary"
+              size="m"
+              onClick={() => {
+                const state = useTavern.getState()
+                if (state.presets.length >= TAVERN_LIMITS.PRESETS) {
+                  showToast({ key: 'tavernPresetLimit' })
+                  return
+                }
+                state.upsertPreset(freshPreset())
+              }}
+            >
+              {t('tavernPresetAdd')}
+            </Button>
+            <span className={styles.hint}>{t('tavernPresetHint')}</span>
+            <span className={styles.count}>{presets.length}</span>
+          </div>
+          {presets.length === 0 ? (
+            <div className={styles.empty}>{t('tavernNoPresets')}</div>
+          ) : (
+            <div className={styles.list}>
+              {presets.map((preset) => {
+                const patchPreset = (part: Partial<TavernPreset>) =>
+                  useTavern.getState().upsertPreset({ ...preset, ...part })
+                const num = (value: string, min: number, max: number, fallback: number) => {
+                  const parsed = Number(value)
+                  return Number.isFinite(parsed) ? Math.min(Math.max(parsed, min), max) : fallback
+                }
+                return (
+                  <div key={preset.id} className={styles.listRow}>
+                    <input
+                      className={styles.input}
+                      value={preset.name}
+                      maxLength={TAVERN_LIMITS.NAME}
+                      placeholder={t('tavernPresetName')}
+                      onChange={(event) => patchPreset({ name: event.target.value })}
+                    />
+                    {(
+                      [
+                        ['temperature', t('tavernPresetTemperature'), -1, 2, 0.1],
+                        ['topP', t('tavernPresetTopP'), -1, 1, 0.05],
+                        ['frequencyPenalty', t('tavernPresetFreq'), 0, 2, 0.1],
+                        ['presencePenalty', t('tavernPresetPres'), 0, 2, 0.1],
+                      ] as const
+                    ).map(([key, label, min, max, step]) => (
+                      <label key={key} className={styles.flag}>
+                        <span className={styles.fieldLabel}>{label}</span>
+                        <input
+                          className={styles.numInput}
+                          type="number"
+                          min={min}
+                          max={max}
+                          step={step}
+                          value={preset[key]}
+                          onChange={(event) =>
+                            patchPreset({
+                              [key]: num(event.target.value, min, max, preset[key]),
+                            } as Partial<TavernPreset>)
+                          }
+                        />
+                      </label>
+                    ))}
+                    <IconButton
+                      size="xs"
+                      icon={<IconTrashOutline16 />}
+                      aria-label={t('delete')}
+                      onClick={() => useTavern.getState().deletePreset(preset.id)}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {tab === 'settings' ? (
+        <div className={styles.pane}>
+          <div className={styles.form}>
+            <label className={styles.fieldWide}>
+              <span className={styles.fieldLabel}>{t('tavernUserName')}</span>
+              <input
+                className={styles.input}
+                value={userName}
+                maxLength={TAVERN_LIMITS.USER_NAME}
+                placeholder={t('tavernUserNamePlaceholder')}
+                onChange={(event) => useTavern.getState().setUserName(event.target.value)}
+              />
+              <span className={styles.hint}>{t('tavernUserNameDesc')}</span>
+            </label>
+            <label className={styles.fieldWide}>
+              <span className={styles.fieldLabel}>{t('tavernPersona')}</span>
+              <textarea
+                className={styles.textarea}
+                rows={5}
+                value={persona}
+                maxLength={TAVERN_LIMITS.PERSONA}
+                placeholder={t('tavernPersonaPlaceholder')}
+                onChange={(event) => useTavern.getState().setPersona(event.target.value)}
+              />
+              <span className={styles.hint}>{t('tavernPersonaDesc')}</span>
+            </label>
+            <div className={styles.toolbar}>
+              <Button
+                variant="outlined"
+                size="m"
+                onClick={() => {
+                  const json = useTavern.getState().exportTavern()
+                  downloadBlob('tavern.json', new Blob([json], { type: 'application/json' }))
+                }}
+              >
+                {t('tavernExportAll')}
+              </Button>
+              <input
+                ref={libFileRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) {
+                    return
+                  }
+                  void file.text().then((text) => {
+                    let result = { ok: false }
+                    try {
+                      result = useTavern.getState().importTavern(text)
+                    } catch {
+                      result = { ok: false }
+                    }
+                    showToast({
+                      key: result.ok ? 'tavernImportAllDone' : 'tavernImportAllFailed',
+                    })
+                  })
+                }}
+              />
+              <Button variant="outlined" size="m" onClick={() => libFileRef.current?.click()}>
+                {t('tavernImportAll')}
+              </Button>
+            </div>
+            <p className={styles.hint}>{t('tavernLicenseNote')}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'templates' ? <TemplatesPane /> : null}
+      {tab === 'regex' ? <RegexPane /> : null}
+      {tab === 'personas' ? <PersonasPane /> : null}
+
+      {editingCard ? <CardEditor card={editingCard} onClose={() => setEditingCard(null)} /> : null}
+      {editingBook ? (
+        <BookEditor bookId={editingBook} onClose={() => setEditingBook(null)} />
+      ) : null}
+    </div>
+  )
+}
+
+/** 顶栏入口按钮：打开酒馆 · 角色卡页 */
+export const openTavernCards = () => {
+  useTavernView.getState().openTavern('cards')
+}

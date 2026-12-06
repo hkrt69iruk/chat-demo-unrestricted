@@ -96,6 +96,17 @@
 | 浏览器工具 | 子会话深度上限     | `2`（1–8）                | `chat-demo:agent-subsession-depth`         | 不受影响             |
 | 浏览器工具 | 子会话轮数上限     | `6`（1–20）               | `chat-demo:agent-subsession-rounds`        | 不受影响             |
 | 统计       | 自定义计费规则     | 空                        | `chat-demo:pricing-rules`                  | 不受影响             |
+| 酒馆       | 角色卡 / 世界书 / 预设 / 模板 / 正则 / 人设 | 空库 | `chat-demo:tavern`            | 随存储模式清除       |
+| 酒馆       | 启用酒馆模式         | 开                        | `chat-demo:tavern-enabled`                  | 不受影响             |
+| 酒馆       | 世界书扫描深度       | `2`（1–10）               | `chat-demo:tavern-scan-depth`              | 不受影响             |
+| 酒馆       | 世界书注入预算       | `1024`（1–32000）         | `chat-demo:tavern-budget-tokens`           | 不受影响             |
+| 酒馆       | 预算按上下文百分比   | 关                        | `chat-demo:tavern-budget-percent`          | 不受影响             |
+| 酒馆       | 上下文占用上限       | `80`（10–100）            | `chat-demo:tavern-context-percent`         | 不受影响             |
+| 酒馆       | 全局递归激活         | 关                        | `chat-demo:tavern-recursive-scan`          | 不受影响             |
+| 酒馆       | 裁掉不完整句         | 关                        | `chat-demo:tavern-trim-incomplete`         | 不受影响             |
+| 酒馆       | 回复按 Markdown 渲染 | 开                        | `chat-demo:tavern-markdown`                | 不受影响             |
+| 酒馆       | 默认采样预设         | 空（跟随全局）            | `chat-demo:tavern-default-preset`          | 不受影响             |
+| 酒馆       | 默认上下文模板       | 空（内置默认）            | `chat-demo:tavern-default-template`        | 不受影响             |
 | 数据管理   | API 提供商         | `deepseek`                | `chat-demo:api-provider`                   | 不受影响             |
 | 数据管理   | 自定义接口配置     | Chat Completions、空地址  | `chat-demo:provider-config`                | 不受影响             |
 | 数据管理   | 其他提供商 API Key | 空                        | `chat-demo:other-api-key`                  | 随存储模式清除       |

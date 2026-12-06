@@ -168,6 +168,26 @@ type Settings = {
   agentSubsessionDepth: number
   /** 单个子会话的最大轮数（每个子对话里最多发几条） */
   agentSubsessionRounds: number
+  /** 酒馆模式总开关：关闭后隐藏所有酒馆入口，已有酒馆会话退化为普通会话 */
+  tavernEnabled: boolean
+  /** 世界书全局扫描深度回退（书未单独指定时用）；1–10 */
+  tavernScanDepth: number
+  /** 世界书全局注入预算回退（估算 token）；100–32000 */
+  tavernBudgetTokens: number
+  /** 预算按上下文窗口百分比计（真）还是固定 token（假） */
+  tavernBudgetPercent: boolean
+  /** 上下文窗口占用上限百分比：组装后超过则从最旧消息截断；10–100 */
+  tavernContextPercent: number
+  /** 世界书全局递归激活回退 */
+  tavernRecursiveScan: boolean
+  /** 回复末尾不完整句（未闭合引号/破折号截断）自动裁掉 */
+  tavernTrimIncomplete: boolean
+  /** 酒馆回复按 Markdown 渲染（关则纯文本换行） */
+  tavernMarkdown: boolean
+  /** 默认采样预设 id（新建酒馆会话时预选；空=跟随全局） */
+  tavernDefaultPresetId: string
+  /** 默认上下文模板 id（空=内置默认模板） */
+  tavernDefaultTemplateId: string
   /** 允许模型自开会话 / 圆桌（open_subsession / chat_subsession / role_roundtable） */
   agentSessionsEnabled: boolean
   /** 允许模型读取会话目录（list_sessions） */
@@ -361,6 +381,16 @@ const KEYS = {
   agentSessionsEnabled: 'chat-demo:agent-sessions-enabled',
   agentDirectoryEnabled: 'chat-demo:agent-directory-enabled',
   agentDirectoryReadBodies: 'chat-demo:agent-directory-read-bodies',
+  tavernEnabled: 'chat-demo:tavern-enabled',
+  tavernScanDepth: 'chat-demo:tavern-scan-depth',
+  tavernBudgetTokens: 'chat-demo:tavern-budget-tokens',
+  tavernBudgetPercent: 'chat-demo:tavern-budget-percent',
+  tavernContextPercent: 'chat-demo:tavern-context-percent',
+  tavernRecursiveScan: 'chat-demo:tavern-recursive-scan',
+  tavernTrimIncomplete: 'chat-demo:tavern-trim-incomplete',
+  tavernMarkdown: 'chat-demo:tavern-markdown',
+  tavernDefaultPresetId: 'chat-demo:tavern-default-preset',
+  tavernDefaultTemplateId: 'chat-demo:tavern-default-template',
   sshEnvEnabled: 'chat-demo:ssh-env-enabled',
   sshEnvUrl: 'chat-demo:ssh-env-url',
   sshEnvToken: 'chat-demo:ssh-env-token',
@@ -699,7 +729,10 @@ export const useSettings = create<Settings>(() => ({
   customCotAutoCollapse: read(KEYS.customCotAutoCollapse) === 'true',
   autoJailbreak: read(KEYS.autoJailbreak) === 'true',
   injectPromptEveryTurn: read(KEYS.injectPromptEveryTurn) === 'true',
-  personaReinjectTurns: Math.min(999, Math.max(0, Math.trunc(Number(read(KEYS.personaReinjectTurns)) || 0))),
+  personaReinjectTurns: Math.min(
+    999,
+    Math.max(0, Math.trunc(Number(read(KEYS.personaReinjectTurns)) || 0))
+  ),
   translateJailbreakZh: read(KEYS.translateJailbreakZh) === 'true',
   thinkingAsBody: read(KEYS.thinkingAsBody) === 'true',
   autoCompress: read(KEYS.autoCompress) === 'true',
@@ -745,8 +778,31 @@ export const useSettings = create<Settings>(() => ({
   presencePenalty: initialNumber(KEYS.presencePenalty, 0, -2, 2),
   outputRegexes: initialOutputRegexes(),
   pricingRules: initialPricingRules(),
-  agentSubsessionDepth: Math.min(8, Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionDepth)) || 2))),
-  agentSubsessionRounds: Math.min(20, Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionRounds)) || 6))),
+  agentSubsessionDepth: Math.min(
+    8,
+    Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionDepth)) || 2))
+  ),
+  agentSubsessionRounds: Math.min(
+    20,
+    Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionRounds)) || 6))
+  ),
+  // 酒馆模式（2.7.45 深度移植）：默认开启；预算/扫描深度为世界书全局回退，书未单独指定时用
+  tavernEnabled: read(KEYS.tavernEnabled) !== 'false',
+  tavernScanDepth: Math.min(10, Math.max(1, Math.trunc(Number(read(KEYS.tavernScanDepth)) || 2))),
+  tavernBudgetTokens: Math.min(
+    32000,
+    Math.max(1, Math.trunc(Number(read(KEYS.tavernBudgetTokens)) || 1024))
+  ),
+  tavernBudgetPercent: read(KEYS.tavernBudgetPercent) === 'true',
+  tavernContextPercent: Math.min(
+    100,
+    Math.max(10, Math.trunc(Number(read(KEYS.tavernContextPercent)) || 80))
+  ),
+  tavernRecursiveScan: read(KEYS.tavernRecursiveScan) === 'true',
+  tavernTrimIncomplete: read(KEYS.tavernTrimIncomplete) === 'true',
+  tavernMarkdown: read(KEYS.tavernMarkdown) !== 'false',
+  tavernDefaultPresetId: read(KEYS.tavernDefaultPresetId) ?? '',
+  tavernDefaultTemplateId: read(KEYS.tavernDefaultTemplateId) ?? '',
   agentSessionsEnabled: read(KEYS.agentSessionsEnabled) === 'true',
   agentDirectoryEnabled: read(KEYS.agentDirectoryEnabled) === 'true',
   agentDirectoryReadBodies: read(KEYS.agentDirectoryReadBodies) === 'true',
@@ -1136,7 +1192,9 @@ export const setPricingRules = (pricingRules: PricingRule[]) => {
   // 编辑期保留空模式草稿行（新增后还没输入就切换也不会丢字段）；读取时统一归一化
   const next = pricingRules.slice(0, 40).map((rule) => ({
     id: rule.id,
-    pattern: String(rule.pattern ?? '').trim().slice(0, 120),
+    pattern: String(rule.pattern ?? '')
+      .trim()
+      .slice(0, 120),
     cacheMiss: Math.min(100000, Math.max(0, Number(rule.cacheMiss) || 0)),
     cacheHit: Math.min(100000, Math.max(0, Number(rule.cacheHit) || 0)),
     output: Math.min(100000, Math.max(0, Number(rule.output) || 0)),
@@ -1157,6 +1215,53 @@ export const setAgentSubsessionRounds = (agentSubsessionRounds: number) => {
   const next = Math.min(20, Math.max(1, Math.trunc(Number(agentSubsessionRounds) || 1)))
   write(KEYS.agentSubsessionRounds, String(next))
   useSettings.setState({ agentSubsessionRounds: next })
+}
+
+export const setTavernEnabled = (tavernEnabled: boolean) => {
+  write(KEYS.tavernEnabled, String(tavernEnabled))
+  useSettings.setState({ tavernEnabled })
+}
+export const setTavernScanDepth = (tavernScanDepth: number) => {
+  const next = Math.min(10, Math.max(1, Math.trunc(Number(tavernScanDepth) || 2)))
+  write(KEYS.tavernScanDepth, String(next))
+  useSettings.setState({ tavernScanDepth: next })
+}
+export const setTavernBudgetTokens = (tavernBudgetTokens: number) => {
+  const next = Math.min(32000, Math.max(1, Math.trunc(Number(tavernBudgetTokens) || 1024)))
+  write(KEYS.tavernBudgetTokens, String(next))
+  useSettings.setState({ tavernBudgetTokens: next })
+}
+export const setTavernBudgetPercent = (tavernBudgetPercent: boolean) => {
+  write(KEYS.tavernBudgetPercent, String(tavernBudgetPercent))
+  useSettings.setState({ tavernBudgetPercent })
+}
+export const setTavernContextPercent = (tavernContextPercent: number) => {
+  const next = Math.min(100, Math.max(10, Math.trunc(Number(tavernContextPercent) || 80)))
+  write(KEYS.tavernContextPercent, String(next))
+  useSettings.setState({ tavernContextPercent: next })
+}
+export const setTavernRecursiveScan = (tavernRecursiveScan: boolean) => {
+  write(KEYS.tavernRecursiveScan, String(tavernRecursiveScan))
+  useSettings.setState({ tavernRecursiveScan })
+}
+export const setTavernTrimIncomplete = (tavernTrimIncomplete: boolean) => {
+  write(KEYS.tavernTrimIncomplete, String(tavernTrimIncomplete))
+  useSettings.setState({ tavernTrimIncomplete })
+}
+export const setTavernMarkdown = (tavernMarkdown: boolean) => {
+  write(KEYS.tavernMarkdown, String(tavernMarkdown))
+  useSettings.setState({ tavernMarkdown })
+}
+export const setTavernDefaultPresetId = (tavernDefaultPresetId: string) => {
+  const next = typeof tavernDefaultPresetId === 'string' ? tavernDefaultPresetId.slice(0, 60) : ''
+  write(KEYS.tavernDefaultPresetId, next)
+  useSettings.setState({ tavernDefaultPresetId: next })
+}
+export const setTavernDefaultTemplateId = (tavernDefaultTemplateId: string) => {
+  const next =
+    typeof tavernDefaultTemplateId === 'string' ? tavernDefaultTemplateId.slice(0, 60) : ''
+  write(KEYS.tavernDefaultTemplateId, next)
+  useSettings.setState({ tavernDefaultTemplateId: next })
 }
 
 export const setAgentSessionsEnabled = (agentSessionsEnabled: boolean) => {
@@ -1695,6 +1800,16 @@ export const resetSettings = () => {
     pricingRules: [],
     agentSubsessionDepth: 2,
     agentSubsessionRounds: 6,
+    tavernEnabled: true,
+    tavernScanDepth: 2,
+    tavernBudgetTokens: 1024,
+    tavernBudgetPercent: false,
+    tavernContextPercent: 80,
+    tavernRecursiveScan: false,
+    tavernTrimIncomplete: false,
+    tavernMarkdown: true,
+    tavernDefaultPresetId: '',
+    tavernDefaultTemplateId: '',
     agentSessionsEnabled: false,
     agentDirectoryEnabled: false,
     agentDirectoryReadBodies: false,

@@ -20,6 +20,8 @@ import {
 import { peekStagedReply } from '../../services/chat/stagedReply.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
+import { renderMacro } from '../../services/tavern/macro.js'
+import { useTavern } from '../../services/tavern/tavernStore.js'
 import {
   addDraftFiles,
   EMPTY_DRAFT,
@@ -231,6 +233,27 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     }
   }
 
+  // 酒馆快捷回复（2.7.45 深度移植）：点击按当前角色卡 / 用户名渲染宏后作为用户消息发送
+  const tavernMeta = useChatStore((state) =>
+    sessionId === null ? undefined : state.sessionCache[sessionId]?.tavern
+  )
+  const tavernCards = useTavern((state) => state.cards)
+  const tavernUserName = useTavern((state) => state.userName)
+  const quickReplies = tavernMeta?.quickReplies ?? []
+  const sendQuickReply = (rawText: string) => {
+    if (!canSend) {
+      return
+    }
+    const ids = tavernMeta?.cardIds?.length ? tavernMeta.cardIds : [tavernMeta?.cardId ?? '']
+    const charName =
+      ids
+        .map((cardId) => tavernCards.find((card) => card.id === cardId)?.name)
+        .filter((name): name is string => Boolean(name))
+        .join('、') || 'Char'
+    setText(renderMacro(rawText, { charName, userName: tavernUserName || 'User' }))
+    send()
+  }
+
   /*
    * 思维链 / 智能搜索 / 深度思考三个开关。
    * 桌面端接在模式胶囊后面（同一排），手机端放进 .advanced 单独一排并显示文字标签，
@@ -316,6 +339,21 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       {beta ? null : (
         <DraftAttachments items={attachments} onRetry={retryFile} onRemove={removeFile} />
       )}
+      {!beta && quickReplies.length && !streaming ? (
+        <div className={styles.quickReplies}>
+          {quickReplies.map((quick) => (
+            <button
+              key={quick.id}
+              type="button"
+              className={styles.quickReply}
+              disabled={!canSend}
+              onClick={() => sendQuickReply(quick.text)}
+            >
+              {quick.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className={styles.textareaWrapper}>
         <textarea
           ref={textareaRef}

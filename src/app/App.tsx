@@ -30,6 +30,8 @@ import { ShareView } from '../components/share/ShareView.js'
 import { useShareRoute } from '../services/share/route.js'
 import { LabView } from '../components/lab/LabView.js'
 import { DocsView } from '../components/docs/DocsView.js'
+import { TavernView } from '../components/tavern/TavernView.js'
+import { useTavern, useTavernView } from '../services/tavern/tavernStore.js'
 import { useDocs, closeDocs } from '../services/docs/docsStore.js'
 import { useBackHandler } from '../services/nativeBack.js'
 import { ErrorBoundary } from '../components/base/ErrorBoundary.js'
@@ -81,12 +83,14 @@ export const App = () => {
   const activeId = useChatStore((state) => state.activeId)
   const labOpen = useLab((state) => state.open)
   const docsOpen = useDocs((state) => state.open)
+  const tavernOpen = useTavernView((state) => state.open)
   const mobileSiderOpen = useMobileSider((state) => state.open) && isMobile
   const shareRoute = useShareRoute()
   // APK 返回手势：先关最上层浮层（抽屉 / 项目文档 / 实验台），都不开时才走历史或退出
   useBackHandler(mobileSiderOpen, closeMobileSider)
   useBackHandler(docsOpen && !shareRoute, closeDocs)
   useBackHandler(labOpen && !shareRoute, closeLab)
+  useBackHandler(tavernOpen && !shareRoute, () => useTavernView.getState().closeTavern())
   const mainRef = useRef<HTMLElement>(null)
   const gestureRef = useRef<{
     startX: number
@@ -240,6 +244,8 @@ export const App = () => {
 
   useEffect(() => {
     void initChat()
+    // 酒馆（SillyTavern 移植）：角色卡 / 世界书从 localStorage 恢复，坏数据整段回默认
+    useTavern.getState().hydrate()
     // 分享页是只读的公共页面：不弹 API Key，也不该在别人打开链接时提示登录
     const sharing = window.location.hash.startsWith('#/share/')
     // 首次打开先在设置里输入 API Key；选中本地模型时不需要云端 Key
@@ -303,6 +309,8 @@ export const App = () => {
               {siderCollapsed ? <CollapsedSider /> : null}
               {docsOpen ? (
                 <DocsView />
+              ) : tavernOpen ? (
+                <TavernView />
               ) : labOpen ? (
                 <ErrorBoundary
                   fallback={(error) => (
