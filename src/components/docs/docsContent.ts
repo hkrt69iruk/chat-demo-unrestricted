@@ -746,6 +746,10 @@ const zh: DocsDoc = {
           text: 'SSH 环境（Environment 插件移植，默认关闭，设置 → 浏览器工具里开启）：填好 WebSocket 网关与主机后，模型多出 ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 六个工具；调用经网关（scripts/ssh-env-relay.mjs，零依赖 Node）以固定安全参数（-T、BatchMode、StrictHostKeyChecking=yes）驱动系统 OpenSSH 在远端执行，主机名、密钥与跳板由网关机的 ~/.ssh/config 提供。沙箱三档 read-only / workspace-write / danger-full-access：读类工具不受围栏；写与 Shell 受模式约束，workspace-write 把可写根固定为默认远端目录且页面与网关双重判定；受限模式下远端没有 bwrap 时命令拒绝裸跑（SANDBOX_UNAVAILABLE）。模型只能用成对的 sandbox_permissions + justification 申请一次性放宽，批不批由审批弹窗决定；结果沿用行号包络、分页 footer 与 [exit code: N] 等标记约定。',
         },
         {
+          type: 'p',
+          text: '部署：没有、也不该有公共 SSH 网关——网关等于持有你 SSH 凭据的远程 shell 代理，令牌只是最后一道门，公共网关形同代管私钥。Cloudflare Worker 本身也跑不了这个中继：它没有进程模型，调不了系统 OpenSSH（纯 JS 重写 SSH 协议栈不划算）。推荐姿势是把中继跑在你自己那台配好 ~/.ssh/config 的机器上，再用 Cloudflare Tunnel 免费暴露成 wss（无需公网 IP、不用开端口）：`cloudflared tunnel --url ws://localhost:8712` 会得到一个 xxx.trycloudflare.com 地址，直接填进「网关地址」；自托管 VPS 则用 Caddy/nginx 终结 wss 并加 --allow-origin 钉死来源。',
+        },
+        {
           type: 'table',
           head: ['浏览器工具', '作用', '风险'],
           rows: [
@@ -1850,6 +1854,10 @@ const en: DocsDoc = {
         {
           type: 'p',
           text: 'The SSH environment (a port of the DeepSeek Harness Environment plugin; off by default, enabled in Settings → Browser tools): with a WebSocket gateway and host configured, the model gains ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep. Calls go through the gateway (scripts/ssh-env-relay.mjs, dependency-free Node) which drives the system OpenSSH with fixed safe flags (-T, BatchMode, StrictHostKeyChecking=yes); hosts, keys and jump boxes come from the gateway machine’s ~/.ssh/config. Three sandbox modes — read-only / workspace-write / danger-full-access — fence writes and shell (reads are never fenced); workspace-write pins the writable root to the default remote directory and is checked both in the page and on the gateway; restricted modes refuse to run shell bare when bwrap is missing (SANDBOX_UNAVAILABLE). The model may request a one-shot wider mode only with paired sandbox_permissions + justification, decided by your approval dialog; results keep the line-numbered envelope, pagination footers and [exit code: N] marker conventions.',
+        },
+        {
+          type: 'p',
+          text: 'Deployment: there is no public SSH gateway, and there should not be one — a gateway is effectively a remote shell proxy holding your SSH credentials, and the token is only the last door; a shared gateway means entrusting your private keys to someone else. A Cloudflare Worker cannot run this relay either: it has no process model and cannot invoke the system OpenSSH (rewriting the SSH stack in pure JS is not worth it). The recommended setup is to run the relay on the machine that already has your ~/.ssh/config and expose it over wss for free with a Cloudflare Tunnel (no public IP, no open ports): `cloudflared tunnel --url ws://localhost:8712` yields an xxx.trycloudflare.com URL that goes straight into the Gateway field. On a self-hosted VPS, terminate wss with Caddy/nginx and pass --allow-origin to pin the browser origin.',
         },
         {
           type: 'table',

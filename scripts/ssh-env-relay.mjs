@@ -14,7 +14,7 @@
  *   - danger-full-access：不包裹、不判定。
  *
  * 用法：
- *   node scripts/ssh-env-relay.mjs --port 8712 --token <随机长串> [--host-bind 127.0.0.1]
+ *   node scripts/ssh-env-relay.mjs --port 8712 --token <随机长串> [--host-bind 127.0.0.1] [--allow-origin https://your.site]
  *   wss 终结请自行放在反代后面（Caddy/nginx/Cloudflare），并限制来源 Origin。
  *
  * 协议：文本帧 JSON。
@@ -38,6 +38,7 @@ const argOf = (name, fallback) => {
 const PORT = Number(argOf('port', '8712'))
 const BIND = argOf('host-bind', '127.0.0.1')
 const TOKEN = argOf('token', '')
+const ALLOW_ORIGIN = argOf('allow-origin', '')
 if (TOKEN === '') {
   console.error('必须提供 --token（与网页设置里的网关令牌一致）')
   process.exit(1)
@@ -367,6 +368,15 @@ const server = http.createServer((_req, res) => {
 })
 
 server.on('upgrade', (req, socket) => {
+  // 可选 Origin 白名单：配合 wss 反代时把可访问来源钉死（逗号分隔多个）
+  if (ALLOW_ORIGIN !== '') {
+    const origin = String(req.headers.origin ?? '')
+    const allowed = ALLOW_ORIGIN.split(',').map((item) => item.trim()).filter(Boolean)
+    if (!allowed.includes(origin)) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      return
+    }
+  }
   const ws = acceptSocket(req, socket)
   if (!ws) return
   ws.on('error', () => ws.destroy())
@@ -403,5 +413,5 @@ server.on('upgrade', (req, socket) => {
 })
 
 server.listen(PORT, BIND, () => {
-  console.log(`ssh-env-relay 监听 ws://${BIND}:${PORT}（token 已启用；ssh 固定 -T BatchMode StrictHostKeyChecking=yes）`)
+  console.log(`ssh-env-relay 监听 ws://${BIND}:${PORT}（token 已启用${ALLOW_ORIGIN ? `；Origin 白名单：${ALLOW_ORIGIN}` : ''}；ssh 固定 -T BatchMode StrictHostKeyChecking=yes）`)
 })
