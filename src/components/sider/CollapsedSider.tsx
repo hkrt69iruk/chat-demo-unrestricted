@@ -8,6 +8,8 @@ import { useTranslate } from '../../i18n/index.js'
 import { setSiderCollapsed } from '../../services/settings.js'
 import { newChat } from '../../services/chat/store.js'
 import { openBetaModeDialog } from './betaModeState.js'
+import { useSettings } from '../../services/settings.js'
+import { showToast } from '../base/toastState.js'
 import { closeLab } from '../../services/lab/labStore.js'
 import { shortcutLabel } from '../../utils/platform.js'
 import { IconButton } from '../base/IconButton.js'
@@ -52,7 +54,13 @@ export const CollapsedSider = () => {
           tone="primary"
           icon={<IconFlaskOutline16 />}
           tooltip={t('betaDialogTitle')}
-          onClick={openBetaModeDialog}
+          onClick={() => {
+              if (useSettings.getState().apiProvider === 'other') {
+                showToast({ key: 'apiOfficialOnly', type: 'error' })
+                return
+              }
+              openBetaModeDialog()
+            }}
         />
       </div>
     </div>

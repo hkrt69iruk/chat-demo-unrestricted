@@ -202,3 +202,86 @@
   font-size: 12px;
   line-height: 18px;
 }
+
+/* v2：角色徽章与工具链 */
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-specific-selector);
+  color: var(--dsw-alias-brand-text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.tools {
+  margin: 0 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-specific-selector);
+  overflow: hidden;
+}
+
+.toolsSummary {
+  padding: 8px 12px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toolList {
+  margin: 0;
+  padding: 2px 12px 10px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--dsw-alias-border-l2);
+  font-size: 12.5px;
+}
+
+.toolItem:first-child {
+  border-top: none;
+}
+
+.toolName {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.toolState {
+  color: var(--dsw-alias-label-caption);
+}
+
+.toolItem[data-status='error'] .toolState {
+  color: #d44;
+}
+
+.toolItem[data-status='rejected'] .toolState {
+  color: var(--dsw-alias-label-caption);
+  font-style: italic;
+}
+
+.toolDetail,
+.toolResult {
+  flex-basis: 100%;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.toolResult {
+  color: var(--dsw-alias-label-caption);
+}

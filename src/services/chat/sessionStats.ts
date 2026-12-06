@@ -1,4 +1,5 @@
 import { isLocalModel } from '../local/catalog.js'
+import { activePricingRules, findPricingRule } from './customPricing.js'
 import type { TranslationKey, TranslationParams } from '../../i18n/index.js'
 import type { MessageUsage } from '../api/types.js'
 import type { AssistantMessage, Session } from './types.js'
@@ -292,12 +293,32 @@ export type ModelPrice = { cacheHit: number; cacheMiss: number; output: number }
 /** 本地模型（浏览器 WebLLM / 自建 MLC-LLM）不产生 API 费用 */
 export const LOCAL_MODEL_PRICE: ModelPrice = { cacheHit: 0, cacheMiss: 0, output: 0 }
 
-/** 未知模型按 Flash 价估算，避免云端模型没有价格时整段统计失效 */
-export const modelPriceFor = (model: string): ModelPrice =>
-  isLocalModel(model) ? LOCAL_MODEL_PRICE : (MODEL_PRICE[model] ?? MODEL_PRICE['deepseek-flash'])
+/** 未知模型按 Flash 价估算，避免云端模型没有价格时整段统计失效；自定义计费规则优先于官方价表 */
+export const modelPriceFor = (model: string): ModelPrice => {
+  if (isLocalModel(model)) {
+    return LOCAL_MODEL_PRICE
+  }
+  const custom = findPricingRule(activePricingRules(), model)
+  if (custom) {
+    return { cacheHit: custom.cacheHit, cacheMiss: custom.cacheMiss, output: custom.output }
+  }
+  return MODEL_PRICE[model] ?? MODEL_PRICE['deepseek-flash']
+}
+
+/** 高峰倍率：自定义规则带自己的倍率，官方模型维持 peak ×2 口径 */
+export const priceMultiplierFor = (model: string, at: Date, holiday = false): number => {
+  if (!isPeakHour(at, holiday)) {
+    return 1
+  }
+  const custom = isLocalModel(model) ? undefined : findPricingRule(activePricingRules(), model)
+  return custom ? custom.peak : 2
+}
 
 /** 是否在官方价格表里；界面用它提示「未知模型按 Flash 估算」，本地模型视为已知（免费） */
-export const isKnownModel = (model: string): boolean => isLocalModel(model) || model in MODEL_PRICE
+export const isKnownModel = (model: string): boolean =>
+  isLocalModel(model) ||
+  model in MODEL_PRICE ||
+  findPricingRule(activePricingRules(), model) !== undefined
 
 /** 用服务端上报的用量算一次请求的费用（元） */
 export const usageCost = (
@@ -307,7 +328,7 @@ export const usageCost = (
   holiday = false
 ): number => {
   const price = modelPriceFor(model)
-  const multiplier = isPeakHour(at, holiday) ? 2 : 1
+  const multiplier = priceMultiplierFor(model, at, holiday)
   // 写入缓存的输入按未命中价计：它们这一轮也没命中缓存
   const tokens =
     (usage.cache_read_input_tokens ?? 0) * price.cacheHit +
@@ -325,7 +346,7 @@ export const estimateRequestCost = (
   holiday = false
 ): number => {
   const price = modelPriceFor(model)
-  const multiplier = isPeakHour(at, holiday) ? 2 : 1
+  const multiplier = priceMultiplierFor(model, at, holiday)
   const tokens = estimateTokens(inputText) * price.cacheMiss + maxOutputTokens * price.output
   return (tokens * multiplier) / 1e6
 }
@@ -405,7 +426,7 @@ export const estimateCost = (
       }
       const model = reply.model ?? 'deepseek-flash'
       const price = modelPriceFor(model)
-      const multiplier = isPeakHour(new Date(reply.createdAt), holiday) ? 2 : 1
+      const multiplier = priceMultiplierFor(model, new Date(reply.createdAt), holiday)
       const replyCost =
         ((replyUsage.cache_read_input_tokens ?? 0) * price.cacheHit +
           (replyUsage.input_tokens ?? 0) * price.cacheMiss +
@@ -449,7 +470,7 @@ export const estimateCost = (
         continue
       }
       const price = modelPriceFor(message.model ?? 'deepseek-flash')
-      const multiplier = isPeakHour(new Date(message.createdAt), holiday) ? 2 : 1
+      const multiplier = priceMultiplierFor(message.model ?? 'deepseek-flash', new Date(message.createdAt), holiday)
       sum += (message.usage.cache_read_input_tokens ?? 0) * price.cacheHit * multiplier
     }
     return sum
@@ -464,7 +485,7 @@ export const estimateCost = (
         continue
       }
       const price = modelPriceFor(message.model ?? 'deepseek-flash')
-      const multiplier = isPeakHour(new Date(message.createdAt), holiday) ? 2 : 1
+      const multiplier = priceMultiplierFor(message.model ?? 'deepseek-flash', new Date(message.createdAt), holiday)
       sum += (message.usage.input_tokens ?? 0) * price.cacheMiss * multiplier
     }
     return sum

@@ -36,6 +36,8 @@ export type ToolResult = {
 export type ToolContext = {
   signal: AbortSignal
   locale: string
+  /** 执行该工具的会话 id（子会话工具用来定位发起会话；标题等内部请求可能缺省） */
+  sessionId?: string
   /** 执行过程中的进度文案，会显示在工具卡片上 */
   progress: (text: string) => void
   /** 需要用户确认的工具：返回是否允许执行 */
@@ -105,7 +107,7 @@ export const fail = (content: string): ToolResult => ({ content, isError: true }
 export const clip = (text: string, max: number): string =>
   text.length <= max ? text : `${text.slice(0, max)}\n\n…（已截断，共 ${text.length} 字符）`
 
-const objectSchema = (
+export const objectSchema = (
   properties: Record<string, unknown>,
   required: string[] = []
 ): JsonSchema => ({
@@ -1039,6 +1041,7 @@ export const allAgentTools = (): AgentTool[] => [
   ...webvmTools(),
   ...unkernelTools(),
   ...sshEnvTools(),
+  ...sessionTools(),
 ]
 
 export const agentToolById = (id: string): AgentTool | undefined =>
@@ -1073,6 +1076,13 @@ export const registerUnkernelTools = (loader: () => AgentTool[]) => {
 /** 由 agentToolSettings 注入 SSH 环境工具（Environment 插件移植） */
 export const registerSshEnvTools = (loader: () => AgentTool[]) => {
   sshEnvTools = loader
+}
+
+let sessionTools: () => AgentTool[] = () => []
+
+/** 由 agentToolSettings 注入会话工具（模型自开会话 / 会话目录 / 角色圆桌） */
+export const registerSessionTools = (loader: () => AgentTool[]) => {
+  sessionTools = loader
 }
 
 /** 该工具在本机是否可用（通知 / 剪贴板 / 定位依赖浏览器能力） */

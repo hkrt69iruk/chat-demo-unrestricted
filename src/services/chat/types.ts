@@ -188,6 +188,12 @@ export type Session = {
   betaMode?: 'prefix' | 'fim'
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
+  /**
+   * 模型自开的子会话（issue #14 后续 / 角色跨对话交流）：
+   * 记录发起会话与递归深度；子会话不注入 Agent 工具，防止无限自繁殖。
+   */
+  spawnedBy?: string
+  spawnDepth?: number
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
@@ -199,14 +205,22 @@ export type SessionSummary = Pick<
   | 'createdAt'
   | 'updatedAt'
   | 'roleId'
+  | 'roleIds'
+  | 'spawnedBy'
+  | 'spawnDepth'
   | 'pinned'
   | 'archived'
   | 'betaMode'
->
+> & { messageCount?: number }
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({
   ...(session.roleId ? { roleId: session.roleId } : {}),
+  ...(session.roleIds?.length ? { roleIds: session.roleIds } : {}),
+  ...(session.spawnedBy ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 } : {}),
+  ...(Array.isArray((session as Partial<Session>).messages)
+    ? { messageCount: (session as Partial<Session>).messages?.length }
+    : {}),
   ...(session.pinned ? { pinned: true } : {}),
   ...(session.archived ? { archived: true } : {}),
   ...(session.titleSource ? { titleSource: session.titleSource } : {}),

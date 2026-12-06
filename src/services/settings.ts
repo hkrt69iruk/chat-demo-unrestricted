@@ -7,6 +7,7 @@ import {
   type ProviderConfig,
 } from './api/provider.js'
 import { normalizeOutputRegexRule, type OutputRegexRule } from './chat/outputRegex.js'
+import { bindPricingRules, normalizePricingRules, type PricingRule } from './chat/customPricing.js'
 import type { SandboxMode } from './agent/environment.js'
 import { DEFAULT_CUSTOM_COT } from './chat/defaultCot.js'
 import type { TtsVoice } from './api/speech.js'
@@ -161,6 +162,18 @@ type Settings = {
   presencePenalty: number
   /** 输出正则替换规则：客户端作用于回答的展示/复制/朗读，不改已存正文 */
   outputRegexes: OutputRegexRule[]
+  /** 自定义计费规则：命中模型 id 的单价覆盖官方价表（元 / 百万 token） */
+  pricingRules: PricingRule[]
+  /** 模型自开子会话 / 角色跨对话交流的最大递归深度 */
+  agentSubsessionDepth: number
+  /** 单个子会话的最大轮数（每个子对话里最多发几条） */
+  agentSubsessionRounds: number
+  /** 允许模型自开会话 / 圆桌（open_subsession / chat_subsession / role_roundtable） */
+  agentSessionsEnabled: boolean
+  /** 允许模型读取会话目录（list_sessions） */
+  agentDirectoryEnabled: boolean
+  /** 会话目录工具是否允许附带正文摘录（include_bodies） */
+  agentDirectoryReadBodies: boolean
   /** SSH 环境（Environment 插件移植）：总开关 */
   sshEnvEnabled: boolean
   /** WebSocket 网关地址（scripts/ssh-env-relay.mjs），ws:// 或 wss:// */
@@ -342,6 +355,12 @@ const KEYS = {
   frequencyPenalty: 'chat-demo:frequency-penalty',
   presencePenalty: 'chat-demo:presence-penalty',
   outputRegexes: 'chat-demo:output-regexes',
+  pricingRules: 'chat-demo:pricing-rules',
+  agentSubsessionDepth: 'chat-demo:agent-subsession-depth',
+  agentSubsessionRounds: 'chat-demo:agent-subsession-rounds',
+  agentSessionsEnabled: 'chat-demo:agent-sessions-enabled',
+  agentDirectoryEnabled: 'chat-demo:agent-directory-enabled',
+  agentDirectoryReadBodies: 'chat-demo:agent-directory-read-bodies',
   sshEnvEnabled: 'chat-demo:ssh-env-enabled',
   sshEnvUrl: 'chat-demo:ssh-env-url',
   sshEnvToken: 'chat-demo:ssh-env-token',
@@ -725,6 +744,12 @@ export const useSettings = create<Settings>(() => ({
   frequencyPenalty: initialNumber(KEYS.frequencyPenalty, 0, -2, 2),
   presencePenalty: initialNumber(KEYS.presencePenalty, 0, -2, 2),
   outputRegexes: initialOutputRegexes(),
+  pricingRules: initialPricingRules(),
+  agentSubsessionDepth: Math.min(8, Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionDepth)) || 2))),
+  agentSubsessionRounds: Math.min(20, Math.max(1, Math.trunc(Number(read(KEYS.agentSubsessionRounds)) || 6))),
+  agentSessionsEnabled: read(KEYS.agentSessionsEnabled) === 'true',
+  agentDirectoryEnabled: read(KEYS.agentDirectoryEnabled) === 'true',
+  agentDirectoryReadBodies: read(KEYS.agentDirectoryReadBodies) === 'true',
   sshEnvEnabled: read(KEYS.sshEnvEnabled) === 'true',
   sshEnvUrl: read(KEYS.sshEnvUrl) ?? '',
   sshEnvHost: read(KEYS.sshEnvHost) ?? '',
@@ -1092,9 +1117,61 @@ export const setPresencePenalty = (presencePenalty: number) => {
 }
 
 /** 整体替换输出正则规则列表（编辑弹窗按完整数组提交） */
+bindPricingRules(() => useSettings.getState().pricingRules)
+
+function initialPricingRules(): PricingRule[] {
+  try {
+    return normalizePricingRules(JSON.parse(read(KEYS.pricingRules) ?? '[]'))
+  } catch {
+    return []
+  }
+}
+
 export const setOutputRegexes = (outputRegexes: OutputRegexRule[]) => {
   write(KEYS.outputRegexes, JSON.stringify(outputRegexes))
   useSettings.setState({ outputRegexes })
+}
+
+export const setPricingRules = (pricingRules: PricingRule[]) => {
+  // 编辑期保留空模式草稿行（新增后还没输入就切换也不会丢字段）；读取时统一归一化
+  const next = pricingRules.slice(0, 40).map((rule) => ({
+    id: rule.id,
+    pattern: String(rule.pattern ?? '').trim().slice(0, 120),
+    cacheMiss: Math.min(100000, Math.max(0, Number(rule.cacheMiss) || 0)),
+    cacheHit: Math.min(100000, Math.max(0, Number(rule.cacheHit) || 0)),
+    output: Math.min(100000, Math.max(0, Number(rule.output) || 0)),
+    peak: Math.min(10, Math.max(0.1, Number(rule.peak) || 1)),
+    enabled: rule.enabled !== false,
+  }))
+  write(KEYS.pricingRules, JSON.stringify(next))
+  useSettings.setState({ pricingRules: next })
+}
+
+export const setAgentSubsessionDepth = (agentSubsessionDepth: number) => {
+  const next = Math.min(8, Math.max(1, Math.trunc(Number(agentSubsessionDepth) || 1)))
+  write(KEYS.agentSubsessionDepth, String(next))
+  useSettings.setState({ agentSubsessionDepth: next })
+}
+
+export const setAgentSubsessionRounds = (agentSubsessionRounds: number) => {
+  const next = Math.min(20, Math.max(1, Math.trunc(Number(agentSubsessionRounds) || 1)))
+  write(KEYS.agentSubsessionRounds, String(next))
+  useSettings.setState({ agentSubsessionRounds: next })
+}
+
+export const setAgentSessionsEnabled = (agentSessionsEnabled: boolean) => {
+  write(KEYS.agentSessionsEnabled, String(agentSessionsEnabled))
+  useSettings.setState({ agentSessionsEnabled })
+}
+
+export const setAgentDirectoryEnabled = (agentDirectoryEnabled: boolean) => {
+  write(KEYS.agentDirectoryEnabled, String(agentDirectoryEnabled))
+  useSettings.setState({ agentDirectoryEnabled })
+}
+
+export const setAgentDirectoryReadBodies = (agentDirectoryReadBodies: boolean) => {
+  write(KEYS.agentDirectoryReadBodies, String(agentDirectoryReadBodies))
+  useSettings.setState({ agentDirectoryReadBodies })
 }
 
 function initialSshEnvMode(): SandboxMode {
@@ -1615,6 +1692,12 @@ export const resetSettings = () => {
     frequencyPenalty: 0,
     presencePenalty: 0,
     outputRegexes: [],
+    pricingRules: [],
+    agentSubsessionDepth: 2,
+    agentSubsessionRounds: 6,
+    agentSessionsEnabled: false,
+    agentDirectoryEnabled: false,
+    agentDirectoryReadBodies: false,
     sshEnvEnabled: false,
     sshEnvUrl: '',
     sshEnvHost: '',

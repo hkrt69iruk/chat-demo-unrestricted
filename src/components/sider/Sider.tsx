@@ -43,6 +43,7 @@ import { useUnkernelConfig } from '../../services/unkernel/config.js'
 import { openUnkernel, useUnkernel } from '../../services/unkernel/session.js'
 import { closeMobileSider, useMobileSider } from './mobileSiderState.js'
 import { openBetaModeDialog } from './betaModeState.js'
+import { useSettings } from '../../services/settings.js'
 import { shortcutLabel } from '../../utils/platform.js'
 import { SessionSearch } from './SessionSearch.js'
 import { closeSessionSearch, openSessionSearch, useSessionSearch } from './sessionSearchState.js'
@@ -202,7 +203,13 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
           <button
             type="button"
             className={clsx(styles.newChat, styles.newChatBeta)}
-            onClick={openBetaModeDialog}
+            onClick={() => {
+              if (useSettings.getState().apiProvider === 'other') {
+                showToast({ key: 'apiOfficialOnly', type: 'error' })
+                return
+              }
+              openBetaModeDialog()
+            }}
           >
             <span className={styles.newChatIcon}>
               <IconFlaskOutline16 />

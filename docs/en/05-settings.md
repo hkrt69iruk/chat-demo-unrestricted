@@ -90,6 +90,12 @@
 | Model             | Smart search                         | Off                          | `chat-demo:search`                         | Unaffected                      |
 | Data              | API key                              | Empty                        | `chat-demo:api-key`                        | Unaffected                      |
 | Prompts           | Persona re-injection cadence         | `0` (off)                    | `chat-demo:persona-reinject-turns`         | Unaffected                      |
+| Browser tools     | Model-spawned subsessions            | Off                          | `chat-demo:agent-sessions-enabled`         | Unaffected                      |
+| Browser tools     | Session directory read               | Off                          | `chat-demo:agent-directory-enabled`        | Unaffected                      |
+| Browser tools     | Directory body excerpts              | Off                          | `chat-demo:agent-directory-read-bodies`    | Unaffected                      |
+| Browser tools     | Max subsession depth                 | `2` (1–8)                    | `chat-demo:agent-subsession-depth`         | Unaffected                      |
+| Browser tools     | Max subsession rounds                | `6` (1–20)                   | `chat-demo:agent-subsession-rounds`        | Unaffected                      |
+| Statistics        | Custom billing rules                 | Empty                        | `chat-demo:pricing-rules`                  | Unaffected                      |
 | Data              | API provider                         | `deepseek`                   | `chat-demo:api-provider`                   | Unaffected                      |
 | Data              | Custom endpoint config               | Chat Completions, no URL     | `chat-demo:provider-config`                | Unaffected                      |
 | Data              | Other-provider API key               | Empty                        | `chat-demo:other-api-key`                  | Cleared with storage mode       |

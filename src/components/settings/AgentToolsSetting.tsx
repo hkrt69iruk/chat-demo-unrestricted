@@ -11,6 +11,11 @@ import {
 import { AGENT_TOOLS, agentToolSupported } from '../../services/agent/tools.js'
 import { envRequest, type SandboxMode } from '../../services/agent/environment.js'
 import {
+  setAgentDirectoryReadBodies,
+  setAgentDirectoryEnabled,
+  setAgentSessionsEnabled,
+  setAgentSubsessionDepth,
+  setAgentSubsessionRounds,
   setSshEnvCwd,
   setSshEnvEnabled,
   setSshEnvHost,
@@ -19,6 +24,8 @@ import {
   setSshEnvUrl,
 } from '../../services/settings.js'
 import { WORKSPACE_TOOLS } from '../../services/agent/workspaceTools.js'
+import { SESSION_TOOLS } from '../../services/agent/sessionTools.js'
+import { ParamControl } from './ParamControls.js'
 import { setWorkspaceEnabled, useWorkspace } from '../../services/workspace/store.js'
 import { useSettings } from '../../services/settings.js'
 import { Switch } from '../base/Switch.js'
@@ -65,6 +72,11 @@ export const AgentToolsSetting = () => {
   const [clipboard, setClipboard] = useState<ClipboardState>('checking')
   const workspaceEnabled = useWorkspace((state) => state.enabled)
   const zh = locale.startsWith('zh')
+  const agentSessionsEnabled = useSettings((state) => state.agentSessionsEnabled)
+  const agentDirectoryEnabled = useSettings((state) => state.agentDirectoryEnabled)
+  const agentDirectoryReadBodies = useSettings((state) => state.agentDirectoryReadBodies)
+  const agentSubsessionDepth = useSettings((state) => state.agentSubsessionDepth)
+  const agentSubsessionRounds = useSettings((state) => state.agentSubsessionRounds)
 
   // 通知权限可能在别处变更，切回这个分组时重新读一次
   useEffect(() => {
@@ -282,6 +294,114 @@ export const AgentToolsSetting = () => {
         })}
       </div>
       <div className={styles.note}>{t('agentWorkspaceToolsNote')}</div>
+      <div className={settingsStyles.groupTitle}>{t('agentSessionsSection')}</div>
+      <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+        <div className={settingsStyles.text}>
+          <div className={settingsStyles.label}>{t('agentDirectoryEnable')}</div>
+          <div className={settingsStyles.description}>{t('agentDirectoryEnableDesc')}</div>
+        </div>
+        <Switch
+          checked={agentDirectoryEnabled}
+          onChange={setAgentDirectoryEnabled}
+          label={t('agentDirectoryEnable')}
+        />
+      </div>
+      <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+        <div className={settingsStyles.text}>
+          <div className={settingsStyles.label}>{t('agentSessionsEnable')}</div>
+          <div className={settingsStyles.description}>{t('agentSessionsEnableDesc')}</div>
+        </div>
+        <Switch
+          checked={agentSessionsEnabled}
+          onChange={setAgentSessionsEnabled}
+          label={t('agentSessionsEnable')}
+        />
+      </div>
+      {agentDirectoryEnabled ? (
+        <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+          <div className={settingsStyles.text}>
+            <div className={settingsStyles.label}>{t('agentDirectoryBodies')}</div>
+            <div className={settingsStyles.description}>{t('agentDirectoryBodiesDesc')}</div>
+          </div>
+          <Switch
+            checked={agentDirectoryReadBodies}
+            onChange={setAgentDirectoryReadBodies}
+            label={t('agentDirectoryBodies')}
+          />
+        </div>
+      ) : null}
+      <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+        <div className={settingsStyles.text}>
+          <div className={settingsStyles.label}>{t('agentSubsessionDepthLabel')}</div>
+          <div className={settingsStyles.description}>{t('agentSubsessionDepthDesc')}</div>
+        </div>
+        <ParamControl
+          label={t('agentSubsessionDepthLabel')}
+          value={agentSubsessionDepth}
+          min={1}
+          max={8}
+          step={1}
+          onChange={(value) => setAgentSubsessionDepth(value ?? 2)}
+        />
+      </div>
+      <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+        <div className={settingsStyles.text}>
+          <div className={settingsStyles.label}>{t('agentSubsessionRoundsLabel')}</div>
+          <div className={settingsStyles.description}>{t('agentSubsessionRoundsDesc')}</div>
+        </div>
+        <ParamControl
+          label={t('agentSubsessionRoundsLabel')}
+          value={agentSubsessionRounds}
+          min={1}
+          max={20}
+          step={1}
+          onChange={(value) => setAgentSubsessionRounds(value ?? 6)}
+        />
+      </div>
+      {agentSessionsEnabled || agentDirectoryEnabled ? (
+        <div className={styles.list}>
+          {SESSION_TOOLS.map((tool) => {
+            const gated = tool.id === 'list_sessions' ? agentDirectoryEnabled : agentSessionsEnabled
+            const checked = enabled && gated && flags[tool.id] !== false
+            const label = zh ? tool.label : tool.labelEn
+            const summary = zh ? tool.summary : tool.summaryEn
+            return (
+              <div
+                key={tool.id}
+                className={styles.tool}
+                data-off={!gated || undefined}
+                data-enabled={checked || undefined}
+              >
+                <div className={styles.toolText}>
+                  <div className={styles.toolHead}>
+                    <span className={styles.toolLabel}>{label}</span>
+                    {tool.requiresApproval ? (
+                      <span className={styles.chip} data-tone="confirm">
+                        {t('agentToolsChipConfirm')}
+                      </span>
+                    ) : null}
+                    <span className={styles.chip} data-tone={tool.risk}>
+                      {t(`agentToolsRisk_${tool.risk}`)}
+                    </span>
+                    {!gated ? (
+                      <span className={styles.chip} data-tone="off">
+                        {t('agentWorkspaceChipOff')}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className={styles.toolSummary}>{summary}</div>
+                </div>
+                <Switch
+                  checked={checked}
+                  onChange={(value) => setAgentToolEnabled(tool.id, value)}
+                  label={label}
+                />
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
+
       <SshEnvSettings />
     </>
   )

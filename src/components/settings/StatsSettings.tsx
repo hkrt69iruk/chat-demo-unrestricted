@@ -40,7 +40,10 @@ import {
 import type { TranslationKey } from '../../i18n/index.js'
 import { selectSession, useChatStore } from '../../services/chat/store.js'
 import { closeSettings } from './settingsDialogState.js'
-import { setServerSearchFree, useSettings } from '../../services/settings.js'
+import { setPricingRules, setServerSearchFree, useSettings } from '../../services/settings.js'
+import { createId } from '../../utils/id.js'
+import { IconButton } from '../base/IconButton.js'
+import { IconTrashOutline16 } from '../base/icons.js'
 import { modelLabel } from '../../services/api/models.js'
 import { isLocalModel } from '../../services/local/catalog.js'
 import settingsStyles from './Settings.module.css'
@@ -107,6 +110,109 @@ const formatTime = (at: number, locale: string): string =>
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(new Date(at))
+
+/** 自定义计费规则：命中模型 id 的单价覆盖官方价表（未知模型不再按 Flash 误算）。 */
+const PricingRulesEditor = () => {
+  const t = useTranslate()
+  const rules = useSettings((state) => state.pricingRules)
+  const patch = (id: string, next: Partial<(typeof rules)[number]>) =>
+    setPricingRules(rules.map((rule) => (rule.id === id ? { ...rule, ...next } : rule)))
+  const number = (value: string, fallback: number): number => {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.min(100000, parsed) : fallback
+  }
+  return (
+    <>
+      <div className={settingsStyles.groupTitle}>{t('pricingRulesTitle')}</div>
+      <section className={styles.card}>
+        <div className={settingsStyles.regexHeader}>
+          <div className={settingsStyles.regexDesc}>{t('pricingRulesDesc')}</div>
+          <button
+            type="button"
+            className={styles.textButton}
+            onClick={() =>
+              setPricingRules([
+                ...rules,
+                {
+                  id: createId(),
+                  pattern: '',
+                  cacheMiss: 1,
+                  cacheHit: 0.2,
+                  output: 2,
+                  peak: 1,
+                  enabled: true,
+                },
+              ])
+            }
+          >
+            {t('pricingRulesAdd')}
+          </button>
+        </div>
+        {rules.length === 0 ? (
+          <div className={settingsStyles.regexEmpty}>{t('pricingRulesEmpty')}</div>
+        ) : (
+          rules.map((rule) => (
+            <div key={rule.id} className={settingsStyles.regexRow}>
+              <input
+                className={settingsStyles.telemetryInput}
+                aria-label={t('pricingPattern')}
+                placeholder={t('pricingPattern')}
+                maxLength={120}
+                spellCheck={false}
+                value={rule.pattern}
+                onChange={(event) => patch(rule.id, { pattern: event.target.value })}
+              />
+              <input
+                className={settingsStyles.regexFlags}
+                aria-label={t('pricingMiss')}
+                title={t('pricingMiss')}
+                inputMode="decimal"
+                value={String(rule.cacheMiss)}
+                onChange={(event) => patch(rule.id, { cacheMiss: number(event.target.value, rule.cacheMiss) })}
+              />
+              <input
+                className={settingsStyles.regexFlags}
+                aria-label={t('pricingHit')}
+                title={t('pricingHit')}
+                inputMode="decimal"
+                value={String(rule.cacheHit)}
+                onChange={(event) => patch(rule.id, { cacheHit: number(event.target.value, rule.cacheHit) })}
+              />
+              <input
+                className={settingsStyles.regexFlags}
+                aria-label={t('pricingOut')}
+                title={t('pricingOut')}
+                inputMode="decimal"
+                value={String(rule.output)}
+                onChange={(event) => patch(rule.id, { output: number(event.target.value, rule.output) })}
+              />
+              <input
+                className={settingsStyles.regexFlags}
+                aria-label={t('pricingPeak')}
+                title={t('pricingPeak')}
+                inputMode="decimal"
+                value={String(rule.peak)}
+                onChange={(event) => patch(rule.id, { peak: number(event.target.value, rule.peak) })}
+              />
+              <Switch
+                checked={rule.enabled}
+                onChange={(enabled) => patch(rule.id, { enabled })}
+                label={t('pricingEnabled')}
+              />
+              <IconButton
+                size="xs"
+                icon={<IconTrashOutline16 />}
+                tooltip={t('pricingDelete')}
+                onClick={() => setPricingRules(rules.filter((item) => item.id !== rule.id))}
+              />
+            </div>
+          ))
+        )}
+        <div className={styles.note}>{t('pricingRulesHint')}</div>
+      </section>
+    </>
+  )
+}
 
 export const StatsSettings = () => {
   const t = useTranslate()
@@ -580,6 +686,8 @@ export const StatsSettings = () => {
         </div>
         <div className={styles.note}>{t('billingRatesHint')}</div>
       </section>
+
+      <PricingRulesEditor />
 
       <div className={settingsStyles.groupTitle}>{t('statsContextTitle')}</div>
       <section className={styles.card}>

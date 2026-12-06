@@ -3,6 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Switch } from '../base/Switch.js'
+import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { RoleAvatar } from '../companion/RolePicker.js'
 import { avatarFileAllowed } from '../../services/profile.js'
@@ -42,6 +43,7 @@ export const RolesSettings = () => {
       prompt: '',
       avatar: '',
       auto: false,
+      binding: '',
     })
   }
 
@@ -227,6 +229,47 @@ export const RolesSettings = () => {
                   <span className={styles.count}>{editing.prompt.length} / 3000</span>
                 </label>
                 <div className={styles.hint}>{t('rolePromptHint')}</div>
+                <label className={styles.field}>
+                  <span>{t('roleBinding')}</span>
+                  <Select
+                    value={
+                      (editing.binding?.startsWith('model:')
+                        ? 'model'
+                        : editing.binding === 'deepseek' || editing.binding === 'other'
+                          ? editing.binding
+                          : 'any') as 'any' | 'deepseek' | 'other' | 'model'
+                    }
+                    ariaLabel={t('roleBinding')}
+                    options={[
+                      { value: 'any', label: t('roleBindingAny') },
+                      { value: 'deepseek', label: t('roleBindingDeepseek') },
+                      { value: 'other', label: t('roleBindingOther') },
+                      { value: 'model', label: t('roleBindingModelPlaceholder') },
+                    ]}
+                    onChange={(value) =>
+                      setEditing({
+                        ...editing,
+                        binding:
+                          value === 'any'
+                            ? ''
+                            : value === 'model'
+                              ? `model:${(editing.binding ?? '').replace(/^model:/, '')}`
+                              : value,
+                      })
+                    }
+                  />
+                </label>
+                {editing.binding?.startsWith('model:') ? (
+                  <input
+                    maxLength={54}
+                    className={styles.bindingModel}
+                    value={editing.binding.slice(6)}
+                    placeholder="gpt-4o / claude / gemini…"
+                    onChange={(event) =>
+                      setEditing({ ...editing, binding: `model:${event.target.value.slice(0, 54)}` })
+                    }
+                  />
+                ) : null}
               </>
             ) : (
               <div className={styles.hint}>{t('roleBasicHint')}</div>

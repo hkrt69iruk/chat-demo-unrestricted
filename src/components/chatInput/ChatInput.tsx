@@ -107,8 +107,19 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const androidApp = isAndroidApp()
   const [plusOpen, setPlusOpen] = useState(false)
 
+  /** 其他提供商没有附件 / 语音链路（官方专属接口），入口直接给出可读提示 */
+  const officialOnlyBlocked = () => {
+    const state = useSettings.getState()
+    if (state.apiProvider === 'other') {
+      showToast({ key: 'apiOfficialOnly', type: 'error' })
+      return true
+    }
+    return false
+  }
+
   /** 选附件前先确认可用的 API Key；本地模型不需要 */
-  const canPickFiles = () => isLocalModel(useSettings.getState().model) || ensureApiKey()
+  const canPickFiles = () =>
+    !officialOnlyBlocked() && (isLocalModel(useSettings.getState().model) || ensureApiKey())
 
   const acceptFiles = (files: File[]) => {
     // 本地模型不需要 API Key：文本附件在发送时由页面直接读取
@@ -116,6 +127,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (
       files.length === 0 ||
       useChatStore.getState().importingHistory ||
+      (needsKey && officialOnlyBlocked()) ||
       (needsKey && !ensureApiKey())
     ) {
       return
@@ -427,6 +439,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             disabled={!voice.available}
             seconds={voice.seconds}
             onClick={() => {
+              if (voice.status === 'idle' && officialOnlyBlocked()) {
+                return
+              }
               if (
                 voice.status !== 'idle' ||
                 (!useChatStore.getState().importingHistory && ensureApiKey())

@@ -90,12 +90,39 @@ test('畸形载荷一律按失效处理', () => {
 
 test('结构校验：版本、角色、空消息与超限', () => {
   assert.equal(normalizeSharePayload(null), null)
-  assert.equal(normalizeSharePayload({ v: 2, t: 'x', at: 0, m: [{ r: 'u', x: 'a' }] }), null)
+  assert.equal(normalizeSharePayload({ v: 3, t: 'x', at: 0, m: [{ r: 'u', x: 'a' }] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'x', x: 'a' }] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'u' }] }), null)
   const ok = normalizeSharePayload({ v: 1, t: ' 标题 ', at: 5, m: [{ r: 'u', x: '问题' }] })
   assert.deepEqual(ok, { v: 1, t: '标题', at: 5, m: [{ r: 'u', x: '问题' }] })
+})
+
+test('v2：工具链与角色随载荷往返并受上限约束', () => {
+  const turn = {
+    r: 'a',
+    x: '查完了',
+    k: [
+      { n: '会话目录', s: 'ok', d: 'limit=3', r: '共 2 条会话' },
+      { n: '抓网页', s: 'rejected' },
+      { n: 'x'.repeat(60), s: 'ok', d: 'y'.repeat(400), r: 'z'.repeat(2000) },
+      { n: '坏状态', s: 'weird' },
+    ],
+  }
+  const payload = buildSharePayload('标题', [turn], 7, undefined, ['阿莉雅', '鲍里斯', '   ', 'x'.repeat(80)])
+  assert.equal(payload.ro.length, 3)
+  assert.equal(payload.ro[2].length, 40)
+  const back = decodeSharePayload(encodeSharePayload(payload))
+  assert.equal(back.v, 2)
+  assert.deepEqual(back.ro, ['阿莉雅', '鲍里斯', 'x'.repeat(40)])
+  const tools = back.m[0].k
+  assert.equal(tools.length, 3)
+  assert.deepEqual(tools[1], { n: '抓网页', s: 'rejected' })
+  assert.equal(tools[2].d.length, 160)
+  assert.equal(tools[2].r.length, 600)
+  // 全部非法工具步 → 字段整体省略；旧 v1 载荷照读
+  assert.equal(normalizeSharePayload({ v: 2, t: '', at: 0, m: [{ r: 'u', x: 'a', k: [{ n: 1 }] }] }).m[0].k, undefined)
+  assert.equal(normalizeSharePayload({ v: 1, t: '', at: 0, m: [{ r: 'u', x: 'a' }], ro: ['A'] }).ro.join(), 'A')
 })
 
 test('空标题回退到第一段提问前缀', () => {

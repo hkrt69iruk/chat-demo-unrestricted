@@ -233,6 +233,13 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
             {route.kind === 'sealed' && route.burn ? (
               <span className={styles.badge}>{t('shareSealedBurnBadge')}</span>
             ) : null}
+            {state.kind === 'ready'
+              ? (state.payload.ro ?? []).map((name) => (
+                  <span key={name} className={styles.roleBadge} title={t('shareRolesBadgeTitle')}>
+                    {name}
+                  </span>
+                ))
+              : null}
           </div>
           {state.kind === 'ready' ? (
             <h1 className={styles.title}>{sharedTitle(state.payload, t('sharedFallbackTitle'))}</h1>
@@ -291,6 +298,31 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
                   </div>
                 ) : (
                   <div key={index} className={styles.assistant}>
+                    {turn.k?.length ? (
+                      <details className={styles.tools}>
+                        <summary className={styles.toolsSummary}>
+                          {t('sharedToolSteps', { count: turn.k.length })}
+                        </summary>
+                        <ol className={styles.toolList}>
+                          {turn.k.map((tool, step) => (
+                            <li key={step} className={styles.toolItem} data-status={tool.s}>
+                              <span className={styles.toolName}>{tool.n}</span>
+                              <span className={styles.toolState}>
+                                {t(
+                                  tool.s === 'ok'
+                                    ? 'toolStatusDone'
+                                    : tool.s === 'error'
+                                      ? 'toolStatusError'
+                                      : 'toolStatusRejected'
+                                )}
+                              </span>
+                              {tool.d ? <div className={styles.toolDetail}>{tool.d}</div> : null}
+                              {tool.r ? <div className={styles.toolResult}>{tool.r}</div> : null}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    ) : null}
                     {turn.c !== undefined ? (
                       <details className={styles.thinking}>
                         <summary className={styles.thinkingSummary}>{t('sharedThinking')}</summary>

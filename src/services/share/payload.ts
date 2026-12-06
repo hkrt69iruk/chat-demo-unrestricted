@@ -1,10 +1,23 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
 import type { Message, ReplyBlock } from '../chat/types.js'
+import { summarizeToolInput } from '../agent/types.js'
 
 /**
- * 分享载荷：只保留纯文本与思维链。附件、工具调用、用量、分支全部丢弃，
- * 这样链接不依赖任何服务端状态，也不可能把本地凭证带出去。
+ * 分享载荷：纯文本、思维链，外加 v2 起的工具链摘要与角色名。
+ * 附件、用量、分支仍丢弃；工具步只带展示名、状态与截断后的输入 / 结果摘要，
+ * 不带原始参数对象与产物，链接依旧不依赖任何服务端状态，也不可能带出本地凭证。
  */
+export type SharedTool = {
+  /** 展示名 */
+  n: string
+  /** done → ok；error / rejected 原样 */
+  s: 'ok' | 'error' | 'rejected'
+  /** 参数摘要（截断） */
+  d?: string
+  /** 结果摘录（截断） */
+  r?: string
+}
+
 export type SharedTurn = {
   /** u = 用户提问，a = 助手回复 */
   r: 'u' | 'a'
@@ -12,19 +25,23 @@ export type SharedTurn = {
   x: string
   /** 思维链；没有深度思考时省略 */
   c?: string
+  /** 工具调用链（v2；按执行顺序） */
+  k?: SharedTool[]
 }
 
 export type SharedPayload = {
-  v: 1
+  v: number
   t: string
   at: number
   /** 过期时间（epoch ms）；缺省表示永久有效。客户端检查，服务端没有过期接口。 */
   expiresAt?: number
   m: SharedTurn[]
+  /** 角色名（v2）：分享时该会话绑定的角色组 */
+  ro?: string[]
 }
 
 /** 载荷版本；读取时不认识的版本按失效处理，方便以后升级格式 */
-export const SHARE_PAYLOAD_VERSION = 1
+export const SHARE_PAYLOAD_VERSION = 2
 
 /** 段数上限：超过后拒绝分享，避免链接被聊天软件截断 */
 export const SHARE_MAX_TURNS = 200
@@ -32,6 +49,13 @@ export const SHARE_MAX_TURNS = 200
 export const SHARE_MAX_TURN_CHARS = 60_000
 /** 单段思维链字符上限 */
 export const SHARE_MAX_THINKING_CHARS = 120_000
+/** 单段工具步上限 */
+export const SHARE_MAX_TOOLS_PER_TURN = 12
+/** 工具参数摘要 / 结果摘录字符上限 */
+export const SHARE_MAX_TOOL_DETAIL_CHARS = 160
+export const SHARE_MAX_TOOL_RESULT_CHARS = 600
+/** 角色名个数与长度上限 */
+export const SHARE_MAX_ROLES = 8
 /** 标题字符上限 */
 export const SHARE_MAX_TITLE_CHARS = 120
 /** 整条链接的长度上限：微信、QQ 等客户端超过 2KB 就可能截断，留足余量并在超限时提示选少一些 */
@@ -94,13 +118,35 @@ const normalizeTurn = (value: unknown): SharedTurn | null => {
   if (typeof turn.x !== 'string' || turn.x.length > SHARE_MAX_TURN_CHARS) {
     return null
   }
-  if (turn.c === undefined) {
-    return { r: role, x: turn.x }
-  }
-  if (typeof turn.c !== 'string' || turn.c.length > SHARE_MAX_THINKING_CHARS) {
+  if (turn.c !== undefined && (typeof turn.c !== 'string' || turn.c.length > SHARE_MAX_THINKING_CHARS)) {
     return null
   }
-  return turn.c === '' ? { r: role, x: turn.x } : { r: role, x: turn.x, c: turn.c }
+  const base: SharedTurn =
+    typeof turn.c === 'string' && turn.c !== '' ? { r: role, x: turn.x, c: turn.c } : { r: role, x: turn.x }
+  if (turn.k === undefined || !Array.isArray(turn.k)) {
+    return base
+  }
+  const tools: SharedTool[] = []
+  for (const item of turn.k.slice(0, SHARE_MAX_TOOLS_PER_TURN)) {
+    if (typeof item !== 'object' || item === null) {
+      continue
+    }
+    const tool = item as Record<string, unknown>
+    if (typeof tool.n !== 'string' || !['ok', 'error', 'rejected'].includes(String(tool.s))) {
+      continue
+    }
+    const detail =
+      typeof tool.d === 'string' ? tool.d.slice(0, SHARE_MAX_TOOL_DETAIL_CHARS) : undefined
+    const result =
+      typeof tool.r === 'string' ? tool.r.slice(0, SHARE_MAX_TOOL_RESULT_CHARS) : undefined
+    tools.push({
+      n: tool.n.slice(0, 40),
+      s: tool.s as SharedTool['s'],
+      ...(detail ? { d: detail } : {}),
+      ...(result ? { r: result } : {}),
+    })
+  }
+  return tools.length ? { ...base, k: tools } : base
 }
 
 /** 校验并收敛外部载荷：结构不对返回 null，字段超限截断 */
@@ -109,7 +155,7 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     return null
   }
   const data = value as Record<string, unknown>
-  if (data.v !== SHARE_PAYLOAD_VERSION || !Array.isArray(data.m) || data.m.length === 0) {
+  if ((data.v !== 1 && data.v !== SHARE_PAYLOAD_VERSION) || !Array.isArray(data.m) || data.m.length === 0) {
     return null
   }
   if (data.m.length > SHARE_MAX_TURNS) {
@@ -129,12 +175,19 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     typeof data.expiresAt === 'number' && Number.isFinite(data.expiresAt) && data.expiresAt > 0
       ? data.expiresAt
       : undefined
+  const roles = Array.isArray(data.ro)
+    ? data.ro
+        .filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+        .map((name) => name.trim().slice(0, 40))
+        .slice(0, SHARE_MAX_ROLES)
+    : []
   return {
-    v: SHARE_PAYLOAD_VERSION,
+    v: data.v,
     t: title,
     at,
     ...(expiresAt === undefined ? {} : { expiresAt }),
     m: messages,
+    ...(roles.length ? { ro: roles } : {}),
   }
 }
 
@@ -218,7 +271,27 @@ export const shareTurns = (
       continue
     }
     const thinking = joinBlocks(message.blocks, 'thinking')
-    turns.push(thinking === '' ? { r: 'a', x: text } : { r: 'a', x: text, c: thinking })
+    const tools: SharedTool[] = []
+    for (const call of message.toolCalls ?? []) {
+      if (call.status === 'running') {
+        continue
+      }
+      const detail = summarizeToolInput(call).replace(/\s+/g, ' ').trim()
+      const result = (call.content ?? '').replace(/\s+/g, ' ').trim()
+      tools.push({
+        n: call.label || call.name,
+        s: call.status === 'done' ? 'ok' : call.status,
+        ...(detail ? { d: detail.slice(0, SHARE_MAX_TOOL_DETAIL_CHARS) } : {}),
+        ...(result ? { r: result.slice(0, SHARE_MAX_TOOL_RESULT_CHARS) } : {}),
+      })
+    }
+    const capped = tools.slice(0, SHARE_MAX_TOOLS_PER_TURN)
+    turns.push({
+      r: 'a',
+      x: text,
+      ...(thinking === '' ? {} : { c: thinking }),
+      ...(capped.length ? { k: capped } : {}),
+    })
   }
   return turns
 }
@@ -246,13 +319,15 @@ export const buildSharePayload = (
   title: string,
   turns: readonly SharedTurn[],
   now = Date.now(),
-  expiresAt?: number
+  expiresAt?: number,
+  roles?: readonly string[]
 ): SharedPayload => ({
   v: SHARE_PAYLOAD_VERSION,
   t: title.trim().slice(0, SHARE_MAX_TITLE_CHARS),
   at: now,
   ...(expiresAt === undefined || expiresAt <= 0 ? {} : { expiresAt }),
   m: [...turns],
+  ...(roles && roles.length ? { ro: roles.map((name) => name.trim().slice(0, 40)).filter(Boolean).slice(0, SHARE_MAX_ROLES) } : {}),
 })
 
 /** 分享页标题回退：没有标题时用第一段提问的前 40 字 */

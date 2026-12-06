@@ -1,7 +1,7 @@
 import type { MessageUsage } from '../api/types.js'
 import { isLocalModel } from '../local/catalog.js'
 import type { AssistantMessage } from './types.js'
-import { isPeakHour, modelPriceFor } from './sessionStats.js'
+import { modelPriceFor, priceMultiplierFor } from './sessionStats.js'
 
 /**
  * 单条回复的「本轮消耗额度」：把这条回复自己上报的 usage 折算成人民币。
@@ -62,9 +62,9 @@ export const roundCostFor = (
         : model !== '' && isLocalModel(model)
           ? 'local'
           : null
-  const peak = isPeakHour(at)
   const price = modelPriceFor(model)
-  const multiplier = peak ? 2 : 1
+  const multiplier = priceMultiplierFor(model, at)
+  const peak = multiplier > 1
   const rows: RoundCostRow[] = []
   if (input > 0) {
     rows.push({

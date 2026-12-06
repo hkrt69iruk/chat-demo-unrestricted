@@ -61,10 +61,13 @@ export const runAgentToolCall = async (
   {
     signal,
     locale,
+    sessionId,
     onUpdate,
   }: {
     signal: AbortSignal
     locale: string
+    /** 主会话 id：会话工具用它定位发起会话与递归深度 */
+    sessionId?: string
     onUpdate?: (patch: Partial<ChatToolCall>) => void
   }
 ): Promise<ChatToolCall> => {
@@ -124,6 +127,7 @@ export const runAgentToolCall = async (
   const context: ToolContext = {
     signal: controller.signal,
     locale,
+    sessionId,
     progress: (text) => onUpdate?.({ detail: text }),
     requestApproval: async () =>
       (

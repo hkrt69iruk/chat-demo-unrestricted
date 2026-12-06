@@ -25,15 +25,51 @@ export const dedupeRoleIds = (ids: Array<string | undefined>): string[] => {
 }
 
 /**
+ * 角色是否在当前提供商 / 模型下生效（角色卡 binding，issue #14 后续）。
+ * 空 = 总是；deepseek / other / other:<协议> / model:<子串>。
+ */
+export const roleBindingActive = (
+  binding: string | undefined,
+  ctx?: { provider: 'deepseek' | 'other'; protocol?: string; model?: string }
+): boolean => {
+  if (!binding) {
+    return true
+  }
+  if (!ctx) {
+    return true
+  }
+  if (binding === 'deepseek') {
+    return ctx.provider === 'deepseek'
+  }
+  if (binding === 'other') {
+    return ctx.provider === 'other'
+  }
+  if (binding.startsWith('other:')) {
+    return ctx.provider === 'other' && ctx.protocol === binding.slice(6)
+  }
+  if (binding.startsWith('model:')) {
+    return (ctx.model ?? '').toLowerCase().includes(binding.slice(6).toLowerCase())
+  }
+  return true
+}
+
+/**
  * 会话生效的角色组：roleIds 优先（群聊顺序），退化到旧的单 roleId / 全局默认。
  * mutedRoleIds 只影响本轮注入，不改动选择本身；默认角色在多人组里没有人设文本，直接跳过。
+ * ctx 提供时再按角色卡 binding 过滤：绑定不匹配的提供商 / 模型下该角色自动让位。
  */
-export const resolveRoleGroup = (session: RoleGroupSource | undefined, fallbackId: string) => {
+export const resolveRoleGroup = (
+  session: RoleGroupSource | undefined,
+  fallbackId: string,
+  ctx?: { provider: 'deepseek' | 'other'; protocol?: string; model?: string }
+) => {
   const selected = dedupeRoleIds([
     ...(session?.roleIds?.length ? session.roleIds : [session?.roleId, fallbackId]),
   ])
   const muted = new Set(session?.mutedRoleIds ?? [])
-  const active = selected.filter((id) => !muted.has(id))
+  const active = selected
+    .filter((id) => !muted.has(id))
+    .filter((id) => roleBindingActive(getRole(id).binding, ctx))
   return active.length > 1 ? active.filter((id) => id !== BASIC_ROLE_ID) : active
 }
 

@@ -16,7 +16,7 @@ import {
   toggleSessionRoleMute,
   useChatStore,
 } from '../../services/chat/store.js'
-import { personaCountdown } from '../../services/chat/personaGroup.js'
+import { personaCountdown, roleBindingActive } from '../../services/chat/personaGroup.js'
 import {
   BASIC_ROLE_ID,
   setActiveRole,
@@ -50,6 +50,9 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
     sessionId === null ? undefined : state.sessionCache[sessionId]
   )
   const reinjectEvery = useSettings((state) => state.personaReinjectTurns)
+  const apiProvider = useSettings((state) => state.apiProvider)
+  const providerConfig = useSettings((state) => state.providerConfig)
+  const chatModel = useSettings((state) => state.model)
   const [open, setOpen] = useState(false)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<
     HTMLButtonElement,
@@ -76,6 +79,11 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
     return unique.length ? unique : [BASIC_ROLE_ID]
   }, [sessionId, session, activeId])
   const muted = new Set(session?.mutedRoleIds ?? [])
+  const ctx = {
+    provider: apiProvider,
+    protocol: apiProvider === 'other' ? providerConfig.protocol : undefined,
+    model: chatModel,
+  }
   const current = roles.find((role) => role.id === group[0]) ?? roles[0]
   const extra = group.length - 1
   const label = extra > 0 ? `${current.name} +${extra}` : current.name
@@ -153,6 +161,7 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
               {roles.map((role) => {
                 const selected = group.includes(role.id)
                 const isMuted = muted.has(role.id)
+                const bindable = roleBindingActive(role.binding, ctx)
                 return (
                   <div
                     key={role.id}
@@ -162,18 +171,28 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
                       type="button"
                       role="option"
                       aria-selected={selected}
-                      className={clsx(styles.option, selected && styles.active)}
-                      onClick={() =>
-                        sessionId === null ? choose(role) : toggleMember(role)
-                      }
+                      aria-disabled={!bindable || undefined}
+                      className={clsx(styles.option, selected && styles.active, !bindable && styles.unbound)}
+                      onClick={() => {
+                        if (!bindable) {
+                          return
+                        }
+                        if (sessionId === null) {
+                          choose(role)
+                        } else {
+                          toggleMember(role)
+                        }
+                      }}
                     >
                       <RoleAvatar role={role} size={24} />
                       <span className={styles.optionMain}>
                         <span className={styles.optionName}>{role.name}</span>
                         <span className={styles.optionHint}>
-                          {role.id === BASIC_ROLE_ID
-                            ? t('roleBasicHint')
-                            : role.gender || t('roleCompanionHint')}
+                          {!bindable
+                            ? t('roleBindingInactive')
+                            : role.id === BASIC_ROLE_ID
+                              ? t('roleBasicHint')
+                              : role.gender || t('roleCompanionHint')}
                         </span>
                       </span>
                       {selected ? <IconCheckedOutline14 /> : null}

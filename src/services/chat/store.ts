@@ -12,7 +12,8 @@ import {
 } from '../api/client.js'
 import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
-import { activeRole, getRole } from '../companion.js'
+import { activeRole, getRole, useRoles } from '../companion.js'
+import { bindSubsessionApi, type SubsessionBrief } from './subsession.js'
 import {
   dedupeRoleIds,
   groupSystemPrompt,
@@ -120,6 +121,7 @@ import {
 } from './drafts.js'
 import { createLatestReminder, reminderForgery } from './latestReminder.js'
 import {
+  getReplyText,
   applyCustomBody,
   applyEvent,
   canContinueReply,
@@ -1194,6 +1196,119 @@ export const toggleSessionRoleMute = (id: string, roleId: string) => {
   })
   persist(id)
 }
+
+/**
+ * ---------- 模型自开会话 / 角色跨对话交流（issue #14 后续）----------
+ * 这里把 store 能力绑定给 subsession.ts，agent 工具只依赖 subsession 的 API，
+ * 避免 agent 目录反向 import chat store 造成循环。
+ */
+const briefOf = (session: Session | undefined): SubsessionBrief | null => {
+  if (!session) {
+    return null
+  }
+  return {
+    id: session.id,
+    title: session.title,
+    updatedAt: session.updatedAt,
+    messageCount: session.messages?.length ?? (session as { messageCount?: number }).messageCount ?? 0,
+    roleIds: session.roleIds?.length ? session.roleIds : session.roleId ? [session.roleId] : [],
+    pinned: session.pinned === true,
+    archived: session.archived === true,
+    ...(session.spawnedBy ? { spawnedBy: session.spawnedBy, spawnDepth: session.spawnDepth ?? 1 } : {}),
+  }
+}
+
+/** 创建一个模型子会话：带发起者、深度与角色组，立即出现在会话目录里。 */
+const createSubSession = (input: {
+  title: string
+  roleIds: string[]
+  systemPrompt?: string
+  spawnedBy: string
+  spawnDepth: number
+}): string => {
+  const now = Date.now()
+  const session: Session = {
+    id: createId(),
+    title: input.title.slice(0, 60),
+    createdAt: now,
+    updatedAt: now,
+    messages: [],
+    rootMessageId: null,
+    roleId: input.roleIds[0] ?? activeRole().id,
+    roleIds: input.roleIds.length ? dedupeRoleIds(input.roleIds) : undefined,
+    spawnedBy: input.spawnedBy,
+    spawnDepth: input.spawnDepth,
+    ...(input.systemPrompt ? { systemPrompt: input.systemPrompt.slice(0, 8000) } : {}),
+  }
+  touchSession(session.id)
+  set((state) => ({
+    sessions: [toSessionSummary(session), ...state.sessions],
+    sessionCache: { ...state.sessionCache, [session.id]: session },
+  }))
+  persist(session.id)
+  return session.id
+}
+
+/** 向子会话发一条消息并等待回复完成；返回回复正文。 */
+const runSubTurn = async (sessionId: string, text: string, signal: AbortSignal): Promise<string> => {
+  const current = getSession(sessionId)
+  if (!current) {
+    throw new Error('子会话不存在或已删除')
+  }
+  if (getStreamController(sessionId)) {
+    throw new Error('子会话正在生成，请稍候')
+  }
+  if (signal.aborted) {
+    throw new Error('已取消')
+  }
+  const history = getVisibleMessages(current)
+  const now = Date.now()
+  const question: UserMessage = {
+    id: createId(),
+    role: 'user',
+    content: text,
+    files: [],
+    createdAt: now,
+  }
+  const reply = createReply()
+  updateSession(sessionId, (session) => ({
+    ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
+    updatedAt: now,
+  }))
+  persist(sessionId)
+  await streamReply(sessionId, reply, { history, question, newPrompt: true })
+  if (signal.aborted) {
+    return ''
+  }
+  const done = getSession(sessionId)?.messages.find((message) => message.id === reply.id)
+  return done && done.role === 'assistant' ? getReplyText(done) : ''
+}
+
+bindSubsessionApi({
+  create: createSubSession,
+  runTurn: runSubTurn,
+  abort: (sessionId) => stopReply(sessionId),
+  brief: (sessionId) => briefOf(getSession(sessionId)),
+  directory: () =>
+    get()
+      .sessions.map((summary) => briefOf(getSession(summary.id) ?? (summary as unknown as Session)))
+      .filter((brief): brief is SubsessionBrief => brief !== null),
+  read: async (sessionId, limit) => {
+    const session = getSession(sessionId) ?? (await db.loadSession(sessionId))
+    if (!session) {
+      return []
+    }
+    return getVisibleMessages(session)
+      .slice(-Math.max(1, Math.min(50, limit)))
+      .map((message) => ({
+        role: message.role === 'assistant' ? ('assistant' as const) : ('user' as const),
+        text: message.role === 'assistant' ? getReplyText(message) : message.content,
+        at: message.createdAt,
+      }))
+  },
+  depthOf: (sessionId) => (sessionId ? (getSession(sessionId)?.spawnDepth ?? 0) : 0),
+  roleNames: () => useRoles.getState().roles.map((role) => ({ id: role.id, name: role.name })),
+})
 
 /** 群聊中把某个角色提到第一位（=主角色 / 兼容 roleId 读取）。 */
 export const promoteSessionRole = (id: string, roleId: string) => {
@@ -2464,7 +2579,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   let conversationTitleStarted = false
   // 本地模型 / V4 Pro 不向服务端要标题，也不该被当成「标题请求」跳过用量记账；
   // 开启「随对话更新的标题」时改由独立的轻量请求维护标题，不再走首轮服务端标题。
-  const serverTitle = !localModel && supportsServerTitle(initial.model ?? MODEL)
+  const serverTitle =
+    !localModel && supportsServerTitle(initial.model ?? MODEL) && !getSession(sessionId)?.spawnedBy
   if (serverTitle && !followTitles && !getSession(sessionId)?.title) {
     titleRequests.add(controller)
   }
@@ -2582,7 +2698,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           : ''
         const memoryNote = graphMemory ? wrapMemoryBlock(graphMemory) : ''
         // 群聊（issue #14）：会话角色组 → system 群像片段；组内第一位继续走旧 roleId 链路
-        const groupIds = resolveRoleGroup(getSession(sessionId), activeRole().id)
+        const providerState = useSettings.getState()
+        const roleContext = {
+          provider: providerState.apiProvider,
+          protocol: providerState.apiProvider === 'other' ? providerState.providerConfig.protocol : undefined,
+          model: initial.model ?? MODEL,
+        }
+        const groupIds = resolveRoleGroup(getSession(sessionId), activeRole().id, roleContext)
         const roleText = groupSystemPrompt(groupIds, '')
         // 定期人格重注入（issue #14）：节拍命中时把人格块追加到本轮提问尾部（深度 0），
         // 前面所有轮次的前缀缓存保持完好；输入栏按钮可手动触发并重置节拍。
@@ -2684,8 +2806,10 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           titleRequests.delete(controller)
         }
         // 工具列表在发出前先定下来：上下文分类要用同一份定义，不能发给模型的和统计的不一致
+        // 模型自开的子会话不注入任何 Agent 工具：防止子会话里再开子会话的无限繁殖，
+        // 也让子对话保持纯聊天（圆桌接力靠的是消息本身）
         const plan =
-          localModel || stripDeepseekExtensions
+          localModel || stripDeepseekExtensions || getSession(sessionId)?.spawnedBy
             ? { tools: [] as RequestTools, customInjection: null, forcedToolChoice: false }
             : requestPlan(
                 (initial.search ?? false) && !shouldTakeoverSearch(poisonConfig),
@@ -2982,6 +3106,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             const finished = await runAgentToolCall(call, {
               signal: controller.signal,
               locale,
+              sessionId,
               onUpdate: (patch) => {
                 reply = {
                   ...reply,

@@ -17,6 +17,12 @@ export type Role = {
   avatar: string
   /** 该角色是否自动把重要信息写入长期记忆 */
   auto: boolean
+  /**
+   * 提供商 / 模型绑定（issue #14 后续）：空 = 任何提供商都生效。
+   * 'deepseek' = 仅官方；'other' = 仅自定义提供商；'other:anthropic' 等再限定协议；
+   * 'model:gpt' 按模型 id 子串（小写）匹配，用于不同供应商模型绑不同角色。
+   */
+  binding?: string
 }
 
 export const BASIC_ROLE_ID = 'deepseek'
@@ -66,6 +72,7 @@ const normalizeRole = (value: unknown, index: number): Role | null => {
     prompt: typeof item.prompt === 'string' ? item.prompt.slice(0, 3000) : '',
     avatar: typeof item.avatar === 'string' ? item.avatar : '',
     auto: item.auto === true,
+    binding: typeof item.binding === 'string' ? item.binding.trim().slice(0, 60) : '',
   }
 }
 

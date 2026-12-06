@@ -5,6 +5,7 @@ import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
 import { forkSession, setSessionSystemPrompt } from '../../services/chat/store.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
+import { BASIC_ROLE_ID, getRole } from '../../services/companion.js'
 import { useSettings } from '../../services/settings.js'
 import {
   buildSharePayload,
@@ -202,7 +203,16 @@ export const SessionView = ({
         return uploadPaste(DEFAULT_PASTE_ENDPOINT, body)
       }
       const expiresAt = shareExpiresAt(settings.shareExpiry)
-      const payload = buildSharePayload(title, turns, Date.now(), expiresAt)
+      const roleIds = session.roleIds?.length
+        ? session.roleIds
+        : session.roleId
+          ? [session.roleId]
+          : []
+      const roleNames = roleIds
+        .map((id) => getRole(id))
+        .filter((role) => role.id !== BASIC_ROLE_ID)
+        .map((role) => role.name)
+      const payload = buildSharePayload(title, turns, Date.now(), expiresAt, roleNames)
       const packed = packSharePayload(payload)
       if (packed.length > SHARE_MAX_PAYLOAD_CHARS) {
         showToast({ key: 'shareTooLong' })
