@@ -69,6 +69,7 @@ import {
   setCustomCotAutoCollapse,
   setCustomCotEnabled,
   setInjectPromptEveryTurn,
+  setPersonaReinjectTurns,
   setContinueRefused,
   setRefusalCaseSensitive,
   setRefusalEnabled,
@@ -2458,6 +2459,7 @@ const UnrestrictedSetting = () => {
   const systemPrompt = useSettings((state) => state.systemPrompt)
   const promptPreset = useSettings((state) => state.promptPreset)
   const injectPrompt = useSettings((state) => state.injectPromptEveryTurn)
+  const personaReinjectTurns = useSettings((state) => state.personaReinjectTurns)
   const translateJailbreak = useSettings((state) => state.translateJailbreakZh)
   const thinkingAsBody = useSettings((state) => state.thinkingAsBody)
   const keepReplyContent = useSettings((state) => state.keepReplyContent)
@@ -2561,6 +2563,21 @@ const UnrestrictedSetting = () => {
             checked={injectPrompt}
             onChange={setInjectPromptEveryTurn}
             label={t('settingsInjectPrompt')}
+          />
+        }
+      />
+      <SettingCell
+        label={t('settingsPersonaReinject')}
+        description={t('settingsPersonaReinjectDescription')}
+        status={null}
+        action={
+          <ParamControl
+            label={t('settingsPersonaReinject')}
+            value={personaReinjectTurns}
+            min={0}
+            max={99}
+            step={1}
+            onChange={(value) => setPersonaReinjectTurns(value ?? 0)}
           />
         }
       />

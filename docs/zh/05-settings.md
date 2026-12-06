@@ -89,6 +89,7 @@
 | 模型       | 深度思考           | 关                        | `chat-demo:thinking`                       | 不受影响             |
 | 模型       | 智能搜索           | 关                        | `chat-demo:search`                         | 不受影响             |
 | 数据管理   | API Key            | 空                        | `chat-demo:api-key`                        | 不受影响             |
+| 提示词     | 每 N 轮重注入人设  | `0`（关闭）               | `chat-demo:persona-reinject-turns`         | 不受影响             |
 | 数据管理   | API 提供商         | `deepseek`                | `chat-demo:api-provider`                   | 不受影响             |
 | 数据管理   | 自定义接口配置     | Chat Completions、空地址  | `chat-demo:provider-config`                | 不受影响             |
 | 数据管理   | 其他提供商 API Key | 空                        | `chat-demo:other-api-key`                  | 随存储模式清除       |

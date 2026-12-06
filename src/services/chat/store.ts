@@ -12,7 +12,14 @@ import {
 } from '../api/client.js'
 import { supportsServerTitle, supportsServerTools } from '../api/models.js'
 import { isLocalModel } from '../local/catalog.js'
-import { activeRole, getRole, roleSystemPrompt } from '../companion.js'
+import { activeRole, getRole } from '../companion.js'
+import {
+  dedupeRoleIds,
+  groupSystemPrompt,
+  personaReinject,
+  resolveRoleGroup,
+  wrapPersonaReminder,
+} from './personaGroup.js'
 import { useProfile } from '../profile.js'
 import { generateLocalText, streamLocalMessage } from '../local/stream.js'
 import {
@@ -891,6 +898,8 @@ export const forkSession = (sessionId: string): string | null => {
     messages: remapped,
     rootMessageId: remapped[0]?.id ?? null,
     ...(source.roleId ? { roleId: source.roleId } : {}),
+    ...(source.roleIds?.length ? { roleIds: source.roleIds } : {}),
+    ...(source.mutedRoleIds?.length ? { mutedRoleIds: source.mutedRoleIds } : {}),
     ...(source.systemPrompt ? { systemPrompt: source.systemPrompt } : {}),
     ...(source.compression && mappedCutoff
       ? { compression: { ...source.compression, upToMessageId: mappedCutoff } }
@@ -1130,12 +1139,70 @@ export const archiveAllSessions = (): number => {
   return ids.length
 }
 
+/**
+ * 人格重注入的页内节拍（issue #14）：不入库——它只是缓存位置，
+ * bases 记录上次注入所在轮，armed 记录输入栏手动触发。
+ */
+const personaBases = new Map<string, number>()
+const personaArmed = new Set<string>()
+
+/** 输入栏「本回合重注入」：下一轮强制注入一次并重置节拍。 */
+export const armPersonaReinject = (sessionId: string) => {
+  personaArmed.add(sessionId)
+}
+
+/** 上次人格注入所在的轮次基准（输入栏计数器用）。 */
+export const personaReinjectBase = (sessionId: string) => personaBases.get(sessionId) ?? 0
+
 export const setSessionRole = (id: string, roleId: string) => {
-  updateSession(id, (session) => ({ ...session, roleId }))
+  updateSession(id, (session) => ({ ...session, roleId, roleIds: [roleId], mutedRoleIds: [] }))
   set((state) => ({
     sessions: state.sessions.map((summary) =>
       summary.id === id ? { ...summary, roleId } : summary
     ),
+  }))
+  persist(id)
+}
+
+/** 群聊（issue #14）：整组替换；roleId 同步为第一位，兼容旧有读取路径。 */
+export const setSessionRoles = (id: string, roleIds: string[]) => {
+  const next = dedupeRoleIds(roleIds)
+  updateSession(id, (session) => ({
+    ...session,
+    roleIds: next,
+    ...(next[0] ? { roleId: next[0] } : {}),
+    mutedRoleIds: (session.mutedRoleIds ?? []).filter((m) => next.includes(m)),
+  }))
+  set((state) => ({
+    sessions: state.sessions.map((summary) =>
+      summary.id === id && next[0] ? { ...summary, roleId: next[0] } : summary
+    ),
+  }))
+  persist(id)
+}
+
+/** 静音 / 取消静音某个已选角色：只影响本轮注入，不改选择顺序。 */
+export const toggleSessionRoleMute = (id: string, roleId: string) => {
+  updateSession(id, (session) => {
+    const muted = new Set(session.mutedRoleIds ?? [])
+    if (muted.has(roleId)) {
+      muted.delete(roleId)
+    } else {
+      muted.add(roleId)
+    }
+    return { ...session, mutedRoleIds: [...muted] }
+  })
+  persist(id)
+}
+
+/** 群聊中把某个角色提到第一位（=主角色 / 兼容 roleId 读取）。 */
+export const promoteSessionRole = (id: string, roleId: string) => {
+  updateSession(id, (session) => {
+    const next = dedupeRoleIds([roleId, ...(session.roleIds ?? [session.roleId])])
+    return { ...session, roleIds: next, roleId }
+  })
+  set((state) => ({
+    sessions: state.sessions.map((summary) => (summary.id === id ? { ...summary, roleId } : summary)),
   }))
   persist(id)
 }
@@ -2473,6 +2540,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           reasoningEffort,
           autoJailbreak,
           injectPromptEveryTurn,
+          personaReinjectTurns,
           translateJailbreakZh,
           thinkingAsBody,
           savedMemoryEnabled,
@@ -2513,14 +2581,33 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             })
           : ''
         const memoryNote = graphMemory ? wrapMemoryBlock(graphMemory) : ''
-        const question = graphMemory
-          ? {
-              ...prepared.question,
-              content: [prepared.question.content, memoryNote]
-                .filter((part) => part.trim() !== '')
-                .join('\n\n'),
-            }
-          : prepared.question
+        // 群聊（issue #14）：会话角色组 → system 群像片段；组内第一位继续走旧 roleId 链路
+        const groupIds = resolveRoleGroup(getSession(sessionId), activeRole().id)
+        const roleText = groupSystemPrompt(groupIds, '')
+        // 定期人格重注入（issue #14）：节拍命中时把人格块追加到本轮提问尾部（深度 0），
+        // 前面所有轮次的前缀缓存保持完好；输入栏按钮可手动触发并重置节拍。
+        const personaTurn = prepared.history.filter((message) => message.role === 'user').length + 1
+        const personaManual = personaArmed.delete(sessionId)
+        const personaDecision = personaReinject(
+          personaTurn,
+          personaBases.get(sessionId) ?? 0,
+          personaReinjectTurns,
+          personaManual
+        )
+        if (personaDecision.base !== (personaBases.get(sessionId) ?? 0)) {
+          personaBases.set(sessionId, personaDecision.base)
+        }
+        const personaNote =
+          personaDecision.inject && roleText ? wrapPersonaReminder(roleText) : ''
+        const question =
+          memoryNote || personaNote
+            ? {
+                ...prepared.question,
+                content: [prepared.question.content, personaNote, memoryNote]
+                  .filter((part) => part.trim() !== '')
+                  .join('\n\n'),
+              }
+            : prepared.question
         /**
          * 403 自动扰动重发：在会话已存的提问文本（发送时若开了扰动，已是扰动后文本）
          * 基础上改写，记忆分块原样保留。每次重发都从同一份基准文本派生（非层层叠加），
@@ -2529,15 +2616,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const outgoingQuestion = disturb403Text
           ? {
               ...question,
-              content: [disturb403Text, memoryNote]
+              content: [disturb403Text, personaNote, memoryNote]
                 .filter((part) => part.trim() !== '')
                 .join('\n\n'),
             }
           : question
         const mode = modePolicy()
-        const role = getRole(getSession(sessionId)?.roleId)
         const profileName = useProfile.getState().name
-        const roleText = roleSystemPrompt(role, '')
         const systemText = [
           baseSystemText,
           profileName && profileName !== '我' ? `用户称呼：${profileName}` : '',

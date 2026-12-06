@@ -158,7 +158,7 @@ export const zh = {
     '读取分享时只放行 pastes.dev、gist.githubusercontent.com 与这里填写的主机，避免链接把页面当任意请求代理。',
   changelogV2744Title: 'v2.7.44 · 2026-12',
   changelogV2744Features:
-    '多提供商接入（合并 PR #15，作者 linmontfurry）：设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换。自定义接口支持四套线上协议——OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 与 Google Gemini 原生 :streamGenerateContent，各自的鉴权头、请求形状与 SSE 流都归一化回同一事件流（思考增量、refusal、thoughtSignature、redacted_thinking 全覆盖），四种用量字段命名统一换算。各提供商的密钥与模型选择相互独立、不串用：改接口或协议会原子化清除旧端点绑定的密钥，跨标签页并发修改会被检测拒绝，模型列表缓存改为按「提供商+凭据代」键控的页内缓存。余额、语音、文件、服务端工具与联网搜索等官方专属功能在其他提供商下给出明确提示后停用。已审阅合并并补上界面文案的 i18n（原先几处硬编码的 API 标签现已中英双语），新增 38 项单元测试，并用 Playwright 对本地 OpenAI 兼容 mock 端点实测了模型列表拉取与流式对话。',
+    '多提供商接入（合并 PR #15，作者 linmontfurry）：设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换。自定义接口支持四套线上协议——OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 与 Google Gemini 原生 :streamGenerateContent，各自的鉴权头、请求形状与 SSE 流都归一化回同一事件流（思考增量、refusal、thoughtSignature、redacted_thinking 全覆盖），四种用量字段命名统一换算。各提供商的密钥与模型选择相互独立、不串用：改接口或协议会原子化清除旧端点绑定的密钥，跨标签页并发修改会被检测拒绝，模型列表缓存改为按「提供商+凭据代」键控的页内缓存。余额、语音、文件、服务端工具与联网搜索等官方专属功能在其他提供商下给出明确提示后停用。已审阅合并并补上界面文案的 i18n（原先几处硬编码的 API 标签现已中英双语），新增 38 项单元测试，并用 Playwright 对本地 OpenAI 兼容 mock 端点实测了模型列表拉取与流式对话。 同时落地 issue #14：多角色群聊——输入栏角色面板可勾选多位角色（按钮显示「阿莉雅 +N」），每位保留完整 3000 字人设、独立成块并附群聊行为说明；行内「静音」临时把某位请出当前场景而不改变选择；可选「每 N 轮重注入人设」（设置 → 提示词，0=关闭），把角色组人设追加到本轮提问末尾（深度 0），前面所有轮次的前缀缓存完整保留，角色面板内附倒计时与一键「本回合注入」。不勾选不设置时行为逐字节不变。',
   changelogV2743Title: 'v2.7.43 · 2026-12',
   changelogV2743Features:
     '手机端设置修复与打磨：二级页标题此前被圆形返回钮压住（标题盒宽度塌陷导致无法居中），现在标题真正居中、不再重叠；两级切换加入方向动画（进二级从右滑入、回一级从左滑入、横切淡入），关闭设置先播收场动画再退出（尊重系统「减弱动态效果」）；首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（如「正在加载 static/js/async/4959.js（1/4）」），慢网下不再是无信息的转圈。',
@@ -1441,6 +1441,9 @@ export const zh = {
     '把上一轮回复的 thinking 并入下发的历史助手正文，避免服务端丢弃历史思维链；token 会略微增加。',
   thinkingDisguiseHeader: '【上一轮思考过程】',
   settingsInjectPrompt: '每轮注入系统提示词',
+  settingsPersonaReinject: '每 N 轮重注入人设',
+  settingsPersonaReinjectDescription:
+    '0 = 关闭。开启后每隔 N 个用户轮次，把当前角色组的人设追加到本轮提问末尾（深度 0）重新强调一次：前面所有轮次的前缀缓存完整保留，长对话里轻量模型不再逐渐忘记角色设定。输入栏角色面板显示倒计时，也可手动触发。',
   settingsInjectPromptDescription:
     '每轮请求都把当前系统提示词静默追加到 system 末尾重申一次，长对话中模型更不容易忘记设定；会明显增加输入 token。',
   settingsTranslateJailbreak: '将越狱提示词翻译成中文（实验性）',
@@ -2418,6 +2421,13 @@ export const zh = {
   roleLabel: '角色',
   roleManage: '管理角色',
   roleSwitched: '已切换到角色：{role}',
+  rolesGroupTitle: '群聊角色',
+  rolesGroupHint: '勾选多位角色开始群聊：每位保留完整人设、可互相互动；「静音」临时把某位请出本轮，不改变选择。',
+  rolesMute: '静音',
+  rolesUnmute: '取消静音',
+  personaReinjectNext: '{count} 轮后重注入',
+  personaReinjectNow: '本回合注入',
+  personaReinjectArmed: '已安排：下一条消息将重注入角色人设',
   roleBasicHint: '保持 DeepSeek 默认风格',
   roleCompanionHint: '聊天伙伴',
   rolesTitle: '角色',

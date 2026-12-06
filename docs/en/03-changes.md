@@ -1823,3 +1823,14 @@ A full-project audit was run and the findings fixed, all without changing existi
 | --- | --- |
 | Playwright against a local OpenAI-compatible mock endpoint: settings structure (toggle / protocol / endpoint / model ID), `/models` fetch (with CORS preflight), streamed chat round-trip and wire shape; official-path regression (default state, send, no endpoint fields) | 9 pass |
 | `node --test` (189) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
+
+### 3.84 Multi-character groups and persona re-injection (2.7.44 · issue #14)
+
+- **Group chats**: sessions gained an ordered `roleIds` list plus `mutedRoleIds` (temporary exclusions); `roleId` always mirrors the first member so legacy paths (list badges, branch copying, auto memory) keep working. The composer’s character panel became multi-select: rows toggle membership and the trigger reads “Aria +N”; a Mute button on selected rows drops a character from the injected group without changing the selection. System assembly now goes through `groupSystemPrompt`: with one character the output is byte-identical to the old `roleSystemPrompt` (default behavior unchanged), with several it adds a group-behavior header and keeps every card’s full 3,000-char persona in its own block, skipping the attribute-free default card in multi groups.
+- **Depth-0 re-injection every N turns**: Settings → Prompts gained “Re-inject personas every N turns” (`chat-demo:persona-reinject-turns`, 0–99, default 0 = off). On cadence turns the active personas are wrapped in a `[人格提醒]` block and appended to the end of the current message — the same depth-0 pattern as memory cards: every earlier turn keeps its prefix cache. (It cannot ride `latest_reminder`, which the server parses as five comma-separated fields — measured 400 in 2.7.16.) The cadence is pure modular arithmetic (turns N, 2N…; never turn 1) and also survives the 403 disturbance-resend path. The panel footer shows a “re-injects in k turns” countdown plus “Inject now”: the manual trigger injects on the next message and resets the phase. Cadence state is in-memory only.
+- **Testing**: 8 new cases in `tests/persona-group.test.mjs` (dedupe/order, roleIds priority and legacy fallback, mute filtering, byte-identical solo output, multi blocks with a 2900-char persona preserved, the 15/30/45 cadence matrix, manual reset, countdown); 14 Playwright checks (trigger “+1”, group header + both persona blocks, mute collapsing to solo, injection on turns 2/4 with the note appended after the question text, no note by default, countdown visibility, manual inject + phase reset).
+
+| Check | Result |
+| --- | --- |
+| Playwright: group injection / mute / cadence re-injection / manual trigger (intercepting the messages request and asserting system + user tail) | 14 pass |
+| `node --test` (197, incl. 8 persona-group) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |

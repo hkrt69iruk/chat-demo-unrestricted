@@ -170,6 +170,13 @@ export type Session = {
   compression?: SessionCompression
   /** 会话绑定的角色 id；缺省或 deepseek 表示默认风格 */
   roleId?: string
+  /**
+   * 群聊模式（issue #14）：按选择顺序排列的角色组。
+   * 存在且多于一个时替代 roleId 生效；roleId 始终同步为组内第一位，兼容旧链路。
+   */
+  roleIds?: string[]
+  /** 临时静音的角色：不出现在本轮注入里，但保持选中状态（群聊切单人场景用） */
+  mutedRoleIds?: string[]
   /** 置顶：排在列表最前的「置顶」分组里，按最近更新排序 */
   pinned?: boolean
   /** 归档会话只从默认侧边栏列表隐藏；消息与附件保持原样，可随时取消归档。 */

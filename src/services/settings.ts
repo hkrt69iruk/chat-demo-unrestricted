@@ -94,6 +94,8 @@ type Settings = {
   autoJailbreak: boolean
   /** 每轮把系统提示词静默注入 latest_reminder，防止长对话遗忘设定 */
   injectPromptEveryTurn: boolean
+  /** 群聊/长对话每 N 个用户轮次在提问尾部（深度 0）重注入角色人设；0 = 关闭（issue #14） */
+  personaReinjectTurns: number
   /** 实验性：把内置越狱提示词换成中文翻译 */
   translateJailbreakZh: boolean
   /** 把上一轮历史 thinking 伪装成助手正文，避免服务端丢弃 */
@@ -305,6 +307,7 @@ const KEYS = {
   customCotAutoCollapse: 'chat-demo:custom-cot-auto-collapse',
   autoJailbreak: 'chat-demo:auto-jailbreak',
   injectPromptEveryTurn: 'chat-demo:inject-prompt-every-turn',
+  personaReinjectTurns: 'chat-demo:persona-reinject-turns',
   translateJailbreakZh: 'chat-demo:translate-jailbreak-zh',
   thinkingAsBody: 'chat-demo:thinking-as-body',
   autoCompress: 'chat-demo:auto-compress',
@@ -677,6 +680,7 @@ export const useSettings = create<Settings>(() => ({
   customCotAutoCollapse: read(KEYS.customCotAutoCollapse) === 'true',
   autoJailbreak: read(KEYS.autoJailbreak) === 'true',
   injectPromptEveryTurn: read(KEYS.injectPromptEveryTurn) === 'true',
+  personaReinjectTurns: Math.min(999, Math.max(0, Math.trunc(Number(read(KEYS.personaReinjectTurns)) || 0))),
   translateJailbreakZh: read(KEYS.translateJailbreakZh) === 'true',
   thinkingAsBody: read(KEYS.thinkingAsBody) === 'true',
   autoCompress: read(KEYS.autoCompress) === 'true',
@@ -1422,6 +1426,12 @@ export const setInjectPromptEveryTurn = (injectPromptEveryTurn: boolean) => {
   useSettings.setState({ injectPromptEveryTurn })
 }
 
+export const setPersonaReinjectTurns = (personaReinjectTurns: number) => {
+  const next = Math.min(999, Math.max(0, Math.trunc(Number(personaReinjectTurns) || 0)))
+  write(KEYS.personaReinjectTurns, String(next))
+  useSettings.setState({ personaReinjectTurns: next })
+}
+
 export const setThinkingAsBody = (thinkingAsBody: boolean) => {
   write(KEYS.thinkingAsBody, String(thinkingAsBody))
   useSettings.setState({ thinkingAsBody })
@@ -1570,6 +1580,7 @@ export const resetSettings = () => {
     customCotAutoCollapse: false,
     autoJailbreak: false,
     injectPromptEveryTurn: false,
+    personaReinjectTurns: 0,
     translateJailbreakZh: false,
     thinkingAsBody: false,
     autoCompress: false,

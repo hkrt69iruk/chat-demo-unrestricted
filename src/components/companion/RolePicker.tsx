@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismiss } from '../base/anchored.js'
 import {
@@ -8,8 +8,22 @@ import {
   IconRobotOutline16,
 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
-import { setSessionRole, useChatStore } from '../../services/chat/store.js'
-import { BASIC_ROLE_ID, setActiveRole, useRoles, type Role } from '../../services/companion.js'
+import {
+  armPersonaReinject,
+  personaReinjectBase,
+  setSessionRole,
+  setSessionRoles,
+  toggleSessionRoleMute,
+  useChatStore,
+} from '../../services/chat/store.js'
+import { personaCountdown } from '../../services/chat/personaGroup.js'
+import {
+  BASIC_ROLE_ID,
+  setActiveRole,
+  useRoles,
+  type Role,
+} from '../../services/companion.js'
+import { useSettings } from '../../services/settings.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { showToast } from '../base/toastState.js'
 import styles from './RolePicker.module.css'
@@ -23,17 +37,19 @@ export const RoleAvatar = ({ role, size = 20 }: { role: Role; size?: number }) =
 
 /**
  * 输入栏的角色选择：当前会话绑定的角色，或新会话的默认角色。
+ * 已有会话支持多选（issue #14 群聊）：点行加入 / 移出角色组，
+ * 已选行右侧「静音」按钮临时排除某个角色而不改变选择；
+ * 开启定期重注入时，底部显示节拍计数与一键重注入。
  * 只做选择与跳转管理，编辑在设置 → 角色里完成。
  */
 export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
   const roles = useRoles((state) => state.roles)
   const activeId = useRoles((state) => state.activeId)
-  const sessionRoleId = useChatStore((state) =>
-    sessionId === null ? undefined : state.sessionCache[sessionId]?.roleId
+  const session = useChatStore((state) =>
+    sessionId === null ? undefined : state.sessionCache[sessionId]
   )
-  const current =
-    roles.find((role) => role.id === (sessionId === null ? activeId : sessionRoleId)) ?? roles[0]
+  const reinjectEvery = useSettings((state) => state.personaReinjectTurns)
   const [open, setOpen] = useState(false)
   const { anchorRef, floatingRef, position } = useAnchoredPosition<
     HTMLButtonElement,
@@ -47,6 +63,37 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
     measureKey: roles.length,
   })
   useDismiss(open, [anchorRef, floatingRef], () => setOpen(false), { captureEscape: true })
+
+  // 会话的角色组成员（含静音者）；无会话时退化为全局默认角色单选
+  const group = useMemo(() => {
+    if (sessionId === null) {
+      return [activeId]
+    }
+    const ids = session?.roleIds?.length
+      ? session.roleIds
+      : [session?.roleId ?? activeId].filter(Boolean)
+    const unique = ids.filter((id, index) => ids.indexOf(id) === index)
+    return unique.length ? unique : [BASIC_ROLE_ID]
+  }, [sessionId, session, activeId])
+  const muted = new Set(session?.mutedRoleIds ?? [])
+  const current = roles.find((role) => role.id === group[0]) ?? roles[0]
+  const extra = group.length - 1
+  const label = extra > 0 ? `${current.name} +${extra}` : current.name
+  const turn = sessionId === null ? 0 : (session?.messages ?? []).filter((m) => m.role === 'user').length + 1
+  const countdown =
+    sessionId === null ? 0 : personaCountdown(turn, personaReinjectBase(sessionId), reinjectEvery)
+
+  const toggleMember = (role: Role) => {
+    if (sessionId === null) {
+      return
+    }
+    const next = group.includes(role.id)
+      ? group.filter((id) => id !== role.id)
+      : role.id === BASIC_ROLE_ID
+        ? [BASIC_ROLE_ID]
+        : [...group.filter((id) => id !== BASIC_ROLE_ID), role.id]
+    setSessionRoles(sessionId, next.length ? next : [BASIC_ROLE_ID])
+  }
 
   const choose = (role: Role) => {
     setActiveRole(role.id)
@@ -66,14 +113,14 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
         ref={anchorRef}
         type="button"
         className={clsx(styles.trigger, open && styles.open)}
-        aria-label={`${t('roleLabel')}: ${current.name}`}
-        title={`${t('roleLabel')}: ${current.name}`}
+        aria-label={`${t('roleLabel')}: ${label}`}
+        title={`${t('roleLabel')}: ${label}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         <IconRobotOutline16 />
-        <span className={styles.name}>{current.name}</span>
+        <span className={styles.name}>{label}</span>
         <span className={styles.arrow}>
           <IconChevronDownOutline14 />
         </span>
@@ -88,7 +135,7 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
               aria-label={t('roleLabel')}
             >
               <div className={styles.head}>
-                <span>{t('roleLabel')}</span>
+                <span>{sessionId === null ? t('roleLabel') : t('rolesGroupTitle')}</span>
                 <button
                   type="button"
                   className={styles.manage}
@@ -100,30 +147,65 @@ export const RolePicker = ({ sessionId }: { sessionId: string | null }) => {
                   {t('roleManage')}
                 </button>
               </div>
+              {sessionId !== null && group.length > 1 ? (
+                <p className={styles.groupHint}>{t('rolesGroupHint')}</p>
+              ) : null}
               {roles.map((role) => {
-                const selected = current.id === role.id
+                const selected = group.includes(role.id)
+                const isMuted = muted.has(role.id)
                 return (
-                  <button
+                  <div
                     key={role.id}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    className={clsx(styles.option, selected && styles.active)}
-                    onClick={() => choose(role)}
+                    className={clsx(styles.row, selected && isMuted && styles.muted)}
                   >
-                    <RoleAvatar role={role} size={24} />
-                    <span className={styles.optionMain}>
-                      <span className={styles.optionName}>{role.name}</span>
-                      <span className={styles.optionHint}>
-                        {role.id === BASIC_ROLE_ID
-                          ? t('roleBasicHint')
-                          : role.gender || t('roleCompanionHint')}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      className={clsx(styles.option, selected && styles.active)}
+                      onClick={() =>
+                        sessionId === null ? choose(role) : toggleMember(role)
+                      }
+                    >
+                      <RoleAvatar role={role} size={24} />
+                      <span className={styles.optionMain}>
+                        <span className={styles.optionName}>{role.name}</span>
+                        <span className={styles.optionHint}>
+                          {role.id === BASIC_ROLE_ID
+                            ? t('roleBasicHint')
+                            : role.gender || t('roleCompanionHint')}
+                        </span>
                       </span>
-                    </span>
-                    {selected ? <IconCheckedOutline14 /> : null}
-                  </button>
+                      {selected ? <IconCheckedOutline14 /> : null}
+                    </button>
+                    {sessionId !== null && selected && role.id !== BASIC_ROLE_ID ? (
+                      <button
+                        type="button"
+                        className={styles.mute}
+                        aria-pressed={isMuted}
+                        title={t(isMuted ? 'rolesUnmute' : 'rolesMute')}
+                        onClick={() => toggleSessionRoleMute(sessionId, role.id)}
+                      >
+                        {t(isMuted ? 'rolesUnmute' : 'rolesMute')}
+                      </button>
+                    ) : null}
+                  </div>
                 )
               })}
+              {sessionId !== null && reinjectEvery > 0 ? (
+                <div className={styles.reinject}>
+                  <span>{t('personaReinjectNext', { count: countdown })}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      armPersonaReinject(sessionId)
+                      showToast({ key: 'personaReinjectArmed' })
+                    }}
+                  >
+                    {t('personaReinjectNow')}
+                  </button>
+                </div>
+              ) : null}
             </div>,
             document.body
           )

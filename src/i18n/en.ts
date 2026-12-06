@@ -168,7 +168,7 @@ export const en = {
     'Opening a share link only fetches from pastes.dev, gist.githubusercontent.com and the host entered here, so a crafted link cannot turn the page into a proxy.',
   changelogV2744Title: 'v2.7.44 · 2026-12',
   changelogV2744Features:
-    'Multi-provider access (merged PR #15 by linmontfurry): Settings → Account gained a DeepSeek Official / Other providers toggle. Custom endpoints speak four wire protocols — OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and native Google Gemini :streamGenerateContent — each with its own auth header, request shape and SSE normalization (reasoning deltas, refusals, thought signatures and redacted thinking all map back to the same event stream), and the four usage-field vocabularies are converted to one. Credentials and model choices are stored per provider and never cross over; changing the endpoint or protocol atomically drops the key bound to the old identity, concurrent edits from another tab are detected, and the model list cache moved in-page keyed by provider + credential revision. Official-only features (balance, speech, files, server tools, web search) degrade with clear errors. Reviewed, touched up (the hardcoded API labels are now translated) and verified with 38 new unit tests plus a Playwright pass against a local OpenAI-compatible mock: list fetch and streamed chat both work.',
+    'Multi-provider access (merged PR #15 by linmontfurry): Settings → Account gained a DeepSeek Official / Other providers toggle. Custom endpoints speak four wire protocols — OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and native Google Gemini :streamGenerateContent — each with its own auth header, request shape and SSE normalization (reasoning deltas, refusals, thought signatures and redacted thinking all map back to the same event stream), and the four usage-field vocabularies are converted to one. Credentials and model choices are stored per provider and never cross over; changing the endpoint or protocol atomically drops the key bound to the old identity, concurrent edits from another tab are detected, and the model list cache moved in-page keyed by provider + credential revision. Official-only features (balance, speech, files, server tools, web search) degrade with clear errors. Reviewed, touched up (the hardcoded API labels are now translated) and verified with 38 new unit tests plus a Playwright pass against a local OpenAI-compatible mock: list fetch and streamed chat both work. Also shipped (issue #14): multi-character group chats — tick two or more cards in the composer’s character panel (the button then reads “Aria +N”), each keeping its full 3,000-char persona in its own labeled system block under a group-behavior header; per-character Mute drops someone from the scene without editing the selection; and optional persona re-injection every N user turns (Settings → Prompts, 0 = off) appended to the end of the current message (depth 0) so all earlier turns keep their prefix cache — with a countdown and a one-tap Inject-now in the character panel. With nothing toggled the behavior is byte-identical to before.',
   changelogV2743Title: 'v2.7.43 · 2026-12',
   changelogV2743Features:
     'Mobile settings polish: sub-page titles no longer hide under the round back button (the title box used to collapse to content width, defeating the centering) and are now truly centered; level switches gained directional animations (entering a sub-page slides in from the right, going back from the left, sibling switches fade), and closing settings plays an exit animation before the dialog unmounts (all respecting the system “reduce motion” setting). The boot overlay now shows a live loading line naming the JS chunk currently downloading with a done/total counter (e.g. “Loading static/js/async/4959.js (1/4)”) — no more anonymous spinner on slow networks.',
@@ -1545,6 +1545,9 @@ export const en = {
     'Folds the previous reply’s thinking into the historical assistant text so the server does not drop it; token usage rises slightly.',
   thinkingDisguiseHeader: '[Previous-round thinking]',
   settingsInjectPrompt: 'Inject the system prompt every round',
+  settingsPersonaReinject: 'Re-inject personas every N turns',
+  settingsPersonaReinjectDescription:
+    '0 = off. When set, every N user turns the active characters’ personas are appended to the end of your message (depth 0) as a refresher: the prefix cache of all earlier turns stays intact, so lighter models stop drifting from the persona in long chats. The composer character panel shows the countdown and can trigger it manually.',
   settingsInjectPromptDescription:
     'Silently appends the current system prompt to the end of system on every request so long chats keep the setup; this clearly increases input tokens.',
   settingsTranslateJailbreak: 'Translate jailbreak prompts to Chinese (experimental)',
@@ -2587,6 +2590,13 @@ export const en = {
   roleLabel: 'Character',
   roleManage: 'Manage characters',
   roleSwitched: 'Switched to character: {role}',
+  rolesGroupTitle: 'Character group',
+  rolesGroupHint: 'Tick two or more cards for a group chat: each keeps its full persona and they can interact; “Mute” drops a character from this scene without changing your selection.',
+  rolesMute: 'Mute',
+  rolesUnmute: 'Unmute',
+  personaReinjectNext: 're-injects in {count} turns',
+  personaReinjectNow: 'Inject now',
+  personaReinjectArmed: 'Queued: your next message re-injects the character personas',
   roleBasicHint: 'Keep the default DeepSeek style',
   roleCompanionHint: 'Chat companion',
   rolesTitle: 'Characters',

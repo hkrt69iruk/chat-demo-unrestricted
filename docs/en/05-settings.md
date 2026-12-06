@@ -89,6 +89,7 @@
 | Model             | Deep thinking                        | Off                          | `chat-demo:thinking`                       | Unaffected                      |
 | Model             | Smart search                         | Off                          | `chat-demo:search`                         | Unaffected                      |
 | Data              | API key                              | Empty                        | `chat-demo:api-key`                        | Unaffected                      |
+| Prompts           | Persona re-injection cadence         | `0` (off)                    | `chat-demo:persona-reinject-turns`         | Unaffected                      |
 | Data              | API provider                         | `deepseek`                   | `chat-demo:api-provider`                   | Unaffected                      |
 | Data              | Custom endpoint config               | Chat Completions, no URL     | `chat-demo:provider-config`                | Unaffected                      |
 | Data              | Other-provider API key               | Empty                        | `chat-demo:other-api-key`                  | Cleared with storage mode       |
