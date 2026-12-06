@@ -30,7 +30,12 @@ export const describeReply = (reply: AssistantMessage): Notice | null => {
       return { text: message || translate('uploadFileStatusFailed') }
     }
     if (kind === 'network') {
-      return { text: translate('commonNetworkErrorToast') }
+      return {
+        text:
+          localMessage && isTranslationKey(localMessage.key)
+            ? message
+            : translate('commonNetworkErrorToast'),
+      }
     }
     switch (classifyStatus(status)) {
       case 'unauthorized':

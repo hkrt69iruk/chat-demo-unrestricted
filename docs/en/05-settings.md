@@ -89,6 +89,10 @@
 | Model             | Deep thinking                        | Off                          | `chat-demo:thinking`                       | Unaffected                      |
 | Model             | Smart search                         | Off                          | `chat-demo:search`                         | Unaffected                      |
 | Data              | API key                              | Empty                        | `chat-demo:api-key`                        | Unaffected                      |
+| Data              | API provider                         | `deepseek`                   | `chat-demo:api-provider`                   | Unaffected                      |
+| Data              | Custom endpoint config               | Chat Completions, no URL     | `chat-demo:provider-config`                | Unaffected                      |
+| Data              | Other-provider API key               | Empty                        | `chat-demo:other-api-key`                  | Cleared with storage mode       |
+| Data              | Other-provider model                 | Empty                        | `chat-demo:other-model`                    | Unaffected                      |
 | Model             | Auto-compress long chats             | off                          | `chat-demo:auto-compress`                  | Unaffected                      |
 | Search poison     | Enable search poisoning              | off                          | `chat-demo:search-poison`                  | Unaffected                      |
 | Attachments       | Enable attachment poisoning          | off                          | `chat-demo:attachment-poison`              | Unaffected                      |

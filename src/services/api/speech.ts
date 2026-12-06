@@ -1,4 +1,4 @@
-import { ApiError, API_ORIGIN, request } from './client.js'
+import { ApiError, API_ORIGIN, request, requireOfficialProvider } from './client.js'
 
 /**
  * 语音接口：
@@ -21,6 +21,7 @@ export const transcribe = async (
 ): Promise<string> => {
   const form = new FormData()
   form.append('file', audio, 'recording.wav')
+  requireOfficialProvider(apiKey)
   const response = await request(`${TOOLS_BASE_URL}/asr`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
@@ -52,6 +53,7 @@ export const synthesize = async (
   voice: TtsVoice,
   signal: AbortSignal
 ): Promise<ReadableStream<Uint8Array>> => {
+  requireOfficialProvider(apiKey)
   const response = await request(`${TOOLS_BASE_URL}/tts`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },

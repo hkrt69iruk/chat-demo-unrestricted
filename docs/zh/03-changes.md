@@ -1815,3 +1815,11 @@ if (toolUse) { ... } else {
 | --- | --- |
 | Playwright：加载行实时显示（路由延迟 500ms 捕捉）、遮罩正常退场、标题不重叠且居中、forward/back/收场动画属性与关闭时序 | 8 项通过 |
 | `node --test`（151 项）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
+
+### 3.83 多提供商接入（2.7.44）
+
+- **多提供商接入（合并 PR #15，作者 linmontfurry）**：设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换。其他提供商可填自定义 API 基址，协议四选一：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages（含 x-api-key 与 direct-browser-access 头）、Google Gemini 原生 `:streamGenerateContent`。请求由统一的 Messages 内部表示翻译成各协议线上格式，SSE 流（含 `refusal`、`reasoning_summary`、`thoughtSignature`、`redacted_thinking` 等增量）归一化回同一事件流；用量四种字段命名统一换算。官方专属接口（余额、语音、Files、beta、服务端工具与联网搜索）在非官方提供商下集中拦截并给出可读提示。凭据与模型按提供商维度分开存储、互不串用；改接口或协议时先原子化清除旧端点绑定的密钥再发布新身份（存储被禁时降级为仅会话模式），跨标签页并发修改会被检测拒绝。模型列表缓存改为按「提供商+凭据代」键控的页内缓存，不再写入 localStorage。新增 `tests/api-provider.test.mjs` 38 项覆盖四协议请求/流/存储/表单守卫，另有 Playwright 对本地 OpenAI 兼容 mock 端点实测取列表与流式对话。
+| 检查 | 结果 |
+| --- | --- |
+| Playwright：本地 OpenAI 兼容 mock 端点——设置结构（切换/协议/端点/模型 ID）、`/models` 拉取（含 CORS 预检）、流式对话回包与请求体形状；官方链路回归（默认态、发消息、无端点字段） | 9 项通过 |
+| `node --test`（189 项）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |

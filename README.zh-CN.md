@@ -75,7 +75,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.43.apk`（113.5 MiB，versionCode 313，SHA-256 `3f0f0f6b709835e4a6f20bea030152b0c961c3027904b616653b386b705bc310`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.44.apk`（113.5 MiB，versionCode 314，SHA-256 `a5db090055a36c8ad91d2838ff720773242186cbc0e7729fc33493f917ffcae9`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -114,6 +114,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
+- **2.7.44**：多提供商接入（合并 PR #15，作者 linmontfurry）。设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换：自定义接口支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 与 Google Gemini 原生四套协议，鉴权头、请求翻译与流式归一化（思考增量、refusal、thoughtSignature 等）各自到位；密钥与模型按提供商分开存储，改端点原子化清除旧凭据、跨标签页并发修改会被拒绝，余额/语音/文件/服务端工具等官方专属功能在其他提供商下明确提示后停用。38 项新增单元测试 + Playwright 本地 OpenAI 兼容 mock 实测（拉列表、流式对话）通过。APK versionCode 升至 314。详见 [3.83 多提供商接入（2.7.44）](docs/zh/03-changes.md#383-多提供商接入2744)。
 - **2.7.43**：手机端设置修复与打磨。二级页标题不再被圆形返回钮压住（此前标题盒宽度塌陷导致居中失效），现在真正居中；两级切换加入方向动画（进二级右滑入、回一级左滑入、横切淡入），关闭设置先播收场动画再退出；系统开启「减弱动态效果」时全部退化为直接切换。首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（含运行时注入的异步分块），慢网下不再是无信息的转圈。APK versionCode 升至 313。详见 [3.82 设置标题修复、两级动画与实时加载清单](docs/zh/03-changes.md#382-设置标题修复两级动画与实时加载清单2743)。
 - **2.7.42**：手机端设置移植 fakeseek 同款两级页——一级按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组的圆角卡片列表（行右侧实时摘要值与箭头），点行进二级页、标题栏圆形返回钮逐层退回；桌面端保持侧栏标签。窄屏重命名会话改为顶部锚定弹窗，输入法不再遮挡输入框，抽屉入口不再凑热闹。设置 → 数据管理新增红色「归档全部」：一次归档该工作区全部未归档会话，内容与时间不变。浏览器工具新增 **SSH 环境**（DeepSeek Harness Environment 插件移植）：ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 经自托管 WebSocket 网关（`scripts/ssh-env-relay.mjs`）用系统 OpenSSH 在远端主机执行，遵循 read-only / workspace-write / danger-full-access 沙箱策略，一次性放宽须成对 sandbox_permissions + justification 并由你审批。APK versionCode 升至 312。详见 [3.81 手机端两级设置、SSH 环境与一键归档](docs/zh/03-changes.md#381-手机端两级设置ssh-环境与一键归档2742)。
 - **2.7.41**：unkernel 新增发行版镜像修复层。/unkernel/ scope 的 Service Worker 把每个 `.erofs` 镜像一次性完整取回（完整下载在任何 CDN 上都是对的）并缓存，之后按加载器的 256 KiB Range 请求本地切片、返回标准 `206 + Content-Range`——即使站点前面的 CDN 把 Range 透传做坏（实测 Dooki CDN：返回体超长、内容错位；307 重定向到 `raw.githubusercontent.com` 也救不了，因为跨源响应默认不把 `Content-Range` 暴露给页面脚本），Linux 照样能启动；已在完全不支持 Range 的服务器上实测启动 Alpine。APK 不注册该 worker（内置服务的 Range 本来就是对的）。APK versionCode 升至 311。详见 [3.80 发行版镜像修复层（2.7.41）](docs/zh/03-changes.md#380-发行版镜像修复层2741)。

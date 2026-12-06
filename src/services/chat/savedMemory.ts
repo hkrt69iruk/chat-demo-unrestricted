@@ -293,7 +293,10 @@ export const extractMemoriesFromTurn = async ({
       const events = streamMessage(
         apiKey,
         {
-          model: 'deepseek-flash',
+          model:
+            useSettings.getState().apiProvider === 'deepseek'
+              ? 'deepseek-flash'
+              : useSettings.getState().model,
           system,
           messages: [{ role: 'user', content: prompt }],
           thinking: { type: 'disabled' },

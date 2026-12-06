@@ -1,4 +1,6 @@
-import { API_ORIGIN, apiReferrerPolicy } from './client.js'
+import { useSettings } from '../settings.js'
+import { providerHeaders, providerIdentity, providerModelsUrl } from './provider.js'
+import { API_ORIGIN, ApiError, apiReferrerPolicy } from './transport.js'
 import {
   findLocalModel,
   isLocalModel,
@@ -38,12 +40,18 @@ export const BUILTIN_MODELS: ModelOption[] = [
 const MODELS_WITHOUT_SERVER_FEATURES = new Set(['deepseek-v4-pro'])
 
 export const supportsServerTools = (model: string): boolean =>
-  !MODELS_WITHOUT_SERVER_FEATURES.has(model)
+  useSettings.getState().apiProvider === 'deepseek' && !MODELS_WITHOUT_SERVER_FEATURES.has(model)
 
 export const supportsServerTitle = (model: string): boolean =>
-  !MODELS_WITHOUT_SERVER_FEATURES.has(model)
+  useSettings.getState().apiProvider === 'deepseek' && !MODELS_WITHOUT_SERVER_FEATURES.has(model)
 
-const CACHE_KEY = 'chat-demo:models-cache'
+export const modelRequestIdentity = () => {
+  const state = useSettings.getState()
+  return state.apiProvider + providerIdentity(state.providerConfig) + ':' + state.credentialRevision
+}
+const cacheKey = modelRequestIdentity
+// Authorization-dependent lists stay page-local; no secrets or hashes enter storage.
+const modelCache = new Map<string, Cached>()
 /** 缓存一小时；「从云端获取」会强制刷新 */
 const CACHE_TTL = 60 * 60 * 1000
 /** 拉取超时，避免网络挂起时选择器一直转圈 */
@@ -77,11 +85,10 @@ export const modelSource = (id: string): 'cloud' | 'local' | 'mlc' =>
 
 export const readCachedModels = (): ModelOption[] | null => {
   try {
-    const raw = localStorage.getItem(CACHE_KEY)
-    if (!raw) {
+    const parsed = modelCache.get(cacheKey())
+    if (!parsed) {
       return null
     }
-    const parsed = JSON.parse(raw) as Cached
     if (!Array.isArray(parsed.models) || Date.now() - parsed.at > CACHE_TTL) {
       return null
     }
@@ -96,9 +103,9 @@ export const readCachedModels = (): ModelOption[] | null => {
   }
 }
 
-const writeCache = (models: ModelOption[]) => {
+const writeCache = (models: ModelOption[], key = cacheKey()) => {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), models }))
+    modelCache.set(key, { at: Date.now(), models })
   } catch {
     // 隐私模式下写入失败不影响本次选择
   }
@@ -125,7 +132,11 @@ const parseModels = (payload: unknown): ModelOption[] => {
     }
     const entry = item as Record<string, unknown>
     const id =
-      typeof entry.id === 'string' ? entry.id : typeof entry.name === 'string' ? entry.name : ''
+      typeof entry.id === 'string'
+        ? entry.id
+        : typeof entry.name === 'string'
+          ? entry.name.replace(/^models\//, '')
+          : ''
     if (!id || seen.has(id)) {
       return []
     }
@@ -138,21 +149,51 @@ const parseModels = (payload: unknown): ModelOption[] => {
   })
 }
 
-const requestJson = async (url: string, headers: Record<string, string>): Promise<unknown> => {
+const requestJson = async (
+  url: string,
+  headers: Record<string, string>,
+  custom = false
+): Promise<unknown> => {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT)
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, FETCH_TIMEOUT)
   try {
     const referrerPolicy = apiReferrerPolicy()
-    const response = await fetch(
-      url,
-      referrerPolicy
-        ? { headers, signal: controller.signal, referrerPolicy }
-        : { headers, signal: controller.signal }
-    )
+    let response: Response
+    try {
+      response = await fetch(
+        url,
+        referrerPolicy
+          ? { headers, redirect: 'error', signal: controller.signal, referrerPolicy }
+          : { headers, redirect: 'error', signal: controller.signal }
+      )
+    } catch (error) {
+      if (custom && !controller.signal.aborted) {
+        throw new ApiError('network', { key: 'apiCustomNetworkFailed' })
+      }
+      throw error
+    }
     if (!response.ok) {
+      if (custom) {
+        throw new ApiError(
+          'http',
+          response.status === 404 || response.status === 405
+            ? { key: 'apiCustomModelsUnavailable', params: { status: response.status } }
+            : `HTTP ${response.status}`,
+          response.status
+        )
+      }
       throw new Error(`HTTP ${response.status}`)
     }
     return await response.json()
+  } catch (error) {
+    if (custom && timedOut) {
+      throw new ApiError('network', { key: 'apiCustomModelsTimeout' })
+    }
+    throw error
   } finally {
     clearTimeout(timer)
   }
@@ -165,6 +206,28 @@ const requestJson = async (url: string, headers: Record<string, string>): Promis
 export const fetchRemoteModels = async (apiKey: string): Promise<ModelOption[]> => {
   if (!apiKey.trim()) {
     throw new Error('missing api key')
+  }
+  const state = useSettings.getState()
+  if (apiKey !== state.apiKey) {
+    throw new Error('Provider or credential changed; retry the request')
+  }
+  const key = cacheKey()
+  const assertCurrent = () => {
+    if (key !== cacheKey() || apiKey !== useSettings.getState().apiKey) {
+      throw new Error('Provider or credential changed; retry the request')
+    }
+  }
+  if (state.apiProvider === 'other') {
+    const config = { ...state.providerConfig }
+    const models = parseModels(
+      await requestJson(providerModelsUrl(config), providerHeaders(config, apiKey), true)
+    )
+    if (!models.length) {
+      throw new Error('No models returned; enter a model ID manually')
+    }
+    assertCurrent()
+    writeCache(models, key)
+    return models
   }
   const attempts: Array<() => Promise<unknown>> = [
     () =>
@@ -181,10 +244,12 @@ export const fetchRemoteModels = async (apiKey: string): Promise<ModelOption[]> 
   ]
   let lastError: unknown = new Error('no endpoint')
   for (const attempt of attempts) {
+    assertCurrent()
     try {
       const models = parseModels(await attempt())
       if (models.length > 0) {
-        writeCache(models)
+        assertCurrent()
+        writeCache(models, key)
         return models
       }
     } catch (error) {

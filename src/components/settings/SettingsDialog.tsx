@@ -277,11 +277,22 @@ const homeGroups: {
   },
   {
     label: 'settingsGroupPrivacy',
-    items: [{ value: 'prompt' }, { value: 'poison' }, { value: 'attachments' }, { value: 'memory' }, { value: 'telemetry' }],
+    items: [
+      { value: 'prompt' },
+      { value: 'poison' },
+      { value: 'attachments' },
+      { value: 'memory' },
+      { value: 'telemetry' },
+    ],
   },
   {
     label: 'settingsGroupTools',
-    items: [{ value: 'agentTools' }, { value: 'workspace' }, { value: 'nanovm' }, { value: 'unkernel' }],
+    items: [
+      { value: 'agentTools' },
+      { value: 'workspace' },
+      { value: 'nanovm' },
+      { value: 'unkernel' },
+    ],
   },
   {
     label: 'settingsGroupAccount',
@@ -439,21 +450,21 @@ const SettingsContent = () => {
         onClose={beginClose}
       >
         {isMobile ? null : (
-        <div ref={navigationRef} role="tablist" className={styles.navigation}>
-          {sections.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              role="tab"
-              aria-selected={section === item.value}
-              className={clsx(styles.navItem, section === item.value && styles.navItemActive)}
-              onClick={() => setSettingsSection(item.value)}
-            >
-              {item.icon}
-              {t(item.label)}
-            </button>
-          ))}
-        </div>
+          <div ref={navigationRef} role="tablist" className={styles.navigation}>
+            {sections.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={section === item.value}
+                className={clsx(styles.navItem, section === item.value && styles.navItemActive)}
+                onClick={() => setSettingsSection(item.value)}
+              >
+                {item.icon}
+                {t(item.label)}
+              </button>
+            ))}
+          </div>
         )}
         <div ref={contentRef} role="tabpanel" className={styles.content}>
           {isMobile && section === 'home' ? (
@@ -510,7 +521,7 @@ const SettingsContent = () => {
           ) : effectiveSection === 'telemetry' ? (
             <TelemetrySettings />
           ) : effectiveSection === 'account' ? (
-            <AccountSettings />
+            <AccountSettings editor={apiKeyEditor} />
           ) : effectiveSection === 'about' ? (
             <AboutSetting />
           ) : effectiveSection === 'changelog' ? (
@@ -1121,6 +1132,10 @@ const AboutSetting = () => {
 /** 数据管理 → API Key 引导：告诉用户去哪里拿 Key（本工具不代管账号，也不收集任何信息） */
 const ApiKeyGuide = () => {
   const t = useTranslate()
+  const provider = useSettings((state) => state.apiProvider)
+  if (provider === 'other') {
+    return null
+  }
   return (
     <div className={clsx(styles.cell, styles.row)}>
       <div className={styles.text}>
@@ -1477,6 +1492,10 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2744Title',
+      items: ['changelogV2744Features'],
+    },
     {
       title: 'changelogV2743Title',
       items: ['changelogV2743Features'],

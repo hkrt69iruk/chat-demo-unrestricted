@@ -1,4 +1,28 @@
 export const zh = {
+  apiOfficialOnly: '该功能仅支持 DeepSeek 官方。',
+  apiOtherProviders: '其他提供商',
+  apiProviderLabel: 'API',
+  apiProviderOfficial: 'DeepSeek 官方',
+  apiKeyLabelOther: 'API Key',
+  apiProtocolType: '类型',
+  apiProtocolSelect: '选择接口类型',
+  apiProtocolDescription: '选择该提供商使用的线上协议；协议决定请求格式与路径。',
+  apiProtocolChat: 'OpenAI 兼容（Chat Completions）',
+  apiProtocolResponses: 'OpenAI 兼容（Responses）',
+  apiProtocolAnthropic: 'Anthropic 兼容（Messages）',
+  apiProtocolGemini: 'Google Gemini（Generative AI）',
+  apiEndpoint: '请输入 API 接口',
+  apiEndpointHint:
+    '填写带版本的基础地址（例如 /v1 或 Gemini 的 /v1beta）。需支持浏览器跨域请求。切换类型或地址会清除该提供商的密钥和模型。密钥直接保存，不强制验证模型列表。',
+  apiCustomNetworkFailed:
+    '无法连接自定义 API。可能原因包括浏览器跨域（CORS）限制、网络问题、证书错误，或 HTTPS 页面阻止 HTTP 请求（混合内容）。请检查接口地址和网络。如果提供商不支持浏览器跨域请求，需要使用您自己控制的转发服务。',
+  apiCustomModelsTimeout:
+    '获取自定义 API 模型列表超时。请检查接口地址和网络后重试。',
+  apiCustomModelsUnavailable:
+    'HTTP {status}：该接口的模型列表不可用。请检查 API 地址，或手动输入模型 ID。',
+  apiManualModel: '模型 ID',
+  apiManualModelHint:
+    '可从云端获取模型；不支持模型列表的提供商请手动输入模型 ID。仅支持文本与客户端工具；余额、语音、文件及 Beta API 仅限官方。',
   welcomeMessageChat250808: '今天有什么可以帮到你？',
   contentCaveat: '内容由 AI 生成，请仔细甄别',
   expandSiderbarButton: '打开边栏',
@@ -23,26 +47,31 @@ export const zh = {
   shareNoSelection: '请先选择要分享的对话',
   shareTooLong: '选择的内容过多，请减少轮次后再试',
   shareSiteMissing: '请先在「设置 → 遥测」里填写分享站点地址',
-  shareEnclosedFallback: 'enclosed 暂不可用，已改用 pastes.dev 存储（服务端过期 / 阅后删除不生效，仍按本机标记处理）',
+  shareEnclosedFallback:
+    'enclosed 暂不可用，已改用 pastes.dev 存储（服务端过期 / 阅后删除不生效，仍按本机标记处理）',
   shareCreateLinkFailed: '生成链接失败',
   shareLinkCopiedToast: '分享链接已复制',
   shareLinkCopyFailed: '复制失败',
   shareLinkDialogTitle: '分享链接',
   telemetryShareServiceLabel: '分享存储服务',
-  telemetryShareServiceDesc: '分享内容存到哪里。enclosed 由服务端执行过期与阅后即焚（需自建转发 Worker）；pastes.dev 免令牌；GitHub Gist 需要仅有 gist 权限的令牌，支持覆盖与删除；自定义服务需兼容 pastes.dev 协议（POST 文本返回地址）。',
+  telemetryShareServiceDesc:
+    '分享内容存到哪里。enclosed 由服务端执行过期与阅后即焚（需自建转发 Worker）；pastes.dev 免令牌；GitHub Gist 需要仅有 gist 权限的令牌，支持覆盖与删除；自定义服务需兼容 pastes.dev 协议（POST 文本返回地址）。',
   telemetryShareServiceEnclosed: 'enclosed（服务端过期/焚毁）',
   telemetryShareEnclosedLabel: 'enclosed 代理地址',
-  telemetryShareEnclosedDesc: '通过你部署的 Worker 调用 enclosed.cc：过期由服务端按 TTL 执行，阅后即焚由服务端在首次读取后删除。TTL 最短 10 分钟、最长 30 天，选「永不过期」会按 30 天处理。',
+  telemetryShareEnclosedDesc:
+    '通过你部署的 Worker 调用 enclosed.cc：过期由服务端按 TTL 执行，阅后即焚由服务端在首次读取后删除。TTL 最短 10 分钟、最长 30 天，选「永不过期」会按 30 天处理。',
   telemetryShareServicePastes: 'pastes.dev（免令牌）',
   telemetryShareServiceGist: 'GitHub Gist（需令牌）',
   telemetryShareServiceCustom: '自定义服务',
   telemetryShareGistTokenLabel: 'GitHub 令牌',
   telemetryShareGistTokenPlaceholder: 'ghp_… 或 github_pat_…',
   telemetryShareGistTokenGuideLabel: '申请 GitHub 令牌（勾选 gist 权限）',
-  telemetryShareGistTokenDesc: '令牌只存本机，用于创建公开 Gist；Gist 可覆盖、可删除，但服务端没有过期时间。',
+  telemetryShareGistTokenDesc:
+    '令牌只存本机，用于创建公开 Gist；Gist 可覆盖、可删除，但服务端没有过期时间。',
   shareGistTokenMissing: '请先在 设置 → 遥测 填写 GitHub 令牌',
   telemetryShareEncryptLabel: '加密分享',
-  telemetryShareEncryptDesc: '第三方粘贴时先在本机加密：正文由 AES-256-GCM 加密，RSA / ECDH / ML-KEM 只负责封装内容密钥（POC，私钥同样在链接里）。粘贴服务只保存密文，密钥只放链接的 # 片段。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。',
+  telemetryShareEncryptDesc:
+    '第三方粘贴时先在本机加密：正文由 AES-256-GCM 加密，RSA / ECDH / ML-KEM 只负责封装内容密钥（POC，私钥同样在链接里）。粘贴服务只保存密文，密钥只放链接的 # 片段。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。',
   telemetryShareEncryptNone: '不加密',
   telemetryShareEncryptAes: 'AES-256-GCM',
   telemetryShareEncryptRsa: 'RSA-OAEP-3072',
@@ -50,22 +79,30 @@ export const zh = {
   telemetryShareEncryptMlKem: 'ML-KEM-768（后量子）',
   telemetryShareEncryptOnlyPaste: 'URL 片段模式下不加密',
   telemetryShareBurnLabel: '阅后即焚',
-  telemetryShareBurnDesc: '开启后，链接第一次被打开就会在本机标记为已焚毁，同一浏览器再次打开会提示已焚毁。POC：粘贴服务不提供删除接口，标记只存在读取者的浏览器里；服务端一次性删除需要自建后端（enclosed 的服务端即做这件事）。',
+  telemetryShareBurnDesc:
+    '开启后，链接第一次被打开就会在本机标记为已焚毁，同一浏览器再次打开会提示已焚毁。POC：粘贴服务不提供删除接口，标记只存在读取者的浏览器里；服务端一次性删除需要自建后端（enclosed 的服务端即做这件事）。',
   shareBurned: '该链接已被焚毁（阅后即焚）',
   shareDecryptFailed: '解密失败：链接密钥不匹配或内容已损坏',
   shareSealedBadge: '端到端加密',
   shareSealedBurnBadge: '阅后即焚',
-  shareSealedNote: '已加密（{alg}）并开启阅后即焚：粘贴服务只保存密文，密钥只在链接的 # 片段里；链接首次打开后会被标记焚毁。',
+  shareSealedNote:
+    '已加密（{alg}）并开启阅后即焚：粘贴服务只保存密文，密钥只在链接的 # 片段里；链接首次打开后会被标记焚毁。',
   shareSealedNoteNoBurn: '已加密（{alg}）：粘贴服务只保存密文，密钥只在链接的 # 片段里。',
-  changelogV2738Enclosed: '分享存储默认改为 enclosed（经自建 Worker 转发到 enclosed.cc）：有效期映射成服务端 TTL（最长 30 天），阅后即焚映射成 deleteAfterReading，首次读取后由服务端真实删除；加密链接第二次打开显示「已焚毁」。pastes.dev / GitHub Gist / 自定义服务仍可选。',
-  changelogV2738PasteServices: '分享存储服务改为可选：pastes.dev（免令牌）、GitHub Gist（需 gist 权限令牌，支持覆盖与删除）或自定义服务（兼容 pastes.dev 协议）；实测过的一批粘贴/文件服务因 CORS 或风控无法在浏览器里创建并读回，未列入。',
-  changelogV2738ShareAction: '回复操作栏新增分享按钮：点某条回答上的分享直接进入选择模式并预选该轮，和官方回复动作栏一致。',
-  changelogV2738I18n: '补齐全英文：设置 → Unkernel Linux 的 Agent 工具名称与说明、工作区字数统计、会话搜索的相对日期、工具确认弹窗与工具卡片的提示不再显示中文。',
-  changelogV2738ShareEncrypt: '新增加密分享、访问密码与阅后即焚（POC，参考 enclosed）：设置 → 遥测可选择 AES-256-GCM、RSA-OAEP-3072、ECDH P-256 或后量子 ML-KEM-768 封装内容密钥，密文上传到粘贴服务、密钥只进链接片段；创建时可设可选访问密码（PBKDF2-SHA256 210,000 次派生后再加密链接密钥，密码不上传），并可设有效期 1 小时 / 24 小时 / 7 天 / 30 天 / 永久；开启阅后即焚后链接首次打开即在本机标记焚毁。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。',
+  changelogV2738Enclosed:
+    '分享存储默认改为 enclosed（经自建 Worker 转发到 enclosed.cc）：有效期映射成服务端 TTL（最长 30 天），阅后即焚映射成 deleteAfterReading，首次读取后由服务端真实删除；加密链接第二次打开显示「已焚毁」。pastes.dev / GitHub Gist / 自定义服务仍可选。',
+  changelogV2738PasteServices:
+    '分享存储服务改为可选：pastes.dev（免令牌）、GitHub Gist（需 gist 权限令牌，支持覆盖与删除）或自定义服务（兼容 pastes.dev 协议）；实测过的一批粘贴/文件服务因 CORS 或风控无法在浏览器里创建并读回，未列入。',
+  changelogV2738ShareAction:
+    '回复操作栏新增分享按钮：点某条回答上的分享直接进入选择模式并预选该轮，和官方回复动作栏一致。',
+  changelogV2738I18n:
+    '补齐全英文：设置 → Unkernel Linux 的 Agent 工具名称与说明、工作区字数统计、会话搜索的相对日期、工具确认弹窗与工具卡片的提示不再显示中文。',
+  changelogV2738ShareEncrypt:
+    '新增加密分享、访问密码与阅后即焚（POC，参考 enclosed）：设置 → 遥测可选择 AES-256-GCM、RSA-OAEP-3072、ECDH P-256 或后量子 ML-KEM-768 封装内容密钥，密文上传到粘贴服务、密钥只进链接片段；创建时可设可选访问密码（PBKDF2-SHA256 210,000 次派生后再加密链接密钥，密码不上传），并可设有效期 1 小时 / 24 小时 / 7 天 / 30 天 / 永久；开启阅后即焚后链接首次打开即在本机标记焚毁。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。',
   creditEnclosedLabel: 'enclosed',
   creditEnclosedNote: '加密分享 / 阅后即焚的参考实现（MIT）：密文留在服务端、密钥只放在链接片段。',
   telemetryShareExpiryLabel: '过期时间',
-  telemetryShareExpiryDesc: '分享链接的有效期，过期后打开会提示已过期。POC：过期检查在读取端做，粘贴服务没有过期或删除接口，链接本身仍然存在。',
+  telemetryShareExpiryDesc:
+    '分享链接的有效期，过期后打开会提示已过期。POC：过期检查在读取端做，粘贴服务没有过期或删除接口，链接本身仍然存在。',
   telemetryShareExpiryNever: '永不过期',
   telemetryShareExpiry1h: '1 小时',
   telemetryShareExpiry24h: '24 小时',
@@ -89,10 +126,13 @@ export const zh = {
   sharePasswordUnlock: '打开',
   sharePasswordWrong: '密码错误，请重试',
   shareSealedPasswordNote: '该链接还需要访问密码，密码不在这条链接里。',
-  shareLocalhostNote: '链接指向本机地址（localhost / 127.0.0.1），其他人打不开；请先在「设置 → 遥测 → 分享站点地址」填写线上站点。',
+  shareLocalhostNote:
+    '链接指向本机地址（localhost / 127.0.0.1），其他人打不开；请先在「设置 → 遥测 → 分享站点地址」填写线上站点。',
   shareLinkWarning: '任何获得链接的人都可以查看你分享的对话，请检查是否包含敏感或隐私内容。',
-  shareLinkFragmentNote: '对话内容直接压缩在链接里，不会上传到任何服务器；删除会话不会让已有链接失效。',
-  shareLinkPasteNote: '对话已上传到第三方粘贴服务，拿到链接的人都能读取；能否删除取决于该服务的策略。',
+  shareLinkFragmentNote:
+    '对话内容直接压缩在链接里，不会上传到任何服务器；删除会话不会让已有链接失效。',
+  shareLinkPasteNote:
+    '对话已上传到第三方粘贴服务，拿到链接的人都能读取；能否删除取决于该服务的策略。',
   shareBadge: '分享的对话',
   shareConversationTitle: '来自分享的对话',
   sharedFallbackTitle: '来自分享的对话',
@@ -107,25 +147,36 @@ export const zh = {
   shareLoading: '正在加载分享的对话…',
   shareImportFailed: '导入失败：请等待历史记录加载完成',
   telemetryShareLabel: '分享链接',
-  telemetryShareDesc: '创建分享链接时对话存在哪里。URL 片段不经过任何服务器；第三方粘贴会把对话上传到公开粘贴服务，链接可能被服务方删除。',
+  telemetryShareDesc:
+    '创建分享链接时对话存在哪里。URL 片段不经过任何服务器；第三方粘贴会把对话上传到公开粘贴服务，链接可能被服务方删除。',
   telemetryShareFragment: 'URL 片段',
   telemetrySharePaste: '第三方粘贴',
   telemetryShareSiteLabel: '分享站点地址',
   telemetryShareSitePlaceholder: '留空使用当前页面地址',
   telemetryShareEndpointLabel: '粘贴服务地址',
-  telemetrySharePasteNote: '读取分享时只放行 pastes.dev、gist.githubusercontent.com 与这里填写的主机，避免链接把页面当任意请求代理。',
+  telemetrySharePasteNote:
+    '读取分享时只放行 pastes.dev、gist.githubusercontent.com 与这里填写的主机，避免链接把页面当任意请求代理。',
+  changelogV2744Title: 'v2.7.44 · 2026-12',
+  changelogV2744Features:
+    '多提供商接入（合并 PR #15，作者 linmontfurry）：设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换。自定义接口支持四套线上协议——OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 与 Google Gemini 原生 :streamGenerateContent，各自的鉴权头、请求形状与 SSE 流都归一化回同一事件流（思考增量、refusal、thoughtSignature、redacted_thinking 全覆盖），四种用量字段命名统一换算。各提供商的密钥与模型选择相互独立、不串用：改接口或协议会原子化清除旧端点绑定的密钥，跨标签页并发修改会被检测拒绝，模型列表缓存改为按「提供商+凭据代」键控的页内缓存。余额、语音、文件、服务端工具与联网搜索等官方专属功能在其他提供商下给出明确提示后停用。已审阅合并并补上界面文案的 i18n（原先几处硬编码的 API 标签现已中英双语），新增 38 项单元测试，并用 Playwright 对本地 OpenAI 兼容 mock 端点实测了模型列表拉取与流式对话。',
   changelogV2743Title: 'v2.7.43 · 2026-12',
-  changelogV2743Features: '手机端设置修复与打磨：二级页标题此前被圆形返回钮压住（标题盒宽度塌陷导致无法居中），现在标题真正居中、不再重叠；两级切换加入方向动画（进二级从右滑入、回一级从左滑入、横切淡入），关闭设置先播收场动画再退出（尊重系统「减弱动态效果」）；首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（如「正在加载 static/js/async/4959.js（1/4）」），慢网下不再是无信息的转圈。',
+  changelogV2743Features:
+    '手机端设置修复与打磨：二级页标题此前被圆形返回钮压住（标题盒宽度塌陷导致无法居中），现在标题真正居中、不再重叠；两级切换加入方向动画（进二级从右滑入、回一级从左滑入、横切淡入），关闭设置先播收场动画再退出（尊重系统「减弱动态效果」）；首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（如「正在加载 static/js/async/4959.js（1/4）」），慢网下不再是无信息的转圈。',
   changelogV2742Title: 'v2.7.42 · 2026-12',
-  changelogV2742Features: '手机端设置移植 fakeseek 同款二级页：一级是分组卡片列表（应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于），点行进二级页，标题栏左侧圆形返回钮逐层退回（桌面端仍是侧栏标签不变）；窄屏重命名会话改为顶部锚定弹窗，输入法弹出不再遮住输入框，抽屉里的 NanoVM / 设置等入口也不再凑热闹；设置 → 数据管理新增红色「归档全部」：一次归档该工作区全部未归档会话，不改内容与时间，可在归档视图逐个还原；浏览器工具新增 SSH 环境（DeepSeek Harness Environment 插件移植）：ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 经 WebSocket 网关（自托管 scripts/ssh-env-relay.mjs）用系统 OpenSSH 在远端主机执行，文件读写、搜索与 Shell 遵循 read-only / workspace-write / danger-full-access 沙箱策略，模型只能以成对的 sandbox_permissions + justification 申请一次性放宽，批不批由你决定。',
+  changelogV2742Features:
+    '手机端设置移植 fakeseek 同款二级页：一级是分组卡片列表（应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于），点行进二级页，标题栏左侧圆形返回钮逐层退回（桌面端仍是侧栏标签不变）；窄屏重命名会话改为顶部锚定弹窗，输入法弹出不再遮住输入框，抽屉里的 NanoVM / 设置等入口也不再凑热闹；设置 → 数据管理新增红色「归档全部」：一次归档该工作区全部未归档会话，不改内容与时间，可在归档视图逐个还原；浏览器工具新增 SSH 环境（DeepSeek Harness Environment 插件移植）：ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 经 WebSocket 网关（自托管 scripts/ssh-env-relay.mjs）用系统 OpenSSH 在远端主机执行，文件读写、搜索与 Shell 遵循 read-only / workspace-write / danger-full-access 沙箱策略，模型只能以成对的 sandbox_permissions + justification 申请一次性放宽，批不批由你决定。',
   changelogV2741Title: 'v2.7.41 · 2026-12',
-  changelogV2741Features: 'unkernel 新增发行版镜像修复层：/unkernel/ scope 的 Service Worker 把 .erofs 镜像一次性完整取回并缓存，之后所有 Range 请求由本地切片、返回标准 206 + Content-Range——即使站点前面的 CDN / 反代把 Range 透传做坏了（实测 Dooki CDN：range 返回体超长或内容错位；307 重定向到 raw 也不行：跨源响应里 Content-Range 对页面脚本不可见），Linux 也能正常启动；已在完全不支持 Range 的服务器上实测启动 Alpine 并在 guest 内执行命令。APK 不注册该 worker（内置服务 Range 本来就是对的）。另新增：设置 → 模型 的频率惩罚 / 存在惩罚滑块（非 0 才下发，默认 0 不动提示词缓存）与输出正则替换规则（issue #13）。',
+  changelogV2741Features:
+    'unkernel 新增发行版镜像修复层：/unkernel/ scope 的 Service Worker 把 .erofs 镜像一次性完整取回并缓存，之后所有 Range 请求由本地切片、返回标准 206 + Content-Range——即使站点前面的 CDN / 反代把 Range 透传做坏了（实测 Dooki CDN：range 返回体超长或内容错位；307 重定向到 raw 也不行：跨源响应里 Content-Range 对页面脚本不可见），Linux 也能正常启动；已在完全不支持 Range 的服务器上实测启动 Alpine 并在 guest 内执行命令。APK 不注册该 worker（内置服务 Range 本来就是对的）。另新增：设置 → 模型 的频率惩罚 / 存在惩罚滑块（非 0 才下发，默认 0 不动提示词缓存）与输出正则替换规则（issue #13）。',
   changelogV2740Title: 'v2.7.40 · 2026-12',
-  changelogV2740Features: 'APK 端适配：界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色；返回手势退出后立刻重进改为复用本地服务，修复「bind failed: EADDRINUSE」启动失败；返回手势按层关闭浮层——分享选择页、分享页、侧栏抽屉、项目文档、弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行勾选，底部为「全选」复选框与「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题。',
+  changelogV2740Features:
+    'APK 端适配：界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色；返回手势退出后立刻重进改为复用本地服务，修复「bind failed: EADDRINUSE」启动失败；返回手势按层关闭浮层——分享选择页、分享页、侧栏抽屉、项目文档、弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行勾选，底部为「全选」复选框与「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题。',
   changelogV2739Title: 'v2.7.39 · 2026-12',
-  changelogV2739Features: '分享站点地址默认填 https://chat-unrestricted.fur0.com，APK 里生成的链接直接指向线上站点；enclosed 代理地址默认改为 https://worker.fur0.com（大陆访问更稳），Worker 同时放行网页端与 http://127.0.0.1:18765；enclosed 不可用时自动回退 pastes.dev 并提示（服务端过期/阅后删除不生效）。',
+  changelogV2739Features:
+    '分享站点地址默认填 https://chat-unrestricted.fur0.com，APK 里生成的链接直接指向线上站点；enclosed 代理地址默认改为 https://worker.fur0.com（大陆访问更稳），Worker 同时放行网页端与 http://127.0.0.1:18765；enclosed 不可用时自动回退 pastes.dev 并提示（服务端过期/阅后删除不生效）。',
   changelogV2738Title: 'v2.7.38 · 2026-12',
-  changelogV2738Features: '新增分享链接：会话页与侧栏菜单「分享」进入勾选模式，按官方风格选择整组对话后「创建并复制」。分享方式在「设置 → 遥测」切换：URL 片段把对话压进链接（零服务器），或上传到第三方粘贴服务；分享页为只读，可一键「继续对话」导入本地新会话。',
+  changelogV2738Features:
+    '新增分享链接：会话页与侧栏菜单「分享」进入勾选模式，按官方风格选择整组对话后「创建并复制」。分享方式在「设置 → 遥测」切换：URL 片段把对话压进链接（零服务器），或上传到第三方粘贴服务；分享页为只读，可一键「继续对话」导入本地新会话。',
   modelSelect: '模型',
   modelFetch: '从云端获取',
   modelFetching: '获取中…',
@@ -883,7 +934,8 @@ export const zh = {
   settingsOutputRegexDescription:
     '在浏览器本地对回答的展示、复制与朗读依次应用每条规则（JS 正则，默认全局替换，无效正则自动跳过）：适合清理口头禅（如 slightly tilts head）与格式残留。不写回已保存的正文，关掉或删掉规则原文立刻回来；零 token 成本，不影响提示词缓存。',
   outputRegexAdd: '添加规则',
-  outputRegexEmpty: '还没有规则。示例：匹配 \\bslightly tilts (?:her|his|their) head\\b，替换为空即可去掉口头禅。',
+  outputRegexEmpty:
+    '还没有规则。示例：匹配 \\bslightly tilts (?:her|his|their) head\\b，替换为空即可去掉口头禅。',
   outputRegexPattern: '匹配（正则）',
   outputRegexFlags: '标志',
   outputRegexReplacement: '替换为',
@@ -2454,6 +2506,8 @@ export const zh = {
   accountSearchesHint: '联网搜索调用次数',
   accountPagesHint: '文档解析页数',
   accountVoiceHint: '本机语音用量',
+  accountExtraApiNoteOther:
+    '压缩与自动记忆提炼使用所选提供商和模型（或本地引擎）。自定义凭据无法使用语音和官方专属功能。远程调用可能产生提供商费用。',
   accountExtraApiNote:
     '额外 API 用量：自动记忆整理、长对话压缩、语音识别与朗读都会调用 DeepSeek 并可能消耗额度；本地模型只把 token 费用归零，这些附加项照常计费。',
   chatModeLocalOnlyChat: '本地模型仅支持仅聊天模式',

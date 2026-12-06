@@ -139,7 +139,10 @@ export const searchForLocalModel = async (
   const events = streamMessage(
     apiKey,
     {
-      model: 'deepseek-flash',
+      model:
+        useSettings.getState().apiProvider === 'deepseek'
+          ? 'deepseek-flash'
+          : useSettings.getState().model,
       system: locale === 'zh-CN' ? SEARCH_SYSTEM_ZH : SEARCH_SYSTEM_EN,
       messages: [{ role: 'user', content: question }],
       thinking: { type: 'disabled' },

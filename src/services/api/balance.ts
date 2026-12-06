@@ -1,4 +1,4 @@
-import { ApiError, API_ORIGIN, request } from './client.js'
+import { ApiError, API_ORIGIN, request, requireOfficialProvider } from './client.js'
 
 /** DeepSeek 账户余额；与聊天接口共用 API Key，查询不产生 token 费用。 */
 
@@ -24,6 +24,7 @@ export const fetchBalance = async (
   apiKey: string,
   signal: AbortSignal
 ): Promise<AccountBalance> => {
+  requireOfficialProvider(apiKey)
   const response = await request(`${API_ORIGIN}/user/balance`, {
     headers: { Authorization: `Bearer ${apiKey}` },
     cache: 'no-store',

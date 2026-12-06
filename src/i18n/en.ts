@@ -1,6 +1,31 @@
 import type { zh } from './zh.js'
 
 export const en = {
+  apiOfficialOnly: 'This feature requires DeepSeek Official.',
+  apiOtherProviders: 'Other providers',
+  apiProviderLabel: 'API',
+  apiProviderOfficial: 'DeepSeek Official',
+  apiKeyLabelOther: 'API Key',
+  apiProtocolType: 'Type',
+  apiProtocolSelect: 'Select API protocol',
+  apiProtocolDescription:
+    'Choose the online protocol used by this provider; it determines request format and paths.',
+  apiProtocolChat: 'OpenAI compatible (Chat Completions)',
+  apiProtocolResponses: 'OpenAI compatible (Responses)',
+  apiProtocolAnthropic: 'Anthropic compatible (Messages)',
+  apiProtocolGemini: 'Google Gemini (Generative AI)',
+  apiEndpoint: 'Enter API endpoint',
+  apiEndpointHint:
+    'Use a versioned base URL (e.g. /v1 or /v1beta for Gemini). Browser CORS support is required. Changing protocol or URL clears this provider’s key and model. Keys are saved without requiring model-list validation.',
+  apiCustomNetworkFailed:
+    'Could not connect to the custom API. Possible causes include browser CORS restrictions, network issues, certificate errors, or HTTPS pages blocking HTTP requests (mixed content). Check the endpoint and connection. If the provider does not support browser CORS, use a forwarding service you control.',
+  apiCustomModelsTimeout:
+    'Fetching custom API models timed out. Check the endpoint and connection, then retry.',
+  apiCustomModelsUnavailable:
+    'HTTP {status}: The model list is unavailable at this endpoint. Check the API URL or enter a model ID manually.',
+  apiManualModel: 'Model ID',
+  apiManualModelHint:
+    'Fetch available models or enter a model ID if listing is unsupported. Text and client tools only; balance, speech, files and Beta APIs require Official.',
   welcomeMessageChat250808: 'How can I help you?',
   contentCaveat: 'AI-generated, for reference only',
   expandSiderbarButton: 'Open sidebar',
@@ -25,26 +50,31 @@ export const en = {
   shareNoSelection: 'Select at least one round to share',
   shareTooLong: 'Too much content selected; remove a few rounds and try again',
   shareSiteMissing: 'Set the share site address in Settings → Telemetry first',
-  shareEnclosedFallback: 'enclosed is unreachable, so this share was stored on pastes.dev (server-side expiry / deletion does not apply; burn is marked locally)',
+  shareEnclosedFallback:
+    'enclosed is unreachable, so this share was stored on pastes.dev (server-side expiry / deletion does not apply; burn is marked locally)',
   shareCreateLinkFailed: 'Could not create the link',
   shareLinkCopiedToast: 'Share link copied',
   shareLinkCopyFailed: 'Copy failed',
   shareLinkDialogTitle: 'Share link',
   telemetryShareServiceLabel: 'Share storage service',
-  telemetryShareServiceDesc: 'Where shares are stored. enclosed enforces expiry and burn-after-reading server-side (through your own proxy Worker); pastes.dev needs no token; GitHub Gist needs a gist-scoped token and supports overwrite / delete; a custom service must speak the pastes.dev protocol (POST text, return a URL).',
+  telemetryShareServiceDesc:
+    'Where shares are stored. enclosed enforces expiry and burn-after-reading server-side (through your own proxy Worker); pastes.dev needs no token; GitHub Gist needs a gist-scoped token and supports overwrite / delete; a custom service must speak the pastes.dev protocol (POST text, return a URL).',
   telemetryShareServiceEnclosed: 'enclosed (server expiry / burn)',
   telemetryShareEnclosedLabel: 'enclosed proxy address',
-  telemetryShareEnclosedDesc: 'Calls enclosed.cc through your Worker: expiry is enforced server-side by TTL and burn-after-reading deletes the note on the first read. TTL ranges from 10 minutes to 30 days, so “never expires” is sent as 30 days.',
+  telemetryShareEnclosedDesc:
+    'Calls enclosed.cc through your Worker: expiry is enforced server-side by TTL and burn-after-reading deletes the note on the first read. TTL ranges from 10 minutes to 30 days, so “never expires” is sent as 30 days.',
   telemetryShareServicePastes: 'pastes.dev (no token)',
   telemetryShareServiceGist: 'GitHub Gist (token)',
   telemetryShareServiceCustom: 'Custom service',
   telemetryShareGistTokenLabel: 'GitHub token',
   telemetryShareGistTokenPlaceholder: 'ghp_… or github_pat_…',
   telemetryShareGistTokenGuideLabel: 'Create a GitHub token (enable the gist scope)',
-  telemetryShareGistTokenDesc: 'Stored on this device only and used to create public gists; gists can be overwritten and deleted, but have no server-side expiry.',
+  telemetryShareGistTokenDesc:
+    'Stored on this device only and used to create public gists; gists can be overwritten and deleted, but have no server-side expiry.',
   shareGistTokenMissing: 'Set a GitHub token in Settings → Telemetry first',
   telemetryShareEncryptLabel: 'Encrypted sharing',
-  telemetryShareEncryptDesc: 'With a paste backend the payload is encrypted here first: AES-256-GCM protects the text, while RSA / ECDH / ML-KEM only wrap the content key (POC; the private key is in the link too). The paste service stores ciphertext only and the key lives in the # fragment. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered.',
+  telemetryShareEncryptDesc:
+    'With a paste backend the payload is encrypted here first: AES-256-GCM protects the text, while RSA / ECDH / ML-KEM only wrap the content key (POC; the private key is in the link too). The paste service stores ciphertext only and the key lives in the # fragment. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered.',
   telemetryShareEncryptNone: 'No encryption',
   telemetryShareEncryptAes: 'AES-256-GCM',
   telemetryShareEncryptRsa: 'RSA-OAEP-3072',
@@ -52,22 +82,32 @@ export const en = {
   telemetryShareEncryptMlKem: 'ML-KEM-768 (post-quantum)',
   telemetryShareEncryptOnlyPaste: 'Not used by URL fragments',
   telemetryShareBurnLabel: 'Burn after reading',
-  telemetryShareBurnDesc: 'Once enabled the link is marked as burnt the first time it is opened here, and reopening it in the same browser shows “burnt”. POC: the paste service has no deletion API, so the mark lives in the reader’s browser; server-side one-time deletion needs your own backend (which is what enclosed’s server does).',
+  telemetryShareBurnDesc:
+    'Once enabled the link is marked as burnt the first time it is opened here, and reopening it in the same browser shows “burnt”. POC: the paste service has no deletion API, so the mark lives in the reader’s browser; server-side one-time deletion needs your own backend (which is what enclosed’s server does).',
   shareBurned: 'This link has been burnt (burn after reading)',
   shareDecryptFailed: 'Decryption failed: the key does not match or the content is damaged',
   shareSealedBadge: 'End-to-end encrypted',
   shareSealedBurnBadge: 'Burn after reading',
-  shareSealedNote: 'Encrypted ({alg}) and set to burn after reading: the paste service only holds ciphertext, the key lives in the link fragment, and the link is marked burnt after its first open.',
-  shareSealedNoteNoBurn: 'Encrypted ({alg}): the paste service only holds ciphertext and the key lives in the link fragment.',
-  changelogV2738Enclosed: 'Share storage now defaults to enclosed (proxied through a self-hosted Worker): the expiry maps to a server-side TTL (max 30 days) and burn-after-reading maps to deleteAfterReading, so the note is really deleted on the first read and an encrypted link shows “burnt” on its second open. pastes.dev / GitHub Gist / custom services remain available.',
-  changelogV2738PasteServices: 'The share storage service is now selectable: pastes.dev (no token), GitHub Gist (gist-scoped token, supports overwrite and delete) or a custom pastes.dev-compatible service; other paste/file services tested during research were left out because CORS or bot protection blocks browser creation or read-back.',
-  changelogV2738ShareAction: 'The reply action bar gains a share button: sharing from a specific answer enters selection mode with that round preselected, matching the official reply toolbar.',
-  changelogV2738I18n: 'Closed English gaps: the Unkernel Linux agent-tool names and descriptions, the workspace character counter, relative dates in conversation search, and tool-approval / tool-card hints no longer fall back to Chinese.',
-  changelogV2738ShareEncrypt: 'Adds encrypted sharing with optional access passwords and burn-after-reading (POC, modelled on enclosed): Settings → Telemetry offers AES-256-GCM, RSA-OAEP-3072, ECDH P-256 or post-quantum ML-KEM-768 to protect the content key, the ciphertext goes to the paste service and the key only travels in the link fragment; each link can get an optional password (PBKDF2-SHA256 with 210,000 iterations protects the link key; the password is never uploaded) and an expiry of 1 hour / 24 hours / 7 days / 30 days / never, checked on read; with burn-after-reading on, the first open marks the link burnt in this browser. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered.',
+  shareSealedNote:
+    'Encrypted ({alg}) and set to burn after reading: the paste service only holds ciphertext, the key lives in the link fragment, and the link is marked burnt after its first open.',
+  shareSealedNoteNoBurn:
+    'Encrypted ({alg}): the paste service only holds ciphertext and the key lives in the link fragment.',
+  changelogV2738Enclosed:
+    'Share storage now defaults to enclosed (proxied through a self-hosted Worker): the expiry maps to a server-side TTL (max 30 days) and burn-after-reading maps to deleteAfterReading, so the note is really deleted on the first read and an encrypted link shows “burnt” on its second open. pastes.dev / GitHub Gist / custom services remain available.',
+  changelogV2738PasteServices:
+    'The share storage service is now selectable: pastes.dev (no token), GitHub Gist (gist-scoped token, supports overwrite and delete) or a custom pastes.dev-compatible service; other paste/file services tested during research were left out because CORS or bot protection blocks browser creation or read-back.',
+  changelogV2738ShareAction:
+    'The reply action bar gains a share button: sharing from a specific answer enters selection mode with that round preselected, matching the official reply toolbar.',
+  changelogV2738I18n:
+    'Closed English gaps: the Unkernel Linux agent-tool names and descriptions, the workspace character counter, relative dates in conversation search, and tool-approval / tool-card hints no longer fall back to Chinese.',
+  changelogV2738ShareEncrypt:
+    'Adds encrypted sharing with optional access passwords and burn-after-reading (POC, modelled on enclosed): Settings → Telemetry offers AES-256-GCM, RSA-OAEP-3072, ECDH P-256 or post-quantum ML-KEM-768 to protect the content key, the ciphertext goes to the paste service and the key only travels in the link fragment; each link can get an optional password (PBKDF2-SHA256 with 210,000 iterations protects the link key; the password is never uploaded) and an expiry of 1 hour / 24 hours / 7 days / 30 days / never, checked on read; with burn-after-reading on, the first open marks the link burnt in this browser. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered.',
   creditEnclosedLabel: 'enclosed',
-  creditEnclosedNote: 'Reference implementation for encrypted, self-destructing notes (MIT): ciphertext stays server-side and the key only lives in the link fragment.',
+  creditEnclosedNote:
+    'Reference implementation for encrypted, self-destructing notes (MIT): ciphertext stays server-side and the key only lives in the link fragment.',
   telemetryShareExpiryLabel: 'Expiry',
-  telemetryShareExpiryDesc: 'How long the link stays valid; opening it later shows an expired notice. POC: the check runs in the reader’s browser because the paste service has no expiry or deletion API, so the link itself still exists.',
+  telemetryShareExpiryDesc:
+    'How long the link stays valid; opening it later shows an expired notice. POC: the check runs in the reader’s browser because the paste service has no expiry or deletion API, so the link itself still exists.',
   telemetryShareExpiryNever: 'Never expires',
   telemetryShareExpiry1h: '1 hour',
   telemetryShareExpiry24h: '24 hours',
@@ -75,10 +115,12 @@ export const en = {
   telemetryShareExpiry30d: '30 days',
   shareExpired: 'This link has expired',
   shareOptionsTitle: 'Share options',
-  shareOptionsDesc: 'The link is encrypted on this device before upload; the optional password is required to decrypt it.',
+  shareOptionsDesc:
+    'The link is encrypted on this device before upload; the optional password is required to decrypt it.',
   shareOptionsPasswordLabel: 'Access password (optional)',
   shareOptionsPasswordPlaceholder: 'Leave empty for no password',
-  shareOptionsPasswordHint: 'The password never enters the link; only the PBKDF2 salt does. Press “Create and copy” when ready.',
+  shareOptionsPasswordHint:
+    'The password never enters the link; only the PBKDF2 salt does. Press “Create and copy” when ready.',
   shareOptionsAlgorithm: 'Encryption: {alg}',
   shareOptionsFlags: 'Burn after reading: {burn} · Expiry: {expiry}',
   shareOptionsOn: 'on',
@@ -86,15 +128,21 @@ export const en = {
   shareOptionsCreate: 'Create and copy',
   sharePasswordBadge: 'Password protected',
   sharePasswordTitle: 'Password required',
-  sharePasswordDesc: 'This share is encrypted and protected by an access password. Enter it to continue.',
+  sharePasswordDesc:
+    'This share is encrypted and protected by an access password. Enter it to continue.',
   sharePasswordPlaceholder: 'Enter password',
   sharePasswordUnlock: 'Open',
   sharePasswordWrong: 'Wrong password, please try again',
-  shareSealedPasswordNote: 'This link also needs its access password, which is not inside the link itself.',
-  shareLocalhostNote: 'This link points at a local address (localhost / 127.0.0.1) that others cannot open. Set the share site address in Settings → Telemetry first.',
-  shareLinkWarning: 'Anyone with the link can view the shared conversation. Check it for sensitive or private content.',
-  shareLinkFragmentNote: 'The conversation is compressed into the link itself and never uploaded; deleting the chat will not break existing links.',
-  shareLinkPasteNote: 'The conversation was uploaded to a third-party paste service. Anyone with the link can read it, and deletion depends on that service.',
+  shareSealedPasswordNote:
+    'This link also needs its access password, which is not inside the link itself.',
+  shareLocalhostNote:
+    'This link points at a local address (localhost / 127.0.0.1) that others cannot open. Set the share site address in Settings → Telemetry first.',
+  shareLinkWarning:
+    'Anyone with the link can view the shared conversation. Check it for sensitive or private content.',
+  shareLinkFragmentNote:
+    'The conversation is compressed into the link itself and never uploaded; deleting the chat will not break existing links.',
+  shareLinkPasteNote:
+    'The conversation was uploaded to a third-party paste service. Anyone with the link can read it, and deletion depends on that service.',
   shareBadge: 'Shared conversation',
   shareConversationTitle: 'Shared conversation',
   sharedFallbackTitle: 'Shared conversation',
@@ -109,25 +157,36 @@ export const en = {
   shareLoading: 'Loading shared conversation…',
   shareImportFailed: 'Import failed: wait for history to finish loading',
   telemetryShareLabel: 'Share links',
-  telemetryShareDesc: 'Where a shared conversation is stored. URL fragment mode never touches a server; third-party paste uploads the chat to a public paste service, where the provider may delete it.',
+  telemetryShareDesc:
+    'Where a shared conversation is stored. URL fragment mode never touches a server; third-party paste uploads the chat to a public paste service, where the provider may delete it.',
   telemetryShareFragment: 'URL fragment',
   telemetrySharePaste: 'Third-party paste',
   telemetryShareSiteLabel: 'Share site address',
   telemetryShareSitePlaceholder: 'Leave empty to use the current page address',
   telemetryShareEndpointLabel: 'Paste service endpoint',
-  telemetrySharePasteNote: 'Opening a share link only fetches from pastes.dev, gist.githubusercontent.com and the host entered here, so a crafted link cannot turn the page into a proxy.',
+  telemetrySharePasteNote:
+    'Opening a share link only fetches from pastes.dev, gist.githubusercontent.com and the host entered here, so a crafted link cannot turn the page into a proxy.',
+  changelogV2744Title: 'v2.7.44 · 2026-12',
+  changelogV2744Features:
+    'Multi-provider access (merged PR #15 by linmontfurry): Settings → Account gained a DeepSeek Official / Other providers toggle. Custom endpoints speak four wire protocols — OpenAI Chat Completions, OpenAI Responses, Anthropic Messages and native Google Gemini :streamGenerateContent — each with its own auth header, request shape and SSE normalization (reasoning deltas, refusals, thought signatures and redacted thinking all map back to the same event stream), and the four usage-field vocabularies are converted to one. Credentials and model choices are stored per provider and never cross over; changing the endpoint or protocol atomically drops the key bound to the old identity, concurrent edits from another tab are detected, and the model list cache moved in-page keyed by provider + credential revision. Official-only features (balance, speech, files, server tools, web search) degrade with clear errors. Reviewed, touched up (the hardcoded API labels are now translated) and verified with 38 new unit tests plus a Playwright pass against a local OpenAI-compatible mock: list fetch and streamed chat both work.',
   changelogV2743Title: 'v2.7.43 · 2026-12',
-  changelogV2743Features: 'Mobile settings polish: sub-page titles no longer hide under the round back button (the title box used to collapse to content width, defeating the centering) and are now truly centered; level switches gained directional animations (entering a sub-page slides in from the right, going back from the left, sibling switches fade), and closing settings plays an exit animation before the dialog unmounts (all respecting the system “reduce motion” setting). The boot overlay now shows a live loading line naming the JS chunk currently downloading with a done/total counter (e.g. “Loading static/js/async/4959.js (1/4)”) — no more anonymous spinner on slow networks.',
+  changelogV2743Features:
+    'Mobile settings polish: sub-page titles no longer hide under the round back button (the title box used to collapse to content width, defeating the centering) and are now truly centered; level switches gained directional animations (entering a sub-page slides in from the right, going back from the left, sibling switches fade), and closing settings plays an exit animation before the dialog unmounts (all respecting the system “reduce motion” setting). The boot overlay now shows a live loading line naming the JS chunk currently downloading with a done/total counter (e.g. “Loading static/js/async/4959.js (1/4)”) — no more anonymous spinner on slow networks.',
   changelogV2742Title: 'v2.7.42 · 2026-12',
-  changelogV2742Features: 'Mobile settings adopt fakeseek’s two-level layout: a grouped card list (App / Privacy & security / Tools & environments / Account & data / About) with full-page sub-settings and a round back button (desktop keeps the sidebar tabs). Renaming a session on narrow screens now opens a top-anchored dialog, so the keyboard no longer covers the input and the drawer’s NanoVM / settings rows stay out of the way. Settings → Data gains a red “Archive all” that archives every unarchived session of the workspace in one step — content and timestamps untouched, restorable individually from the archive view. Browser tools gain the SSH environment (ported from the DeepSeek Harness Environment plugin): ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep run on a remote host through a self-hosted WebSocket gateway (scripts/ssh-env-relay.mjs) driving the system OpenSSH, with file access, search and shell following the read-only / workspace-write / danger-full-access sandbox policy; the model can only request a one-shot wider mode via paired sandbox_permissions + justification, and you approve.',
+  changelogV2742Features:
+    'Mobile settings adopt fakeseek’s two-level layout: a grouped card list (App / Privacy & security / Tools & environments / Account & data / About) with full-page sub-settings and a round back button (desktop keeps the sidebar tabs). Renaming a session on narrow screens now opens a top-anchored dialog, so the keyboard no longer covers the input and the drawer’s NanoVM / settings rows stay out of the way. Settings → Data gains a red “Archive all” that archives every unarchived session of the workspace in one step — content and timestamps untouched, restorable individually from the archive view. Browser tools gain the SSH environment (ported from the DeepSeek Harness Environment plugin): ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep run on a remote host through a self-hosted WebSocket gateway (scripts/ssh-env-relay.mjs) driving the system OpenSSH, with file access, search and shell following the read-only / workspace-write / danger-full-access sandbox policy; the model can only request a one-shot wider mode via paired sandbox_permissions + justification, and you approve.',
   changelogV2741Title: 'v2.7.41 · 2026-12',
-  changelogV2741Features: 'unkernel gains a distro-image repair layer: a Service Worker scoped to /unkernel/ downloads each .erofs image once in full, caches it, and answers every Range request with an exact local 206 + Content-Range slice — so Linux boots even when the CDN or reverse proxy in front of the site mangles Range passthrough (measured on Dooki CDN: range bodies over-long or with wrong content; a 307 to raw does not help either, since cross-origin responses hide Content-Range from page scripts). Verified by booting Alpine against a server with no Range support at all and running a command inside the guest. The APK skips the worker — its local server already handles Range correctly. Also new: frequency / presence penalty sliders in Settings → Model (only sent when non-zero, so the default keeps prompt caching untouched) and client-side output regex replace rules (issue #13).',
+  changelogV2741Features:
+    'unkernel gains a distro-image repair layer: a Service Worker scoped to /unkernel/ downloads each .erofs image once in full, caches it, and answers every Range request with an exact local 206 + Content-Range slice — so Linux boots even when the CDN or reverse proxy in front of the site mangles Range passthrough (measured on Dooki CDN: range bodies over-long or with wrong content; a 307 to raw does not help either, since cross-origin responses hide Content-Range from page scripts). Verified by booting Alpine against a server with no Range support at all and running a command inside the guest. The APK skips the worker — its local server already handles Range correctly. Also new: frequency / presence penalty sliders in Settings → Model (only sent when non-zero, so the default keeps prompt caching untouched) and client-side output regex replace rules (issue #13).',
   changelogV2740Title: 'v2.7.40 · 2026-12',
-  changelogV2740Features: 'APK adaptations: the UI now follows the system dark (night) mode — page, status bar and navigation bar switch together; relaunching right after backing out reuses the local server, fixing the “bind failed: EADDRINUSE” startup error page; the back gesture now unwinds one layer at a time (share selection, shared page, drawer, docs, dialogs) before leaving the app; the share “Select conversation” page matches the official design — square checkboxes beside every message, tap a row to toggle it, with a “Select all” checkbox and a “Create share link” button in the bottom bar; fixed the docs “Share links” chapter showing no Chinese translation in the Chinese UI (the English chapter had been misplaced inside the Chinese document).',
+  changelogV2740Features:
+    'APK adaptations: the UI now follows the system dark (night) mode — page, status bar and navigation bar switch together; relaunching right after backing out reuses the local server, fixing the “bind failed: EADDRINUSE” startup error page; the back gesture now unwinds one layer at a time (share selection, shared page, drawer, docs, dialogs) before leaving the app; the share “Select conversation” page matches the official design — square checkboxes beside every message, tap a row to toggle it, with a “Select all” checkbox and a “Create share link” button in the bottom bar; fixed the docs “Share links” chapter showing no Chinese translation in the Chinese UI (the English chapter had been misplaced inside the Chinese document).',
   changelogV2739Title: 'v2.7.39 · 2026-12',
-  changelogV2739Features: 'The share site address now defaults to https://chat-unrestricted.fur0.com so links created in the APK point at the hosted site; the enclosed proxy now defaults to https://worker.fur0.com (a faster route from mainland China) and the Worker allows both the web origin and http://127.0.0.1:18765. If enclosed is unreachable the share falls back to pastes.dev with a notice (server-side expiry / deletion then does not apply).',
+  changelogV2739Features:
+    'The share site address now defaults to https://chat-unrestricted.fur0.com so links created in the APK point at the hosted site; the enclosed proxy now defaults to https://worker.fur0.com (a faster route from mainland China) and the Worker allows both the web origin and http://127.0.0.1:18765. If enclosed is unreachable the share falls back to pastes.dev with a notice (server-side expiry / deletion then does not apply).',
   changelogV2738Title: 'v2.7.38 · 2026-12',
-  changelogV2738Features: 'Share links: the chat header and sidebar menu open a selection mode where whole question/reply rounds are picked in the official style, and "Create and copy" yields a link. Settings → Telemetry switches between a self-contained URL fragment (no server, works on the static site) and a third-party paste. The shared page is read-only and imports the conversation into a new local chat with one click.',
+  changelogV2738Features:
+    'Share links: the chat header and sidebar menu open a selection mode where whole question/reply rounds are picked in the official style, and "Create and copy" yields a link. Settings → Telemetry switches between a self-contained URL fragment (no server, works on the static site) and a third-party paste. The shared page is read-only and imports the conversation into a new local chat with one click.',
   modelSelect: 'Model',
   modelFetch: 'Fetch from cloud',
   modelFetching: 'Fetching…',
@@ -961,7 +1020,8 @@ export const en = {
   settingsOutputRegexDescription:
     'Applied locally in the browser: every enabled rule rewrites the display, copy and read-aloud text of replies in order (JS regex, global by default; invalid patterns are skipped). Ideal for stripping verbal tics like “slightly tilts head” and formatting glitches. Saved message text is never rewritten — disable or delete a rule and the original is right back; zero token cost, no effect on prompt caching.',
   outputRegexAdd: 'Add rule',
-  outputRegexEmpty: 'No rules yet. Example: pattern \\bslightly tilts (?:her|his|their) head\\b with an empty replacement removes the tic.',
+  outputRegexEmpty:
+    'No rules yet. Example: pattern \\bslightly tilts (?:her|his|their) head\\b with an empty replacement removes the tic.',
   outputRegexPattern: 'Pattern (regex)',
   outputRegexFlags: 'Flags',
   outputRegexReplacement: 'Replace with',
@@ -2620,6 +2680,8 @@ export const en = {
   accountSearchesHint: 'Web search calls',
   accountPagesHint: 'Parsed document pages',
   accountVoiceHint: 'Voice usage on this device',
+  accountExtraApiNoteOther:
+    'Compression and automatic memory extraction use the selected provider/model (or the local engine). Voice and official-only extras are unavailable with custom credentials. Remote calls may incur provider charges.',
   accountExtraApiNote:
     'Extra API usage: auto memory extraction, long-chat compression, speech recognition and read-aloud all call DeepSeek and may consume quota; local models only zero out token costs, these extras are still billed.',
   chatModeLocalOnlyChat: 'Local models support Chat only',

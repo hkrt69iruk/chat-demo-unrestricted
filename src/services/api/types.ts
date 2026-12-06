@@ -31,6 +31,8 @@ export type TextCitation = {
 export type TextBlock = { type: 'text'; text: string; citations?: TextCitation[] }
 
 /** 思考块：签名在块结束前经 signature_delta 下发，值为本次响应的消息 id */
+export type RedactedThinkingBlock = { type: 'redacted_thinking'; data: string }
+
 export type ThinkingBlock = { type: 'thinking'; thinking: string; signature: string }
 
 /** 服务端识别调用所属联网能力用的 kind，区分文字搜索、图搜及边想边搜。 */
@@ -131,7 +133,13 @@ export type ServerToolBlock =
 export type JsonSchema = ClientToolDefinition['input_schema']
 
 /** 用于识别客户端工具调用的内容块类型 */
-export type ToolUseBlock = { type: 'tool_use'; id: string; name: string; input: unknown }
+export type ToolUseBlock = {
+  type: 'tool_use'
+  id: string
+  name: string
+  input: unknown
+  thoughtSignature?: string
+}
 
 // ---------- 请求 ----------
 
@@ -160,6 +168,7 @@ export type WebFetchToolResultBlockParam = WebFetchToolResultBlock
 
 /** 客户端工具调用块：由本地执行，结果通过 tool_result 回传 */
 export type ClientToolUseBlockParam = {
+  thoughtSignature?: string
   type: 'tool_use'
   id: string
   name: string
@@ -177,6 +186,7 @@ export type ToolResultBlockParam = {
 export type AssistantBlockParam =
   | TextBlockParam
   | ThinkingBlock
+  | RedactedThinkingBlock
   | ServerToolUseBlockParam
   | WebSearchToolResultBlockParam
   | WebFetchToolResultBlockParam
@@ -273,7 +283,12 @@ export type MessageUsage = {
 }
 
 /** content_block_start 携带的初始内容块；工具块已是完整内容 */
-export type OutputBlockStart = TextBlock | ThinkingBlock | ServerToolBlock | ToolUseBlock
+export type OutputBlockStart =
+  | TextBlock
+  | ThinkingBlock
+  | RedactedThinkingBlock
+  | ServerToolBlock
+  | ToolUseBlock
 
 export type ContentBlockDelta =
   | { type: 'text_delta'; text: string }

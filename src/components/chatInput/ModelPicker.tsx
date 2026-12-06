@@ -1,3 +1,4 @@
+import { providerIdentity } from '../../services/api/provider.js'
 import clsx from 'clsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -36,6 +37,9 @@ import styles from './ModelPicker.module.css'
 
 const mergeModels = (remote: ModelOption[]): ModelOption[] => {
   const seen = new Set(remote.map((item) => item.id))
+  if (useSettings.getState().apiProvider === 'other') {
+    return remote
+  }
   return [...remote, ...BUILTIN_MODELS.filter((item) => !seen.has(item.id))]
 }
 
@@ -58,6 +62,10 @@ const priceText = (model: string, t: ReturnType<typeof useTranslate>): string =>
  */
 export const ModelPicker = () => {
   const t = useTranslate()
+  const identity = useSettings(
+    (state) => state.apiProvider + providerIdentity(state.providerConfig) + state.credentialRevision
+  )
+  const provider = useSettings((state) => state.apiProvider)
   const model = useSettings((state) => state.model)
   const downloaded = useLocalModels((state) => state.downloaded)
   const catalogSynced = useLocalModels((state) => state.catalogSynced)
@@ -68,6 +76,11 @@ export const ModelPicker = () => {
   const [models, setModels] = useState<ModelOption[]>(() => mergeModels(readCachedModels() ?? []))
   const [loading, setLoading] = useState(false)
   const fetched = useRef(false)
+  useEffect(() => {
+    fetched.current = false
+    setModels(mergeModels(readCachedModels() ?? []))
+    setLoading(false)
+  }, [identity])
 
   const { anchorRef, floatingRef, position } = useAnchoredPosition<
     HTMLButtonElement,
@@ -111,16 +124,36 @@ export const ModelPicker = () => {
       }
       return
     }
+    const state = useSettings.getState()
+    const requestIdentity =
+      state.apiProvider + providerIdentity(state.providerConfig) + state.credentialRevision
     setLoading(true)
     try {
       const remote = await fetchRemoteModels(apiKey)
-      setModels(mergeModels(remote))
+      const active = useSettings.getState()
+      if (
+        requestIdentity ===
+        active.apiProvider + providerIdentity(active.providerConfig) + active.credentialRevision
+      ) {
+        setModels(mergeModels(remote))
+      }
     } catch {
-      if (!silent) {
+      const active = useSettings.getState()
+      if (
+        !silent &&
+        requestIdentity ===
+          active.apiProvider + providerIdentity(active.providerConfig) + active.credentialRevision
+      ) {
         showToast({ key: 'modelFetchFailed' })
       }
     } finally {
-      setLoading(false)
+      const active = useSettings.getState()
+      if (
+        requestIdentity ===
+        active.apiProvider + providerIdentity(active.providerConfig) + active.credentialRevision
+      ) {
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -133,7 +166,7 @@ export const ModelPicker = () => {
     if (!readCachedModels()) {
       void refresh(true)
     }
-  }, [open, refresh])
+  }, [open, refresh, identity])
 
   // 第一次展开时同步「哪些本地模型已经下载」，之后每次导入/删除都会主动刷新
   useEffect(() => {
@@ -156,8 +189,12 @@ export const ModelPicker = () => {
       return t('modelFetching')
     }
     const count = models.filter((item) => item.source === 'remote').length
-    return count > 0 ? t('modelRemoteOk', { count }) : t('modelBuiltinFallback')
-  }, [loading, models, t])
+    return count > 0
+      ? t('modelRemoteOk', { count })
+      : provider === 'other'
+        ? t('apiManualModelHint')
+        : t('modelBuiltinFallback')
+  }, [loading, models, provider, t])
 
   const choose = (item: ModelOption) => {
     if (item.source === 'local' || item.source === 'mlc') {
@@ -238,12 +275,12 @@ export const ModelPicker = () => {
         type="button"
         className={clsx(styles.trigger, open && styles.open)}
         aria-label={`${t('modelSelect')}: ${modelLabel(model)}`}
-        title={modelLabel(model)}
+        title={modelLabel(model) || t('apiManualModel')}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className={styles.name}>{modelLabel(model)}</span>
+        <span className={styles.name}>{modelLabel(model) || t('apiManualModel')}</span>
         <span className={styles.arrow}>
           <IconChevronDownOutline14 />
         </span>
@@ -270,6 +307,18 @@ export const ModelPicker = () => {
                 </button>
               </div>
               {localSection}
+              {provider === 'other' ? (
+                <button
+                  type="button"
+                  className={styles.manage}
+                  onClick={() => {
+                    setOpen(false)
+                    openSettings('data')
+                  }}
+                >
+                  {t('apiManualModel')}
+                </button>
+              ) : null}
               <div className={styles.list}>
                 {models.map((item) => (
                   <button

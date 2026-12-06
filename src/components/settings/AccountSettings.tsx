@@ -1,7 +1,9 @@
+import { useSettings } from '../../services/settings.js'
+import { useIsMobile } from '../../app/viewport.js'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
-import { useApiKeyEditor } from './ApiKeyField.js'
+import { ApiKeyField, ApiKeyConfirm, useApiKeyEditor } from './ApiKeyField.js'
 import { setSettingsSection } from './settingsDialogState.js'
 import { fetchBalance, type AccountBalance } from '../../services/api/balance.js'
 import { ApiError } from '../../services/api/client.js'
@@ -15,9 +17,18 @@ import styles from './AccountSettings.module.css'
  * 设置 → 账户与用量：API Key 所属账户的余额、今日用量与近 30 天汇总。
  * 数字全部来自每日用量与用量账本，和「统计」页保持一致。
  */
-export const AccountSettings = () => {
+export const AccountSettings = ({ editor }: { editor: ReturnType<typeof useApiKeyEditor> }) => {
   const t = useTranslate()
-  const editor = useApiKeyEditor()
+  const isMobile = useIsMobile()
+  const provider = useSettings((state) => state.apiProvider)
+  useEffect(() => {
+    pending.current?.abort()
+    pending.current = null
+    setBusy(false)
+    setBalance(null)
+    setError(null)
+    setUpdatedAt(null)
+  }, [provider, editor.apiKey])
   const apiKey = editor.apiKey
   const [balance, setBalance] = useState<AccountBalance | null>(null)
   const [busy, setBusy] = useState(false)
@@ -36,7 +47,7 @@ export const AccountSettings = () => {
   )
 
   const refresh = async () => {
-    if (!apiKey || pending.current) {
+    if (provider !== 'deepseek' || !apiKey || pending.current) {
       return
     }
     const controller = new AbortController()
@@ -82,15 +93,25 @@ export const AccountSettings = () => {
 
   return (
     <div className={styles.wrap}>
+      <ApiKeyField editor={editor} />
+      {isMobile ? <ApiKeyConfirm editor={editor} /> : null}
       <section className={styles.card}>
         <div className={styles.head}>
           <div>
             <div className={styles.title}>{t('balanceTitle')}</div>
             <div className={styles.hint}>
-              {apiKey ? t('balanceDescription') : t('balanceNeedsKey')}
+              {provider === 'other'
+                ? t('apiOfficialOnly')
+                : apiKey
+                  ? t('balanceDescription')
+                  : t('balanceNeedsKey')}
             </div>
           </div>
-          <Button size="s" disabled={!apiKey || busy} onClick={() => void refresh()}>
+          <Button
+            size="s"
+            disabled={provider !== 'deepseek' || !apiKey || busy}
+            onClick={() => void refresh()}
+          >
             {busy ? t('balanceLoading') : t('balanceRefresh')}
           </Button>
         </div>
@@ -181,7 +202,9 @@ export const AccountSettings = () => {
             <span className={styles.kpiHint}>{t('accountVoiceHint')}</span>
           </div>
         </div>
-        <div className={styles.note}>{t('accountExtraApiNote')}</div>
+        <div className={styles.note}>
+          {t(provider === 'deepseek' ? 'accountExtraApiNote' : 'accountExtraApiNoteOther')}
+        </div>
       </section>
     </div>
   )

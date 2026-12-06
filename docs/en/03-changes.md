@@ -1815,3 +1815,11 @@ A full-project audit was run and the findings fixed, all without changing existi
 | --- | --- |
 | Playwright: live loading line (captured with a 500ms route delay), overlay removal, non-overlapping centered title, forward/back/exit animation attributes and close timing | 8 pass |
 | `node --test` (151) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
+
+### 3.83 Multi-provider access (2.7.44)
+
+- **Multi-provider access (merged PR #15 by linmontfurry)**: Settings → Account gained a DeepSeek Official / Other providers toggle. Other providers take a custom API base URL and one of four wire protocols: OpenAI Chat Completions, OpenAI Responses, Anthropic Messages (x-api-key plus the direct-browser-access header) or native Google Gemini `:streamGenerateContent`. Requests are translated from the shared internal Messages representation into each protocol, and each stream — including `refusal` deltas, `reasoning_summary`, `thoughtSignature` and `redacted_thinking` — is normalized back into the same event flow, with the four usage field vocabularies converted uniformly. Official-only endpoints (balance, speech, Files, beta, server tools and web search) are guarded centrally with readable errors when a custom provider is active. Credentials and model choices are stored per provider and never cross over; changing the endpoint or protocol atomically drops the credential bound to the old identity before publishing the new one (degrading to session-only when storage is blocked), and concurrent changes from another tab are detected and rejected. The model list moved from localStorage to an in-page cache keyed by provider identity plus credential revision. New `tests/api-provider.test.mjs` adds 38 cases across request building, stream normalization, storage guards and the key form, plus a Playwright pass against a local OpenAI-compatible mock endpoint (list fetch and streamed chat).
+| Check | Result |
+| --- | --- |
+| Playwright against a local OpenAI-compatible mock endpoint: settings structure (toggle / protocol / endpoint / model ID), `/models` fetch (with CORS preflight), streamed chat round-trip and wire shape; official-path regression (default state, send, no endpoint fields) | 9 pass |
+| `node --test` (189) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
