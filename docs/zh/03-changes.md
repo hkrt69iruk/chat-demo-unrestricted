@@ -1790,3 +1790,17 @@ if (toolUse) { ... } else {
 | Playwright：坏 CDN 下 range 切片、真实启动 Linux、guest 执行命令 | 通过 |
 | `node --test`（138 项，含新增 5 项）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
 | APK（versionCode 311）：不注册 SW，内置服务行为不变 | 通过 |
+
+### 3.81 手机端两级设置、SSH 环境与一键归档（2.7.42）
+
+- **手机端二级设置页（fakeseek 移植）**：设置弹窗在手机宽度改为两级——一级是按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组的圆角卡片列表（行左侧图标、右侧摘要值与 chevron），点行进二级页；标题栏左侧是圆形返回钮（一级→关闭、二级→回一级），分隔线用 inset box-shadow、卡片圆角 18px、行高 54px 全部对齐 fakeseek。桌面端保持侧栏标签不变（`home` 分组在桌面等同「通用设置」）；返回手势与 Esc 走同一条 onClose，先回一级再关闭。摘要值实时跟随设置：通用设置行显示主题（跟随系统/浅色/深色），模型行显示当前模型名。
+- **窄屏重命名不再被键盘遮挡**：移动端会话重命名从内联输入改为顶部锚定（14vh）的小弹窗——输入框、取消/保存按钮齐全，输入法弹出时仍在可视区；遮罩顺带盖住抽屉里的 NanoVM / 设置等入口，不再「凑热闹」。桌面端保持内联改名不变。
+- **SSH 环境（DeepSeek Harness Environment 插件移植）**：`src/services/agent/environment.ts` 移植与运行时无关的语义核心——read-only / workspace-write / danger-full-access 三档与「只可放宽」阶梯、`remoteSandboxPolicy`（模式照发、可写根换成目标机目录、额外根与本机身份不下发）、`sandbox_permissions + justification` 成对校验（fail-closed）、路径围栏与 `[exit code: N]` / `[sandbox: …]` / 行号分页 footer 的结果约定。浏览器开不了 TCP/22，传输层是自托管的零依赖网关 `scripts/ssh-env-relay.mjs`（内置最小 WebSocket 服务端）：固定 `-T -o BatchMode=yes -o StrictHostKeyChecking=yes` 调系统 OpenSSH，主机/密钥/跳板走网关机的 `~/.ssh/config`；exec 在受限模式下先探测远端 bwrap，探不到就 `SANDBOX_UNAVAILABLE` 拒绝裸跑；写/编辑在页面与网关双重判定可写根。新增六个模型工具 `ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep`（设置 → 浏览器工具 → SSH 环境，默认关；含测试连接按钮）；一次性放宽需审批弹窗。中继层与策略语义共 12 项测试 + 5 项网关集成断言（错令牌/不可达/未知方法/拒绝裸跑/越界写）实测通过。
+- **归档所有会话**：设置 → 数据管理新增红色「归档全部」与确认弹窗，一次把该工作区全部未归档会话移入归档（`archiveAllSessions` 批量走与单条相同的存储路径，不改内容、更新时间与用量），toast 报告条数，归档视图可逐个还原。
+- **配套**：`useSiderCollapsed` 共享 hook 落地（App / DocsView / LabView 复用）；应用内文档新增 SSH 环境段落、归档说明与手机端两级设置描述；05-settings 补 6 行新键。
+
+| 检查 | 结果 |
+| --- | --- |
+| Playwright：移动端设置 11 项、重命名弹窗 4 项、桌面归档全部 4 项 | 通过 |
+| 网关集成（Node WebSocket ↔ ssh-env-relay）：错令牌 / 不可达 / 未知方法 / 受限不裸跑 / 越界写 | 5 项通过 |
+| `node --test`（151 项，含 ssh-env 6 项）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |

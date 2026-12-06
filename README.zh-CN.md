@@ -75,7 +75,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.41.apk`（113.5 MiB，versionCode 311，SHA-256 `d0905183e2b5591069285b3c879527ddc6b16cee2f012b83903f6ad836f85980`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.42.apk`（113.5 MiB，versionCode 312，SHA-256 `7656a62b3021d22fb736469a714afa00e47423be8904489f64702a9fa2f338df`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -114,6 +114,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
+- **2.7.42**：手机端设置移植 fakeseek 同款两级页——一级按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组的圆角卡片列表（行右侧实时摘要值与箭头），点行进二级页、标题栏圆形返回钮逐层退回；桌面端保持侧栏标签。窄屏重命名会话改为顶部锚定弹窗，输入法不再遮挡输入框，抽屉入口不再凑热闹。设置 → 数据管理新增红色「归档全部」：一次归档该工作区全部未归档会话，内容与时间不变。浏览器工具新增 **SSH 环境**（DeepSeek Harness Environment 插件移植）：ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 经自托管 WebSocket 网关（`scripts/ssh-env-relay.mjs`）用系统 OpenSSH 在远端主机执行，遵循 read-only / workspace-write / danger-full-access 沙箱策略，一次性放宽须成对 sandbox_permissions + justification 并由你审批。APK versionCode 升至 312。详见 [3.81 手机端两级设置、SSH 环境与一键归档](docs/zh/03-changes.md#381-手机端两级设置ssh-环境与一键归档2742)。
 - **2.7.41**：unkernel 新增发行版镜像修复层。/unkernel/ scope 的 Service Worker 把每个 `.erofs` 镜像一次性完整取回（完整下载在任何 CDN 上都是对的）并缓存，之后按加载器的 256 KiB Range 请求本地切片、返回标准 `206 + Content-Range`——即使站点前面的 CDN 把 Range 透传做坏（实测 Dooki CDN：返回体超长、内容错位；307 重定向到 `raw.githubusercontent.com` 也救不了，因为跨源响应默认不把 `Content-Range` 暴露给页面脚本），Linux 照样能启动；已在完全不支持 Range 的服务器上实测启动 Alpine。APK 不注册该 worker（内置服务的 Range 本来就是对的）。APK versionCode 升至 311。详见 [3.80 发行版镜像修复层（2.7.41）](docs/zh/03-changes.md#380-发行版镜像修复层2741)。
 - **2.7.40**：APK 端适配。界面跟随系统深色（夜间）模式自动切换，状态栏 / 导航栏 / 页面底色同步变色（原生注入 `__dshNightMode` 桥接，老版 WebView 媒体查询不可靠时也能正确切换）；返回手势退出后立刻重进不再出现「bind failed: EADDRINUSE」启动失败页——本地静态服务在 Activity 重启间复用，绑不上时先重试再探测，端口上就是本应用服务时直接接管；返回手势按层消费：先退出分享选择模式、分享页、侧栏抽屉、项目文档、最上层弹窗，都没有时才退出应用；分享「选择对话」页对标官方：每条消息左侧方形勾选框、点整行即勾选该轮、底部「全选」复选框 +「创建分享链接」按钮；修复应用内文档「Share links」一节在中文界面下没有中文翻译的问题（英文章节被错放进了中文文档，而英文文档原本没有分享章节）。APK versionCode 升至 310。详见 [3.79 APK 深色模式、返回手势与启动修复](docs/zh/03-changes.md#379-apk-深色模式返回手势与启动修复2740)。
 

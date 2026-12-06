@@ -1113,6 +1113,22 @@ export const setSessionArchived = (id: string, archived: boolean) => {
   void db.setSessionArchived([id], archived).catch(db.reportStorageError('archive session'))
 }
 
+/** 一次归档当前工作区全部未归档会话；返回归档条数（不改更新时间与内容）。 */
+export const archiveAllSessions = (): number => {
+  if (get().importingHistory) {
+    return 0
+  }
+  const ids = get()
+    .sessions.filter((session) => !session.archived && !deletingSessions.has(session.id))
+    .map((session) => session.id)
+  if (ids.length === 0) {
+    return 0
+  }
+  applyArchived(ids, true)
+  void db.setSessionArchived(ids, true).catch(db.reportStorageError('archive sessions'))
+  return ids.length
+}
+
 export const setSessionRole = (id: string, roleId: string) => {
   updateSession(id, (session) => ({ ...session, roleId }))
   set((state) => ({

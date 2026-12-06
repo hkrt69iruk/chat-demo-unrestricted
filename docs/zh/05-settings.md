@@ -111,6 +111,9 @@
 | 浏览器工具 | 启用浏览器工具     | 关                        | `chat-demo:agent-tools-enabled`            | 不受影响             |
 | 浏览器工具 | 单项工具开关       | 全开（随主开关）          | `chat-demo:agent-tool-flags`               | 不受影响             |
 | 浏览器工具 | 提示词注入工具配置 | 工具名 `emit_answer`、参数 `content`、强制 `tool_choice` 开 | `chat-demo:custom-injection` | 不受影响             |
+| 浏览器工具 | SSH 环境开关       | 关                        | `chat-demo:ssh-env-enabled`                | 不受影响             |
+| 浏览器工具 | SSH 网关地址/令牌    | 空                        | `chat-demo:ssh-env-url` / `…-token`        | 不受影响             |
+| 浏览器工具 | SSH 主机/目录/模式   | 空 / 空 / workspace-write | `chat-demo:ssh-env-host` / `…-cwd` / `…-mode` | 不受影响          |
 | 工作区     | 启用工作区         | 关                        | `chat-demo:workspace-enabled`              | 不受影响             |
 | 工作区     | 工作区文件         | 空                        | `chat-demo:workspace`                      | 不受影响             |
 | 工作区     | 存储方式           | `local`                   | `chat-demo:workspace-mode`                 | 不受影响             |

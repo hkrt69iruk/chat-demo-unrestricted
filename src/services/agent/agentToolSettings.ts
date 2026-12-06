@@ -5,6 +5,7 @@ import {
   registerNanovmTools,
   registerWebvmTools,
   registerUnkernelTools,
+  registerSshEnvTools,
   registerWorkspaceTools,
   type AgentTool,
 } from './tools.js'
@@ -12,6 +13,7 @@ import { WORKSPACE_TOOLS } from './workspaceTools.js'
 import { NANOVM_TOOLS } from './nanovmTools.js'
 import { WEBVM_TOOLS } from './webvmTools.js'
 import { UNKERNEL_TOOLS } from './unkernelTools.js'
+import { SSH_ENV_TOOLS, sshEnvAvailable } from './sshEnvTools.js'
 import { isWorkspaceEnabled } from '../workspace/store.js'
 import { nanoVMAgentAvailable } from '../nanovm/config.js'
 import { webVMAgentAvailable } from '../webvm/config.js'
@@ -22,10 +24,12 @@ const WORKSPACE_IDS = new Set(WORKSPACE_TOOLS.map((tool) => tool.id))
 const NANOVM_IDS = new Set(NANOVM_TOOLS.map((tool) => tool.id))
 const WEBVM_IDS = new Set(WEBVM_TOOLS.map((tool) => tool.id))
 const UNKERNEL_IDS = new Set(UNKERNEL_TOOLS.map((tool) => tool.id))
+const SSH_ENV_IDS = new Set(SSH_ENV_TOOLS.map((tool) => tool.id))
 registerWorkspaceTools(() => WORKSPACE_TOOLS)
 registerNanovmTools(() => NANOVM_TOOLS)
 registerWebvmTools(() => WEBVM_TOOLS)
 registerUnkernelTools(() => UNKERNEL_TOOLS)
+registerSshEnvTools(() => SSH_ENV_TOOLS)
 
 /**
  * 浏览器工具的开关状态。
@@ -116,12 +120,16 @@ export const isAgentToolEnabled = (id: string): boolean => {
   if (UNKERNEL_IDS.has(id) && !unkernelAgentAvailable()) {
     return false
   }
+  // SSH 环境要求启用且填了网关与主机
+  if (SSH_ENV_IDS.has(id) && !sshEnvAvailable()) {
+    return false
+  }
   return state.flags[id] !== false
 }
 
 /** 工具属于设置页的哪一组：浏览器 / 工作区 / NanoVM */
 export const agentToolGroup = (id: string): ToolGroup =>
-  NANOVM_IDS.has(id) || WEBVM_IDS.has(id) || UNKERNEL_IDS.has(id)
+  NANOVM_IDS.has(id) || WEBVM_IDS.has(id) || UNKERNEL_IDS.has(id) || SSH_ENV_IDS.has(id)
     ? 'nanovm'
     : WORKSPACE_IDS.has(id)
       ? 'workspace'

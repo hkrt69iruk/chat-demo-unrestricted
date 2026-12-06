@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { memo, useState } from 'react'
+import { useIsMobile } from '../../app/viewport.js'
 import { useTranslate } from '../../i18n/index.js'
 import {
   IconArchiveOutline16,
@@ -20,7 +21,9 @@ import {
   setSessionArchived,
 } from '../../services/chat/store.js'
 import type { SessionSummary } from '../../services/chat/types.js'
+import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
+import { Modal } from '../base/Modal.js'
 import { Menu } from '../base/Menu.js'
 import { closeMobileSider } from './mobileSiderState.js'
 import { requestShareSelect } from '../share/shareSelectState.js'
@@ -51,16 +54,54 @@ export const SessionItem = memo(function SessionItem({
   onStartSelecting: () => void
 }) {
   const t = useTranslate()
+  const isMobile = useIsMobile()
   const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
   const displayTitle = session.title || t('untitledChat')
 
-  if (editing) {
-    const finish = (title: string) => {
-      setEditing(false)
-      if (title.trim() && title.trim() !== displayTitle) {
-        renameSession(session.id, title.trim())
-      }
+  const finish = (title: string) => {
+    setEditing(false)
+    if (title.trim() && title.trim() !== displayTitle) {
+      renameSession(session.id, title.trim())
     }
+  }
+
+  // 窄屏上内联改名会被键盘顶起的抽屉内容盖住（重命名行几乎看不见），
+  // 所以移动端改成顶部锚定的小弹窗：键盘弹出时输入框仍在可视区，
+  // 遮罩也顺手把 NanoVM / 设置那一排抽屉内容挡住，不再凑热闹。
+  const mobileRenameModal =
+    isMobile && editing ? (
+      <Modal
+        title={t('sessionItemMenuRenameOption')}
+        onClose={() => setEditing(false)}
+        contentStyle={{ alignSelf: 'flex-start', marginTop: '14vh' }}
+        footer={
+          <>
+            <Button variant="outlined" size="m" onClick={() => setEditing(false)}>
+              {t('cancel')}
+            </Button>
+            <Button size="m" disabled={draft.trim() === ''} onClick={() => finish(draft)}>
+              {t('save')}
+            </Button>
+          </>
+        }
+      >
+        <input
+          className={styles.renameModalInput}
+          autoFocus
+          value={draft}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              finish(draft)
+            }
+          }}
+        />
+      </Modal>
+    ) : null
+
+  if (editing && !isMobile) {
     return (
       <input
         className={styles.renameInput}
@@ -95,6 +136,7 @@ export const SessionItem = memo(function SessionItem({
   }
 
   return (
+    <>
     <div
       className={clsx(
         styles.item,
@@ -143,7 +185,10 @@ export const SessionItem = memo(function SessionItem({
                 key: 'rename',
                 label: t('sessionItemMenuRenameOption'),
                 icon: <IconEditOutline16 />,
-                onSelect: () => setEditing(true),
+                onSelect: () => {
+                  setDraft(displayTitle)
+                  setEditing(true)
+                },
               },
               {
                 key: 'pin',
@@ -208,5 +253,7 @@ export const SessionItem = memo(function SessionItem({
         </div>
       )}
     </div>
+      {mobileRenameModal}
+    </>
   )
 })

@@ -111,6 +111,9 @@
 | Browser tools     | Enable browser tools                 | Off                          | `chat-demo:agent-tools-enabled`            | Unaffected                      |
 | Browser tools     | Per-tool switches                    | All on (with master)         | `chat-demo:agent-tool-flags`               | Unaffected                      |
 | Browser tools     | Injection tool config                | name `emit_answer`, argument `content`, forced `tool_choice` on | `chat-demo:custom-injection` | Unaffected |
+| Browser tools     | SSH environment switch               | Off                          | `chat-demo:ssh-env-enabled`                | Unaffected                      |
+| Browser tools     | SSH gateway URL / token              | empty                      | `chat-demo:ssh-env-url` / `…-token`        | Unaffected                      |
+| Browser tools     | SSH host / directory / mode          | empty / empty / workspace-write | `chat-demo:ssh-env-host` / `…-cwd` / `…-mode` | Unaffected               |
 | Workspace         | Enable workspace                     | Off                          | `chat-demo:workspace-enabled`              | Unaffected                      |
 | Workspace         | Workspace files                      | Empty                        | `chat-demo:workspace`                      | Unaffected                      |
 | Workspace         | Storage backend                      | `local`                      | `chat-demo:workspace-mode`                 | Unaffected                      |

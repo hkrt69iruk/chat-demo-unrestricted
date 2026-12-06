@@ -75,6 +75,23 @@ export const IconChevronDownOutline14 = () => (
   </svg>
 )
 
+/** 二级页返回箭头（fakeseek 同款 20×20 描边） */
+export const IconBackOutline20 = () => (
+  <svg
+    width={20}
+    height={20}
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+  >
+    <path d="M12.5 4.5 7 10l5.5 5.5" />
+  </svg>
+)
+
 export const IconChevronRightOutline14 = () => (
   <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

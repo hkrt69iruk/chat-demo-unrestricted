@@ -403,7 +403,7 @@ export const Sider = ({ mobile = false }: { mobile?: boolean }) => {
               className={styles.settings}
               onClick={() => {
                 closeMobileSider()
-                openSettings('general')
+                openSettings('home')
               }}
             >
               <span className={styles.settingsIcon}>

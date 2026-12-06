@@ -9,12 +9,22 @@ import {
   useAgentTools,
 } from '../../services/agent/agentToolSettings.js'
 import { AGENT_TOOLS, agentToolSupported } from '../../services/agent/tools.js'
+import { envRequest, type SandboxMode } from '../../services/agent/environment.js'
+import {
+  setSshEnvCwd,
+  setSshEnvEnabled,
+  setSshEnvHost,
+  setSshEnvMode,
+  setSshEnvToken,
+  setSshEnvUrl,
+} from '../../services/settings.js'
 import { WORKSPACE_TOOLS } from '../../services/agent/workspaceTools.js'
 import { setWorkspaceEnabled, useWorkspace } from '../../services/workspace/store.js'
 import { useSettings } from '../../services/settings.js'
 import { Switch } from '../base/Switch.js'
 import { IconGenuiOutline16 } from '../base/icons.js'
 import { Button } from '../base/Button.js'
+import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { clipboardReadPermission, readClipboardText } from '../../utils/clipboard.js'
 import { CustomToolSetting } from './CustomToolSetting.js'
@@ -272,6 +282,128 @@ export const AgentToolsSetting = () => {
         })}
       </div>
       <div className={styles.note}>{t('agentWorkspaceToolsNote')}</div>
+      <SshEnvSettings />
+    </>
+  )
+}
+
+/**
+ * SSH 环境（Environment 插件移植）：开关、网关地址、令牌、主机、默认目录与沙箱模式。
+ * 浏览器无法直接连 TCP/22，执行统一经 WebSocket 网关（scripts/ssh-env-relay.mjs）
+ * 调用系统 OpenSSH，沙箱策略随每次调用下发并在远端落实。
+ */
+const SshEnvSettings = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.sshEnvEnabled)
+  const url = useSettings((state) => state.sshEnvUrl)
+  const token = useSettings((state) => state.sshEnvToken)
+  const host = useSettings((state) => state.sshEnvHost)
+  const cwd = useSettings((state) => state.sshEnvCwd)
+  const mode = useSettings((state) => state.sshEnvMode)
+  const [testing, setTesting] = useState(false)
+
+  const test = async () => {
+    if (url === '' || host === '') {
+      showToast({ key: 'sshEnvTestNeedFields', type: 'error' })
+      return
+    }
+    setTesting(true)
+    try {
+      const info = (await envRequest(url, token, 'ping', { host }, { timeoutMs: 10000 })) as {
+        node?: string
+        bwrap?: boolean
+        ripgrep?: boolean
+      }
+      showToast({
+        key: 'sshEnvTestOk',
+        params: {
+          info: `node ${info.node ?? '?'} · bwrap ${info.bwrap ? 'yes' : 'no'} · rg ${info.ripgrep ? 'yes' : 'no'}`,
+        },
+      })
+    } catch (error) {
+      showToast({
+        key: 'sshEnvTestFailed',
+        params: { message: String(error).slice(0, 120) },
+        type: 'error',
+      })
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  return (
+    <>
+      <div className={settingsStyles.groupTitle}>{t('sshEnvSectionTitle')}</div>
+      <div className={clsx(settingsStyles.cell, settingsStyles.row)}>
+        <div className={settingsStyles.text}>
+          <div className={settingsStyles.label}>{t('sshEnvEnableLabel')}</div>
+          <div className={settingsStyles.description}>{t('sshEnvEnableDesc')}</div>
+        </div>
+        <Switch checked={enabled} onChange={setSshEnvEnabled} label={t('sshEnvEnableLabel')} />
+      </div>
+      <div className={styles.sshEnvFields}>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('sshEnvUrlLabel')}</span>
+          <input
+            type="url"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('sshEnvUrlLabel')}
+            placeholder="wss://relay.example.com:8712"
+            value={url}
+            onChange={(event) => setSshEnvUrl(event.target.value)}
+          />
+        </label>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('sshEnvTokenLabel')}</span>
+          <input
+            type="password"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('sshEnvTokenLabel')}
+            autoComplete="off"
+            value={token}
+            onChange={(event) => setSshEnvToken(event.target.value)}
+          />
+        </label>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('sshEnvHostLabel')}</span>
+          <input
+            type="text"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('sshEnvHostLabel')}
+            placeholder="bastion / user@10.0.0.8"
+            value={host}
+            onChange={(event) => setSshEnvHost(event.target.value)}
+          />
+        </label>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('sshEnvCwdLabel')}</span>
+          <input
+            type="text"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('sshEnvCwdLabel')}
+            placeholder="/home/me/project"
+            value={cwd}
+            onChange={(event) => setSshEnvCwd(event.target.value)}
+          />
+        </label>
+        <div className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('sshEnvModeLabel')}</span>
+          <Select
+            ariaLabel={t('sshEnvModeLabel')}
+            value={mode}
+            options={[
+              { value: 'read-only', label: t('sshEnvModeReadOnly') },
+              { value: 'workspace-write', label: t('sshEnvModeWorkspaceWrite') },
+              { value: 'danger-full-access', label: t('sshEnvModeFullAccess') },
+            ]}
+            onChange={(value) => setSshEnvMode(value as SandboxMode)}
+          />
+        </div>
+        <Button size="s" variant="outlined" disabled={testing} onClick={() => void test()}>
+          {t(testing ? 'sshEnvTesting' : 'sshEnvTest')}
+        </Button>
+      </div>
+      <div className={styles.note}>{t('sshEnvNote')}</div>
     </>
   )
 }

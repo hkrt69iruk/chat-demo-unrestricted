@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { normalizeOutputRegexRule, type OutputRegexRule } from './chat/outputRegex.js'
+import type { SandboxMode } from './agent/environment.js'
 import { DEFAULT_CUSTOM_COT } from './chat/defaultCot.js'
 import type { TtsVoice } from './api/speech.js'
 import type { ChatModel } from './api/types.js'
@@ -143,6 +144,18 @@ type Settings = {
   presencePenalty: number
   /** 输出正则替换规则：客户端作用于回答的展示/复制/朗读，不改已存正文 */
   outputRegexes: OutputRegexRule[]
+  /** SSH 环境（Environment 插件移植）：总开关 */
+  sshEnvEnabled: boolean
+  /** WebSocket 网关地址（scripts/ssh-env-relay.mjs），ws:// 或 wss:// */
+  sshEnvUrl: string
+  /** 网关连接令牌（与 ssh-env-relay --token 一致，只存本机） */
+  sshEnvToken: string
+  /** 网关 ssh 配置里的目标主机别名或 user@host */
+  sshEnvHost: string
+  /** 远端默认工作目录（workspace-write 的可写根） */
+  sshEnvCwd: string
+  /** 下发给远端的沙箱模式 */
+  sshEnvMode: SandboxMode
   /** 每次回复的最大输出 Token；null 表示使用服务端默认值 */
   maxTokens: number | null
   /** 解除限制模式：把系统提示词换成破限提示词，并把安全审核降到默认档 */
@@ -307,6 +320,12 @@ const KEYS = {
   frequencyPenalty: 'chat-demo:frequency-penalty',
   presencePenalty: 'chat-demo:presence-penalty',
   outputRegexes: 'chat-demo:output-regexes',
+  sshEnvEnabled: 'chat-demo:ssh-env-enabled',
+  sshEnvUrl: 'chat-demo:ssh-env-url',
+  sshEnvToken: 'chat-demo:ssh-env-token',
+  sshEnvHost: 'chat-demo:ssh-env-host',
+  sshEnvCwd: 'chat-demo:ssh-env-cwd',
+  sshEnvMode: 'chat-demo:ssh-env-mode',
   maxTokens: 'chat-demo:max-tokens',
   unrestricted: 'chat-demo:unrestricted',
   keepReplyContent: 'chat-demo:keep-reply-content',
@@ -670,6 +689,12 @@ export const useSettings = create<Settings>(() => ({
   frequencyPenalty: initialNumber(KEYS.frequencyPenalty, 0, -2, 2),
   presencePenalty: initialNumber(KEYS.presencePenalty, 0, -2, 2),
   outputRegexes: initialOutputRegexes(),
+  sshEnvEnabled: read(KEYS.sshEnvEnabled) === 'true',
+  sshEnvUrl: read(KEYS.sshEnvUrl) ?? '',
+  sshEnvHost: read(KEYS.sshEnvHost) ?? '',
+  sshEnvToken: read(KEYS.sshEnvToken) ?? '',
+  sshEnvCwd: read(KEYS.sshEnvCwd) ?? '',
+  sshEnvMode: initialSshEnvMode(),
   maxTokens: initialMaxTokens(),
   unrestricted: read(KEYS.unrestricted) === 'true',
   keepReplyContent: read(KEYS.keepReplyContent) === 'true',
@@ -883,6 +908,41 @@ export const setPresencePenalty = (presencePenalty: number) => {
 export const setOutputRegexes = (outputRegexes: OutputRegexRule[]) => {
   write(KEYS.outputRegexes, JSON.stringify(outputRegexes))
   useSettings.setState({ outputRegexes })
+}
+
+function initialSshEnvMode(): SandboxMode {
+  const saved = read(KEYS.sshEnvMode)
+  return saved === 'read-only' || saved === 'danger-full-access' ? saved : 'workspace-write'
+}
+
+export const setSshEnvEnabled = (sshEnvEnabled: boolean) => {
+  write(KEYS.sshEnvEnabled, sshEnvEnabled ? 'true' : 'false')
+  useSettings.setState({ sshEnvEnabled })
+}
+
+export const setSshEnvUrl = (sshEnvUrl: string) => {
+  write(KEYS.sshEnvUrl, sshEnvUrl.trim())
+  useSettings.setState({ sshEnvUrl: sshEnvUrl.trim() })
+}
+
+export const setSshEnvToken = (sshEnvToken: string) => {
+  write(KEYS.sshEnvToken, sshEnvToken)
+  useSettings.setState({ sshEnvToken })
+}
+
+export const setSshEnvHost = (sshEnvHost: string) => {
+  write(KEYS.sshEnvHost, sshEnvHost.trim())
+  useSettings.setState({ sshEnvHost: sshEnvHost.trim() })
+}
+
+export const setSshEnvCwd = (sshEnvCwd: string) => {
+  write(KEYS.sshEnvCwd, sshEnvCwd.trim())
+  useSettings.setState({ sshEnvCwd: sshEnvCwd.trim() })
+}
+
+export const setSshEnvMode = (sshEnvMode: SandboxMode) => {
+  write(KEYS.sshEnvMode, sshEnvMode)
+  useSettings.setState({ sshEnvMode })
 }
 
 /** 传 null 表示使用服务端默认值，不写入请求 */
@@ -1351,6 +1411,12 @@ export const resetSettings = () => {
     frequencyPenalty: 0,
     presencePenalty: 0,
     outputRegexes: [],
+    sshEnvEnabled: false,
+    sshEnvUrl: '',
+    sshEnvHost: '',
+    sshEnvToken: '',
+    sshEnvCwd: '',
+    sshEnvMode: 'workspace-write',
     maxTokens: null,
     unrestricted: false,
     keepReplyContent: false,

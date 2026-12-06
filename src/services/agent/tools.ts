@@ -1038,6 +1038,7 @@ export const allAgentTools = (): AgentTool[] => [
   ...nanovmTools(),
   ...webvmTools(),
   ...unkernelTools(),
+  ...sshEnvTools(),
 ]
 
 export const agentToolById = (id: string): AgentTool | undefined =>
@@ -1048,6 +1049,7 @@ let workspaceTools: () => AgentTool[] = () => []
 let nanovmTools: () => AgentTool[] = () => []
 let webvmTools: () => AgentTool[] = () => []
 let unkernelTools: () => AgentTool[] = () => []
+let sshEnvTools: () => AgentTool[] = () => []
 
 export const registerWorkspaceTools = (loader: () => AgentTool[]) => {
   workspaceTools = loader
@@ -1066,6 +1068,11 @@ export const registerWebvmTools = (loader: () => AgentTool[]) => {
 /** 由 agentToolSettings 注入 Unkernel Linux 工具 */
 export const registerUnkernelTools = (loader: () => AgentTool[]) => {
   unkernelTools = loader
+}
+
+/** 由 agentToolSettings 注入 SSH 环境工具（Environment 插件移植） */
+export const registerSshEnvTools = (loader: () => AgentTool[]) => {
+  sshEnvTools = loader
 }
 
 /** 该工具在本机是否可用（通知 / 剪贴板 / 定位依赖浏览器能力） */

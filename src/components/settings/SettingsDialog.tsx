@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   IconBranchOutline16,
   IconBrowseOutline16,
+  IconChevronRightOutline14,
   IconCustomCotOutline16,
   IconDarkOutline16,
   IconDataOutline16,
@@ -18,6 +19,7 @@ import {
   IconChipOutline16,
   IconRobotOutline16,
   IconWalletOutline16,
+  IconBackOutline20,
   IconSettingsOutline16,
   IconTerminalOutline16,
   IconTelemetryOutline16,
@@ -38,7 +40,7 @@ import { MemorySettings } from './MemorySettings.js'
 import { SearchPoisonSettings } from './SearchPoisonSettings.js'
 import { AttachmentPoisonSettings } from './AttachmentPoisonSettings.js'
 import { LARGE_TEXT_TOKEN_LIMIT } from '../../services/attachmentLargeText.js'
-import { useChatStore } from '../../services/chat/store.js'
+import { archiveAllSessions, useChatStore } from '../../services/chat/store.js'
 import {
   regionCodes,
   getRegionName,
@@ -258,11 +260,94 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   },
 ]
 
+/** 手机端一级设置页：fakeseek 同款分组卡片列表，点行进二级页，标题栏左侧圆形返回钮 */
+const homeGroups: {
+  label: TranslationKey
+  items: { value: SettingsSection; summary?: 'theme' | 'model' }[]
+}[] = [
+  {
+    label: 'settingsGroupApp',
+    items: [
+      { value: 'general', summary: 'theme' },
+      { value: 'model', summary: 'model' },
+      { value: 'roles' },
+      { value: 'cot' },
+      { value: 'local' },
+    ],
+  },
+  {
+    label: 'settingsGroupPrivacy',
+    items: [{ value: 'prompt' }, { value: 'poison' }, { value: 'attachments' }, { value: 'memory' }, { value: 'telemetry' }],
+  },
+  {
+    label: 'settingsGroupTools',
+    items: [{ value: 'agentTools' }, { value: 'workspace' }, { value: 'nanovm' }, { value: 'unkernel' }],
+  },
+  {
+    label: 'settingsGroupAccount',
+    items: [{ value: 'account' }, { value: 'stats' }, { value: 'data' }],
+  },
+  {
+    label: 'settingsGroupAbout',
+    items: [{ value: 'about' }, { value: 'changelog' }],
+  },
+]
+
+const SettingsHome = ({
+  themeLabel,
+  modelLabel: modelText,
+}: {
+  themeLabel: string
+  modelLabel: string
+}) => {
+  const t = useTranslate()
+  return (
+    <div className={styles.settingsHome}>
+      {homeGroups.map((group) => (
+        <div key={group.label} className={styles.settingsGroup}>
+          <div className={styles.groupLabel}>{t(group.label)}</div>
+          <div className={styles.settingsCard}>
+            {group.items.map((item) => {
+              const meta = sections.find((section) => section.value === item.value)
+              if (!meta) {
+                return null
+              }
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  className={styles.navRow}
+                  onClick={() => setSettingsSection(item.value)}
+                >
+                  <span className={styles.navRowIcon}>{meta.icon}</span>
+                  <span className={styles.navRowLabel}>{t(meta.label)}</span>
+                  {item.summary === 'theme' ? (
+                    <span className={styles.navRowValue}>{themeLabel}</span>
+                  ) : item.summary === 'model' ? (
+                    <span className={styles.navRowValue}>{modelText}</span>
+                  ) : null}
+                  <span className={styles.navRowChevron}>
+                    <IconChevronRightOutline14 />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const SettingsContent = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   // 打开时按调用方指定的分组选中，之后在弹窗内切换
   const section = useSettingsDialog((state) => state.section)
+  const themePreference = useSettings((state) => state.themePreference)
+  const modelForHome = useSettings((state) => state.model)
+  // 手机端二级设置：home 是一级分组列表；桌面端没有 home，等同「通用设置」
+  const effectiveSection = !isMobile && section === 'home' ? 'general' : section
   // 旧的自定义提示词 / 思维链各收进一个预设，之后可以克隆多套
   useEffect(() => {
     ensurePromptPresetsMigrated()
@@ -273,27 +358,66 @@ const SettingsContent = () => {
     navigationRef.current
       ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  }, [section])
+  }, [effectiveSection])
   // 切换分组不丢失正在输入的 API Key 与导入状态
   const apiKeyEditor = useApiKeyEditor()
   const historyImport = useHistoryImport()
   const historyDelete = useHistoryDelete()
+  const unarchivedCount = useChatStore((state) =>
+    state.sessions.reduce((count, session) => (session.archived ? count : count + 1), 0)
+  )
+  const [archiveAllOpen, setArchiveAllOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
   const replacingHistory = useChatStore((state) => state.importingHistory)
   const historyBusy = historyImport.busy || historyDelete.busy || replacingHistory
   return (
     <>
       <Modal
-        title={t('settings')}
-        closable
+        title={
+          isMobile ? (
+            <div className={styles.pageTitle}>
+              <button
+                type="button"
+                className={styles.backButton}
+                aria-label={t('settingsBack')}
+                onClick={() => {
+                  if (historyDelete.busy) {
+                    return
+                  }
+                  if (section !== 'home') {
+                    setSettingsSection('home')
+                  } else {
+                    closeSettings()
+                  }
+                }}
+              >
+                <IconBackOutline20 />
+              </button>
+              <span className={styles.pageTitleText}>
+                {section === 'home'
+                  ? t('settings')
+                  : t(sections.find((item) => item.value === section)?.label ?? 'settings')}
+              </span>
+            </div>
+          ) : (
+            t('settings')
+          )
+        }
+        closable={!isMobile}
         className={styles.dialog}
         mainClassName={styles.dialogMain}
         onClose={() => {
-          if (!historyDelete.busy) {
+          if (historyDelete.busy) {
+            return
+          }
+          if (isMobile && section !== 'home') {
+            setSettingsSection('home')
+          } else {
             closeSettings()
           }
         }}
       >
+        {isMobile ? null : (
         <div ref={navigationRef} role="tablist" className={styles.navigation}>
           {sections.map((item) => (
             <button
@@ -309,8 +433,20 @@ const SettingsContent = () => {
             </button>
           ))}
         </div>
+        )}
         <div role="tabpanel" className={styles.content}>
-          {section === 'general' ? (
+          {isMobile && section === 'home' ? (
+            <SettingsHome
+              themeLabel={t(
+                themePreference === 'light'
+                  ? 'avatarMenuSettingsDialogThemeSelectLightOption'
+                  : themePreference === 'dark'
+                    ? 'avatarMenuSettingsDialogThemeSelectDarkOption'
+                    : 'avatarMenuSettingsDialogThemeSelectSystemOption'
+              )}
+              modelLabel={modelLabel(modelForHome)}
+            />
+          ) : effectiveSection === 'general' ? (
             <>
               <ProfileCard />
               <ThemeSetting />
@@ -321,42 +457,42 @@ const SettingsContent = () => {
               <ReplyDisplaySetting />
               <DailyUsageSetting />
             </>
-          ) : section === 'model' ? (
+          ) : effectiveSection === 'model' ? (
             <ModelSettings />
-          ) : section === 'roles' ? (
+          ) : effectiveSection === 'roles' ? (
             <RolesSettings />
-          ) : section === 'local' ? (
+          ) : effectiveSection === 'local' ? (
             <LocalModelSettings />
-          ) : section === 'prompt' ? (
+          ) : effectiveSection === 'prompt' ? (
             <UnrestrictedSetting />
-          ) : section === 'cot' ? (
+          ) : effectiveSection === 'cot' ? (
             <CustomCotSetting />
-          ) : section === 'poison' ? (
+          ) : effectiveSection === 'poison' ? (
             <SearchPoisonSettings />
-          ) : section === 'memory' ? (
+          ) : effectiveSection === 'memory' ? (
             <MemorySettings />
-          ) : section === 'attachments' ? (
+          ) : effectiveSection === 'attachments' ? (
             <AttachmentsSetting />
-          ) : section === 'agentTools' ? (
+          ) : effectiveSection === 'agentTools' ? (
             <AgentToolsSetting />
-          ) : section === 'workspace' ? (
+          ) : effectiveSection === 'workspace' ? (
             <WorkspaceSetting />
-          ) : section === 'nanovm' ? (
+          ) : effectiveSection === 'nanovm' ? (
             <>
               <NanoVMConsole />
               <WebVMConsole />
             </>
-          ) : section === 'unkernel' ? (
+          ) : effectiveSection === 'unkernel' ? (
             <UnkernelConsole />
-          ) : section === 'stats' ? (
+          ) : effectiveSection === 'stats' ? (
             <StatsSettings />
-          ) : section === 'telemetry' ? (
+          ) : effectiveSection === 'telemetry' ? (
             <TelemetrySettings />
-          ) : section === 'account' ? (
+          ) : effectiveSection === 'account' ? (
             <AccountSettings />
-          ) : section === 'about' ? (
+          ) : effectiveSection === 'about' ? (
             <AboutSetting />
-          ) : section === 'changelog' ? (
+          ) : effectiveSection === 'changelog' ? (
             <ChangelogSetting />
           ) : (
             <>
@@ -382,6 +518,22 @@ const SettingsContent = () => {
                 }
               />
               <SettingCell
+                label={t('archiveAllSessions')}
+                description={t('archiveAllSessionsDescription')}
+                status={null}
+                action={
+                  <Button
+                    variant="danger"
+                    size="m"
+                    className={styles.cellButton}
+                    disabled={historyBusy || unarchivedCount === 0}
+                    onClick={() => setArchiveAllOpen(true)}
+                  >
+                    {t('archiveAllSessionsButton')}
+                  </Button>
+                }
+              />
+              <SettingCell
                 label={t('deleteAllSessions')}
                 status={null}
                 action={
@@ -403,6 +555,17 @@ const SettingsContent = () => {
       </Modal>
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}
       {historyDelete.opened ? <DeleteAllConfirm historyDelete={historyDelete} /> : null}
+      {archiveAllOpen ? (
+        <ArchiveAllConfirm
+          count={unarchivedCount}
+          onCancel={() => setArchiveAllOpen(false)}
+          onConfirm={() => {
+            setArchiveAllOpen(false)
+            const n = archiveAllSessions()
+            showToast({ key: 'archiveAllDone', params: { n } })
+          }}
+        />
+      ) : null}
       {resetOpen ? (
         <ResetSettingsConfirm
           onCancel={() => setResetOpen(false)}
@@ -475,6 +638,38 @@ const ResetSettingsConfirm = ({
         <p className={styles.resetCovers}>{t('resetSettingsCovers')}</p>
         <p className={styles.resetKeeps}>{t('resetSettingsKeeps')}</p>
       </div>
+    </Modal>
+  )
+}
+
+/** 归档所有会话确认：红色按钮，一次归档工作区全部未归档会话，不改内容与时间。 */
+const ArchiveAllConfirm = ({
+  count,
+  onCancel,
+  onConfirm,
+}: {
+  count: number
+  onCancel: () => void
+  onConfirm: () => void
+}) => {
+  const t = useTranslate()
+  return (
+    <Modal
+      title={t('archiveAllSessionsModalTitle')}
+      className={styles.deleteConfirm}
+      onClose={onCancel}
+      footer={
+        <div className={styles.deleteActions}>
+          <Button variant="outlined" autoFocus onClick={onCancel}>
+            {t('cancel')}
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
+            {t('archiveAllSessionsButton')}
+          </Button>
+        </div>
+      }
+    >
+      {t('archiveAllSessionsModalDescription', { n: count })}
     </Modal>
   )
 }
@@ -1261,6 +1456,10 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2742Title',
+      items: ['changelogV2742Features'],
+    },
     {
       title: 'changelogV2741Title',
       items: ['changelogV2741Features'],

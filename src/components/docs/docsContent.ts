@@ -742,6 +742,10 @@ const zh: DocsDoc = {
           text: '模型可以请求工具（读网页、写工作区文件、执行虚拟机命令等），客户端执行后把结果回传，最多若干轮——这就是「客户端工具往返」。工具列表在每轮请求前按「模式 + 浏览器工具开关 + 虚拟机开关」过滤，模型看不到没开启的工具。',
         },
         {
+          type: 'p',
+          text: 'SSH 环境（Environment 插件移植，默认关闭，设置 → 浏览器工具里开启）：填好 WebSocket 网关与主机后，模型多出 ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep 六个工具；调用经网关（scripts/ssh-env-relay.mjs，零依赖 Node）以固定安全参数（-T、BatchMode、StrictHostKeyChecking=yes）驱动系统 OpenSSH 在远端执行，主机名、密钥与跳板由网关机的 ~/.ssh/config 提供。沙箱三档 read-only / workspace-write / danger-full-access：读类工具不受围栏；写与 Shell 受模式约束，workspace-write 把可写根固定为默认远端目录且页面与网关双重判定；受限模式下远端没有 bwrap 时命令拒绝裸跑（SANDBOX_UNAVAILABLE）。模型只能用成对的 sandbox_permissions + justification 申请一次性放宽，批不批由审批弹窗决定；结果沿用行号包络、分页 footer 与 [exit code: N] 等标记约定。',
+        },
+        {
           type: 'table',
           head: ['浏览器工具', '作用', '风险'],
           rows: [
@@ -848,6 +852,7 @@ const zh: DocsDoc = {
             '导出为 ZIP：包含会话、消息树与本地图片原件；不含 API Key。',
             '导入支持 DeepSeek 导出的 ZIP 与本项目的归档，可中断后重试。',
             '恢复默认只重置设置，不动对话、附件与记忆。',
+            '「归档所有会话」（红色按钮）一次把该工作区全部未归档会话移入归档：内容、更新时间与用量不变，可在「查看归档」逐个还原。',
             '删除全部对话不可恢复，会连同只有它引用的本地附件一起删除。',
           ],
         },
@@ -902,6 +907,7 @@ const zh: DocsDoc = {
           type: 'ul',
           items: [
             '手机上的文档页：目录折叠成顶部「目录」按钮，正文单列、表格横向滑动，滚过首屏后右下角出现「↑ 目录」。',
+            '手机端（含 APK）的设置是两级页：一级按「应用 / 隐私与安全 / 工具与环境 / 账户与数据 / 关于」分组，点行进二级页，标题栏左侧圆形返回钮逐层退回；桌面端仍是侧栏标签。窄屏重命名会话改为顶部弹窗，输入法不再遮挡输入框。',
             'APK 的数据存在应用自己的 WebView 里，卸载 APK 会连同聊天与附件一起删除，重要数据先导出。',
             'APK 跟随系统深浅色：主题保持「跟随系统」时，界面随手机夜间模式自动切换，状态栏与导航栏同步变色；在 设置 → 通用 里手动指定浅色 / 深色则覆盖系统设置。',
             'APK 的返回手势按层消费：先退出分享选择模式、分享页、抽屉或当前弹窗，都没有时才退出应用；返回手势退出后立刻重进会复用本地服务，不再出现端口占用（EADDRINUSE）提示。',
@@ -1842,6 +1848,10 @@ const en: DocsDoc = {
           text: 'The model can request tools (read a page, write workspace files, run VM commands); the client runs them and sends results back for a limited number of rounds. The tool list is filtered before every request by chat mode, browser-tool switches and VM switches, so the model never sees tools you disabled.',
         },
         {
+          type: 'p',
+          text: 'The SSH environment (a port of the DeepSeek Harness Environment plugin; off by default, enabled in Settings → Browser tools): with a WebSocket gateway and host configured, the model gains ssh_exec / ssh_read / ssh_write / ssh_edit / ssh_glob / ssh_grep. Calls go through the gateway (scripts/ssh-env-relay.mjs, dependency-free Node) which drives the system OpenSSH with fixed safe flags (-T, BatchMode, StrictHostKeyChecking=yes); hosts, keys and jump boxes come from the gateway machine’s ~/.ssh/config. Three sandbox modes — read-only / workspace-write / danger-full-access — fence writes and shell (reads are never fenced); workspace-write pins the writable root to the default remote directory and is checked both in the page and on the gateway; restricted modes refuse to run shell bare when bwrap is missing (SANDBOX_UNAVAILABLE). The model may request a one-shot wider mode only with paired sandbox_permissions + justification, decided by your approval dialog; results keep the line-numbered envelope, pagination footers and [exit code: N] marker conventions.',
+        },
+        {
           type: 'table',
           head: ['Browser tool', 'Purpose', 'Risk'],
           rows: [
@@ -1952,6 +1962,7 @@ const en: DocsDoc = {
             'Export produces a ZIP with chats, message trees and local images; the API key is not included.',
             'Import accepts ZIPs exported from DeepSeek and this project, and can be retried after interruption.',
             'Reset settings only resets preferences; chats, attachments and memories stay.',
+            'Archive all sessions (red button) moves every unarchived session of this workspace into the archive in one step: content, timestamps and usage stay untouched, and each can be restored from the archive view.',
             'Delete all chats is irreversible and also removes local attachments only they referenced.',
           ],
         },
@@ -2009,6 +2020,7 @@ const en: DocsDoc = {
           type: 'ul',
           items: [
             'Docs on a phone: the table of contents collapses into a top toggle, the article is single-column, tables scroll horizontally, and an "↑ Contents" button appears after the first screen.',
+            'On phones (the APK included) settings are two-level: a grouped home list (App / Privacy & security / Tools & environments / Account & data / About), each row opening a full sub-page with a round back button in the header; desktop keeps the sidebar tabs. Renaming a session on narrow screens uses a top-anchored dialog so the keyboard never covers the input.',
             'APK data lives in its WebView; uninstalling deletes chats and attachments, so export important data first.',
             'The APK follows the system colour scheme: with the theme on “Follow system”, the UI flips between light and dark together with the phone’s night mode, and the status and navigation bars follow; picking light or dark manually in Settings → General overrides that.',
             'The back gesture unwinds one layer at a time — share selection mode, the shared page, the drawer or the top dialog — and only leaves the app when none are open; relaunching right after backing out reuses the local server, so the old EADDRINUSE startup error is gone.',

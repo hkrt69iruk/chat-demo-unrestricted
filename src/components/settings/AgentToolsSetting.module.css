@@ -195,3 +195,21 @@
   flex: 0 0 auto;
   margin-right: 6px;
 }
+
+/* SSH 环境字段组：整宽堆叠 */
+.sshEnvFields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 4px 0 8px;
+}
+
+.sshEnvFields > * {
+  width: 100%;
+}
+
+.sshEnvFields > button {
+  align-self: flex-start;
+  width: auto;
+}
