@@ -41,6 +41,7 @@ import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { runTavernAiJson } from '../../services/tavern/aiRun.js'
 import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
 import { NovelPane } from './TavernNovel.js'
+import { GreetingEditor } from './GreetingEditor.js'
 import {
   DESCRIPTION_FORMATS,
   NAME_STYLES,
@@ -146,6 +147,8 @@ const freshPreset = (): TavernPreset => ({
 const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () => void }) => {
   const t = useTranslate()
   const { books, presets } = useTavern()
+  const persona = useTavern((state) => state.persona)
+  const userName = useTavern((state) => state.userName)
   const [draft, setDraft] = useState<TavernCard>(initial)
   const [presetId, setPresetId] = useState('')
   const [greetingIndex, setGreetingIndex] = useState(0)
@@ -203,7 +206,7 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
   }
 
   const [polishing, setPolishing] = useState('')
-  const polish = async (key: 'description' | 'personality' | 'firstMes') => {
+  const polish = async (key: 'description' | 'personality') => {
     const current = draft[key].trim()
     if (current === '') {
       return
@@ -467,13 +470,12 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             ['description', t('tavernCardDescription'), 8],
             ['personality', t('tavernCardPersonality'), 4],
             ['scenario', t('tavernCardScenario'), 4],
-            ['firstMes', t('tavernCardFirstMes'), 4],
             ['mesExample', t('tavernCardMesExample'), 8],
             ['systemPrompt', t('tavernCardSystemPrompt'), 5],
             ['creatorNotes', t('tavernCardCreatorNotes'), 3],
           ] as const
         ).map(([key, label, rows]) => {
-          const polishable = key === 'description' || key === 'personality' || key === 'firstMes'
+          const polishable = key === 'description' || key === 'personality'
           return (
             <div
               key={key}
@@ -510,40 +512,14 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
         })}
         <div className={styles.fieldWide}>
           <span className={styles.fieldLabel}>{t('tavernCardGreetings')}</span>
-          {draft.alternateGreetings.map((greeting, index) => (
-            <div key={index} className={styles.altRow}>
-              <textarea
-                className={styles.textarea}
-                rows={3}
-                value={greeting}
-                maxLength={TAVERN_LIMITS.FIELD}
-                onChange={(event) => {
-                  const next = [...draft.alternateGreetings]
-                  next[index] = event.target.value.slice(0, TAVERN_LIMITS.FIELD)
-                  patch({ alternateGreetings: next })
-                }}
-              />
-              <IconButton
-                size="xs"
-                icon={<IconTrashOutline16 />}
-                aria-label={t('delete')}
-                onClick={() =>
-                  patch({
-                    alternateGreetings: draft.alternateGreetings.filter((_, i) => i !== index),
-                  })
-                }
-              />
-            </div>
-          ))}
-          {draft.alternateGreetings.length < TAVERN_LIMITS.GREETINGS ? (
-            <Button
-              variant="outlined"
-              size="s"
-              onClick={() => patch({ alternateGreetings: [...draft.alternateGreetings, ''] })}
-            >
-              {t('tavernCardGreetingAdd')}
-            </Button>
-          ) : null}
+          <GreetingEditor
+            main={draft.firstMes}
+            alternates={draft.alternateGreetings}
+            charName={draft.name || 'Char'}
+            userName={userName || 'User'}
+            persona={persona}
+            onChange={(next) => patch({ firstMes: next.main, alternateGreetings: next.alternates })}
+          />
         </div>
         {/* 改名与替换 + 版本对比（2.7.46，rolecard-editor 移植） */}
         <div className={styles.fieldWide}>
@@ -666,7 +642,7 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
           </div>
           {previewHtml !== null ? (
             <iframe
-              className={styles.previewFrame}
+              className={clsx(styles.previewFrame, styles.cardPreviewFrame)}
               sandbox=""
               srcDoc={previewHtml}
               title={t('tavernCardPreviewTitle')}

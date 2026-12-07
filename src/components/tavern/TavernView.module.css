@@ -748,3 +748,100 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* ---------------- GreetingEditor（开场白管理） ---------------- */
+
+.greetingPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.greetingList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.greetingRow {
+  padding: 8px 10px;
+}
+
+.greetingRowMain {
+  border-color: var(--dsw-alias-border-brand, #3b82f6);
+  background: rgb(59 130 246 / 6%);
+}
+
+.greetingHead {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.greetingActions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.greetingFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.greetingPreview {
+  height: 120px;
+  margin-top: 4px;
+  background-color: #111624;
+}
+
+/* ---------------- 小说四步向导 ---------------- */
+
+.dangerText {
+  color: var(--dsw-alias-state-error-primary, #e5484d);
+  font-size: 12px;
+}
+
+.rangeInput {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+  accent-color: var(--dsw-static-blue-500);
+}
+
+.rangeInput input {
+  flex: 1;
+}
+
+.stepDisabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.actionCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rowMain {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardPreviewFrame {
+  height: 420px;
+}

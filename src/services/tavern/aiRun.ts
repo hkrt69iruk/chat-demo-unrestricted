@@ -10,14 +10,27 @@ import { useSettings } from '../settings.js'
 
 export type AiJsonRequest = { system: string; user: string }
 
+export type AiRunOptions = {
+  maxTokens?: number
+  timeoutMs?: number
+  signal?: AbortSignal
+  /**
+   * 模型覆盖（2.7.46 小说向导「切换 AI」）：指定 id 时云端按该 id 请求
+   * （官方提供商走 deepseek-chat / deepseek-reasoner，其他提供商按自定义接口原样透传）；
+   * 缺省沿用设置里的模型。
+   */
+  model?: string
+}
+
 const TIMEOUT_MS = 120_000
 
 export async function runTavernAiJson(
   request: AiJsonRequest,
-  options?: { maxTokens?: number; timeoutMs?: number; signal?: AbortSignal }
+  options?: AiRunOptions
 ): Promise<string> {
   const settings = useSettings.getState()
-  const local = isLocalModel(settings.model)
+  const override = (options?.model ?? '').trim()
+  const local = override === '' ? isLocalModel(settings.model) : false
   const controller = new AbortController()
   const timer = setTimeout(
     () => controller.abort(),
@@ -49,7 +62,12 @@ export async function runTavernAiJson(
     const events = streamMessage(
       apiKey,
       {
-        model: settings.apiProvider === 'deepseek' ? 'deepseek-flash' : settings.model,
+        model:
+          override !== ''
+            ? override
+            : settings.apiProvider === 'deepseek'
+              ? 'deepseek-flash'
+              : settings.model,
         system: request.system,
         messages: [{ role: 'user', content: request.user }],
         thinking: { type: 'disabled' },

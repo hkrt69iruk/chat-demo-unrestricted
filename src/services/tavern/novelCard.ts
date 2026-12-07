@@ -1622,6 +1622,22 @@ export type NovelCardInput = {
   worldText?: string
   /** 书中其他人物一览 */
   cast?: string
+  /** 世界卡名字（world 模式；空则用书名） */
+  worldName?: string
+  /** 作者（写进 creator_notes） */
+  author?: string
+  /** 时间点说明，如「第 30 章之后」；状态/认知/关系以此为准 */
+  timePoint?: string
+  /** 截至时间点的分段剧情概要（按顺序） */
+  story?: string
+  /** {{user}} 的身份 */
+  userRole?: string
+  /** 描述的写法（标签 + 骨架示例） */
+  style?: { label: string; skeleton?: string }
+  /** 开场白总数（含主开场白），1–5 */
+  greetings?: number
+  /** 用户附加要求 */
+  instruction?: string
 }
 
 /** 构建生成角色卡 / 世界卡的请求 */
@@ -1638,14 +1654,47 @@ export function buildNovelCardRequest(input: NovelCardInput): BuildRequest {
     }
     parts.push('# 任务\n把 {{char}} 做成单角色卡，并把相关人物/地点/组织/名词写进 worldEntries。')
   } else {
-    parts.push(`# 世界卡的名字\n${input.bookTitle.trim() || '未命名'}（name 必须用这个）`)
+    parts.push(
+      `# 世界卡的名字\n${(input.worldName && input.worldName.trim()) || input.bookTitle.trim() || '未命名'}（name 必须用这个）`
+    )
     parts.push(
       `# 世界观总述\n${clipForPrompt(input.worldText ?? '', CARD_LIMITS.world) || '（暂无）'}`
     )
-    parts.push('# 任务\n把这个世界做成叙述者世界卡，并把人物/地点/组织/名词写进 worldEntries。')
+    parts.push(
+      '# 任务\n把这个世界做成叙述者世界卡：{{char}} 不是书中某个人，而是这个世界的叙述者，负责描写环境、扮演书中的所有人物、推进剧情；{{user}} 以指定身份进入这个世界。人物/地点/组织/名词全部写进 worldEntries。'
+    )
   }
   if (input.cast && input.cast.trim()) {
     parts.push(`# 书中人物一览\n${clipForPrompt(input.cast, 6000)}`)
+  }
+  if (input.author && input.author.trim()) {
+    parts.push(`# 作者\n原著作者：${input.author.trim().slice(0, 80)}，creator_notes 里注明。`)
+  }
+  if (input.timePoint && input.timePoint.trim()) {
+    parts.push(
+      `# 时间点\n${input.timePoint.trim().slice(0, 80)}——{{char}} 的状态、知道的事、人际关系都以当前时间点为准，不要写进之后的剧情。`
+    )
+  }
+  if (input.story && input.story.trim()) {
+    parts.push(`# 截至时间点的剧情概要\n${clipForPrompt(input.story, 8000)}`)
+  }
+  if (input.userRole && input.userRole.trim()) {
+    parts.push(`# {{user}} 的身份\n${input.userRole.trim().slice(0, 200)}（开场白里 {{user}} 以这个身份出场）`)
+  }
+  if (input.style && input.style.label) {
+    const skeleton = input.style.skeleton?.trim()
+    parts.push(
+      `# 描述的写法：${input.style.label.slice(0, 40)}${skeleton ? `\n参考下面的骨架组织 description（可以增加小节）：\n${clipForPrompt(skeleton, 2000)}` : ''}`
+    )
+  }
+  const greetCount = Math.min(5, Math.max(1, Math.round(input.greetings ?? 1)))
+  parts.push(
+    greetCount > 1
+      ? `# 开场白数量\n输出 1 条主开场白（greeting）+ ${greetCount - 1} 条备选（alternate_greetings），每条给出不同的开局情境。`
+      : '# 开场白数量\n只需 1 条主开场白（greeting），alternate_greetings 可为空。'
+  )
+  if (input.instruction && input.instruction.trim()) {
+    parts.push(`# 用户附加要求（必须遵守）\n${input.instruction.trim().slice(0, 1000)}`)
   }
   parts.push(`# 输出格式\n只输出下面结构的 JSON 对象：\n${CARD_OUTPUT_SCHEMA}`)
   return {
