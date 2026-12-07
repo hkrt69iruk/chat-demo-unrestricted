@@ -2894,6 +2894,7 @@ export const zh = {
   tavernLicenseNote:
     '酒馆模式移植 / 参考自 SillyTavern（AGPL-3.0）：https://github.com/SillyTavern/SillyTavern；角色卡、世界书与对话数据仅存储在本机浏览器。',
   tavernSessionNotice: '酒馆会话 · {name}：系统提示与注入由角色卡每轮组装',
+  shareTavernBadge: '酒馆 · {name}',
   // —— 酒馆设置分区（2.7.45 深度移植）——
   tavernSettingsTitle: '酒馆全局设置',
   tavernSettingsEnable: '启用酒馆模式',
@@ -3044,10 +3045,13 @@ export const zh = {
   // —— 小说转卡 / 改名对比（2.7.46，rolecard-editor 移植）——
   changelogV2746Novel:
     '小说转卡（移植自 rolecard-editor，MIT © axxdllw）：酒馆新增「小说转卡」页签——导入 TXT / Markdown / HTML / EPUB（自写 zip 解析），按章节勾选 → 分块计划与请求数估算 → AI 逐块抽取人物与设定（复用本项目的提供商管线）→ 跨块实体合并（别名归并、出场统计、智能推荐勾选）→ 一键生成角色卡 + 世界书（含「前情提要」常量条目）；另移植「改名与替换」（全卡 + 全库跨字段批量改名，命中数回报）与「版本对比」（草稿 vs 已存卡逐字段差异、按分组展示、可单项还原）',
+  changelogV2746Share:
+    '酒馆×分享（载荷 v3）：酒馆会话的分享链接现在带上角色卡信息——分享页显示「酒馆 · 角色名」徽章，群聊卡名进角色徽章组；「继续对话」导入时若本机卡库有同名卡（群聊需全部命中）自动重新绑定酒馆元数据，接着聊就是完整的卡提示 + 世界书 + 宏管线。体验优化：角色卡库支持名字/标签即时过滤；卡片编辑器的描述 / 性格 / 开场白一键「AI 润色」（走当前提供商，只改表达不改设定）；更新日志与所有页面级容器彻底消灭横向滚动条（长链接断词 + overflow-x 封闭）',
   changelogV2746Ui:
     '电脑端 UI 稳定性：设置、酒馆、弹窗、会话列表等所有页面级滚动容器预留滚动条槽位（scrollbar-gutter: stable），切换分区不再左右抖动；设置弹窗高度改用 dvh 跟随视口',
   tavernTabNovel: '小说转卡',
-  tavernNovelIntro: '导入小说（TXT / Markdown / HTML / EPUB），AI 抽取人物与设定，生成角色卡与世界书。移植自 rolecard-editor（MIT）。',
+  tavernNovelIntro:
+    '导入小说（TXT / Markdown / HTML / EPUB），AI 抽取人物与设定，生成角色卡与世界书。移植自 rolecard-editor（MIT）。',
   tavernNovelPick: '选择小说文件',
   tavernNovelParsed: '《{title}》：{chapters} 章 · {words} 字',
   tavernNovelParseFailed: '小说解析失败：{reason}',
@@ -3063,6 +3067,10 @@ export const zh = {
   tavernNovelNeedRoster: '先抽取人物，再勾选生成',
   tavernNovelNoKey: '未配置 API Key，无法调用模型抽取',
   tavernNovelWorldNote: '世界设定将合并为一本世界书并附前情提要',
+  tavernFilterPlaceholder: '搜索角色卡（名字或标签）',
+  tavernAiPolish: 'AI 润色',
+  tavernAiPolishDone: '已润色（可撤销：重新编辑即可）',
+  tavernAiPolishFailed: '润色失败：{reason}',
   tavernRenameTitle: '改名与替换',
   tavernRenameFrom: '原名字',
   tavernRenameTo: '新名字',

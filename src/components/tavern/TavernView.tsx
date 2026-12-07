@@ -38,6 +38,7 @@ import {
   type TavernPreset,
 } from '../../services/tavern/types.js'
 import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
+import { runTavernAiJson } from '../../services/tavern/aiRun.js'
 import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
 import { NovelPane } from './TavernNovel.js'
 import {
@@ -199,6 +200,40 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
       return
     }
     closeTavern()
+  }
+
+  const [polishing, setPolishing] = useState('')
+  const polish = async (key: 'description' | 'personality' | 'firstMes') => {
+    const current = draft[key].trim()
+    if (current === '') {
+      return
+    }
+    setPolishing(key)
+    try {
+      const output = await runTavernAiJson(
+        {
+          system:
+            '你是角色卡文案润色助手。只润色表达，使其更具体、更有画面感、更贴合人设；不改变设定含义，不新增设定，直接输出润色后的正文，不要解释或代码块。',
+          user: current,
+        },
+        { maxTokens: 2000 }
+      )
+      const text = output
+        .trim()
+        .replace(/^```\w*\n?|\n?```$/g, '')
+        .trim()
+      if (text !== '') {
+        patch({ [key]: text.slice(0, TAVERN_LIMITS.FIELD) } as Partial<TavernCard>)
+        showToast({ key: 'tavernAiPolishDone' })
+      }
+    } catch (e) {
+      showToast({
+        key: 'tavernAiPolishFailed',
+        params: { reason: e instanceof Error ? e.message : String(e) },
+      })
+    } finally {
+      setPolishing('')
+    }
   }
 
   const addAsRole = () => {
@@ -437,27 +472,42 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             ['systemPrompt', t('tavernCardSystemPrompt'), 5],
             ['creatorNotes', t('tavernCardCreatorNotes'), 3],
           ] as const
-        ).map(([key, label, rows]) => (
-          <label
-            key={key}
-            className={
-              key === 'description' || key === 'mesExample' ? styles.fieldWide : styles.field
-            }
-          >
-            <span>{label}</span>
-            <textarea
-              className={styles.textarea}
-              rows={rows}
-              value={draft[key]}
-              maxLength={TAVERN_LIMITS.FIELD}
-              onChange={(event) =>
-                patch({
-                  [key]: event.target.value.slice(0, TAVERN_LIMITS.FIELD),
-                } as Partial<TavernCard>)
+        ).map(([key, label, rows]) => {
+          const polishable = key === 'description' || key === 'personality' || key === 'firstMes'
+          return (
+            <div
+              key={key}
+              className={
+                key === 'description' || key === 'mesExample' ? styles.fieldWide : styles.field
               }
-            />
-          </label>
-        ))}
+            >
+              <div className={styles.fieldHead}>
+                <span className={styles.fieldLabel}>{label}</span>
+                {polishable ? (
+                  <Button
+                    variant="outlined"
+                    size="s"
+                    disabled={polishing !== ''}
+                    onClick={() => void polish(key)}
+                  >
+                    {polishing === key ? '…' : t('tavernAiPolish')}
+                  </Button>
+                ) : null}
+              </div>
+              <textarea
+                className={styles.textarea}
+                rows={rows}
+                value={draft[key]}
+                maxLength={TAVERN_LIMITS.FIELD}
+                onChange={(event) =>
+                  patch({
+                    [key]: event.target.value.slice(0, TAVERN_LIMITS.FIELD),
+                  } as Partial<TavernCard>)
+                }
+              />
+            </div>
+          )
+        })}
         <div className={styles.fieldWide}>
           <span className={styles.fieldLabel}>{t('tavernCardGreetings')}</span>
           {draft.alternateGreetings.map((greeting, index) => (
@@ -1165,10 +1215,20 @@ export const TavernView = () => {
   const [editingBook, setEditingBook] = useState<string | null>(null)
   const [groupMode, setGroupMode] = useState(false)
   const [groupSel, setGroupSel] = useState<string[]>([])
+  const [cardFilter, setCardFilter] = useState('')
   const cardFileRef = useRef<HTMLInputElement>(null)
   const bookFileRef = useRef<HTMLInputElement>(null)
   const chatFileRef = useRef<HTMLInputElement>(null)
   const libFileRef = useRef<HTMLInputElement>(null)
+
+  const needle = cardFilter.trim().toLowerCase()
+  const filteredCards = needle
+    ? cards.filter(
+        (card) =>
+          card.name.toLowerCase().includes(needle) ||
+          card.tags.some((tag) => tag.toLowerCase().includes(needle))
+      )
+    : cards
 
   const importCards = async (files: File[]) => {
     let ok = 0
@@ -1386,13 +1446,21 @@ export const TavernView = () => {
             ) : (
               <span className={styles.count}>{cards.length}</span>
             )}
+            <input
+              className={styles.filterInput}
+              value={cardFilter}
+              placeholder={t('tavernFilterPlaceholder')}
+              onChange={(event) => setCardFilter(event.target.value)}
+            />
           </div>
           {groupMode ? <div className={styles.hint}>{t('tavernGroupHint')}</div> : null}
-          {cards.length === 0 ? (
-            <div className={styles.empty}>{t('tavernNoCards')}</div>
+          {filteredCards.length === 0 ? (
+            <div className={styles.empty}>
+              {cards.length === 0 ? t('tavernNoCards') : t('tavernFilterPlaceholder')}
+            </div>
           ) : (
             <div className={styles.grid}>
-              {cards.map((card) => {
+              {filteredCards.map((card) => {
                 const selected = groupSel.includes(card.id)
                 const toggleSelect = () =>
                   setGroupSel((prev) => {

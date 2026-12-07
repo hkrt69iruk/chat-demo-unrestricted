@@ -219,7 +219,24 @@ export const SessionView = ({
         .map((id) => getRole(id))
         .filter((role) => role.id !== BASIC_ROLE_ID)
         .map((role) => role.name)
-      const payload = buildSharePayload(title, turns, Date.now(), expiresAt, roleNames)
+      // 酒馆会话（v3）：卡名进角色徽章，并携带 tv 联合名供「继续对话」自动绑卡
+      const tavernIds = session.tavern?.cardIds?.length
+        ? session.tavern.cardIds
+        : session.tavern
+          ? [session.tavern.cardId]
+          : []
+      const tavernNames = tavernIds
+        .map((id) => tavernCards.find((card) => card.id === id)?.name ?? '')
+        .filter((name) => name !== '')
+      const tavernName = tavernNames.join('、')
+      const payload = buildSharePayload(
+        title,
+        turns,
+        Date.now(),
+        expiresAt,
+        [...roleNames, ...tavernNames].slice(0, 8),
+        tavernName
+      )
       const packed = packSharePayload(payload)
       if (packed.length > SHARE_MAX_PAYLOAD_CHARS) {
         showToast({ key: 'shareTooLong' })

@@ -186,6 +186,7 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
           text: turn.x,
           thinking: turn.c,
         })),
+        tavernName: state.payload.tv?.n,
       })
       if (id === null) {
         showToast({ key: 'shareImportFailed' })
@@ -232,6 +233,11 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
             ) : null}
             {route.kind === 'sealed' && route.burn ? (
               <span className={styles.badge}>{t('shareSealedBurnBadge')}</span>
+            ) : null}
+            {state.kind === 'ready' && state.payload.tv ? (
+              <span className={styles.roleBadge} title={t('tavernEntry')}>
+                {t('shareTavernBadge', { name: state.payload.tv.n })}
+              </span>
             ) : null}
             {state.kind === 'ready'
               ? (state.payload.ro ?? []).map((name) => (

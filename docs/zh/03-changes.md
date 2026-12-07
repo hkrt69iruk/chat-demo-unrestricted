@@ -1893,3 +1893,9 @@ if (toolUse) { ... } else {
 | `node --test`（647 项，+126：novel-card 41 / novel-parse 38 / card-compare 27 / card-rename 20）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
 | Playwright（本轮）：小说流程 7 / 改名对比 4 / 滚动槽位 2，另回归 26 + 13 + 8 | 60 项通过 |
 | Playwright：小说导入→mock 抽取→生成卡、改名命中、diff 还原、桌面滚动槽位 | 通过 |
+### 3.89 分享载荷 v3：酒馆耦合与横向滚动条清零（2.7.46 续）
+
+- **分享 × 酒馆耦合（payload v3）**：`SharedPayload.tv = { n }`（角色卡联合名，≤80 字）；`SHARE_PAYLOAD_VERSION` 升 3，读取同时接受 v1/v2/v3、拒绝 v4+，v 值原样保留。酒馆会话创建分享时：卡名并入 `ro` 角色徽章（群聊逐卡），`tv` 携带联合名；分享页头部渲染「酒馆 · 名字」徽章；「继续对话」按名在本机卡库查找——单卡精确命中、群聊需全部命中才绑定 `tavern` 元数据（部分命中保持普通会话导入，宁缺毋滥），导入后接着聊走完整卡提示 + 世界书 + 宏管线。
+- **横向滚动条清零**：更新日志列表 `overflow-wrap: anywhere`（长 URL 断词），设置内容区 / 弹窗正文 / 酒馆页签与编辑器 / 会话消息列表 / 文档目录与正文 / 统计弹窗全部显式 `overflow-x: hidden`——需要横滚的表格与代码块在自身容器内滚动，页面级不再出现左右拖动的横条。
+- **体验优化**：角色卡库新增名字/标签即时过滤输入框；卡片编辑器描述 / 性格 / 开场白字段一键「AI 润色」（`runTavernAiJson` 走当前提供商：官方 Flash、关思考、temperature 0；只润色表达不改设定，代码围栏自动剥离，失败 toast 带原因）。
+- **测试与验证**：`tests/share.test.mjs` 扩 4 项 v3 用例（round-trip / 截断 / 版本接受矩阵 / 脏 tv 丢弃）+ 2 项旧断言随版本更新；Playwright 覆盖酒馆分享→徽章→继续对话绑卡全链路与横向溢出检测（scrollWidth ≤ clientWidth）。

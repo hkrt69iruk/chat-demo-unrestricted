@@ -3087,6 +3087,7 @@ export const en = {
     'The tavern mode is ported from / referenced from SillyTavern (AGPL-3.0): https://github.com/SillyTavern/SillyTavern; cards, world books and chats are stored only in this browser.',
   tavernSessionNotice:
     'Tavern chat · {name}: system prompt and injections are assembled from the card every turn',
+  shareTavernBadge: 'Tavern · {name}',
   // —— Tavern settings section (2.7.45 deep port) ——
   tavernSettingsTitle: 'Tavern global settings',
   tavernSettingsEnable: 'Enable tavern mode',
@@ -3256,10 +3257,13 @@ export const en = {
   // —— Novel-to-card / rename & diff (2.7.46, rolecard-editor port) ——
   changelogV2746Novel:
     'Novel-to-card (ported from rolecard-editor, MIT © axxdllw): a new Tavern tab imports TXT / Markdown / HTML / EPUB (hand-rolled zip reader), lets you tick chapters, shows a chunk plan with request estimates, runs per-chunk AI extraction of characters and lore through this project’s provider pipeline, merges entities across chunks (alias folding, appearance counts, smart recommendations) and generates character cards plus a world book with a “synopsis” constant entry. Also ported: rename & replace (bulk name swap across every card field and its world book, with hit counts) and version diff (draft vs saved card, grouped field-by-field changes with per-item restore)',
+  changelogV2746Share:
+    'Tavern × sharing (payload v3): links from tavern chats now carry the card information — the share page shows a “Tavern · name” badge and group card names join the role badges; “Continue chat” re-binds tavern metadata automatically when the local library contains same-named cards (all of them for groups), so imported chats keep the full card prompt + world-book + macro pipeline. Polish: the card grid filters by name/tag as you type; the card editor adds one-tap “AI polish” on description / personality / greeting (current provider, wording only, meaning untouched); changelogs and every page container are finally free of horizontal scrollbars (long-URL wrapping + closed overflow-x)',
   changelogV2746Ui:
     'Desktop UI stability: every page-level scroll container (settings, tavern, dialogs, session list) now reserves its scrollbar gutter, so switching sections no longer shifts content left and right; the settings dialog height follows dvh',
   tavernTabNovel: 'Novel to Card',
-  tavernNovelIntro: 'Import a novel (TXT / Markdown / HTML / EPUB); AI extracts characters and lore, then generates cards and a world book. Ported from rolecard-editor (MIT).',
+  tavernNovelIntro:
+    'Import a novel (TXT / Markdown / HTML / EPUB); AI extracts characters and lore, then generates cards and a world book. Ported from rolecard-editor (MIT).',
   tavernNovelPick: 'Choose novel file',
   tavernNovelParsed: '“{title}”: {chapters} chapters · {words} words',
   tavernNovelParseFailed: 'Novel parse failed: {reason}',
@@ -3275,6 +3279,10 @@ export const en = {
   tavernNovelNeedRoster: 'Extract first, then tick characters to generate',
   tavernNovelNoKey: 'No API key configured; cannot call the model',
   tavernNovelWorldNote: 'World lore merges into one book with a synopsis entry',
+  tavernFilterPlaceholder: 'Filter cards (name or tag)',
+  tavernAiPolish: 'AI polish',
+  tavernAiPolishDone: 'Field polished (edit again to adjust)',
+  tavernAiPolishFailed: 'Polish failed: {reason}',
   tavernRenameTitle: 'Rename & replace',
   tavernRenameFrom: 'Old name',
   tavernRenameTo: 'New name',

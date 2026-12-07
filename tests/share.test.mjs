@@ -22,6 +22,7 @@ registerHooks({
 
 const {
   SHARE_MAX_URL_CHARS,
+  SHARE_PAYLOAD_VERSION,
   buildSharePayload,
   decodeSharePayload,
   encodeSharePayload,
@@ -29,9 +30,8 @@ const {
   sharedTitle,
   shareTurns,
 } = await import('../src/services/share/payload.ts')
-const { buildShareHash, parseShareRoute, resolveShareBase, shareUrl } = await import(
-  '../src/services/share/route.ts'
-)
+const { buildShareHash, parseShareRoute, resolveShareBase, shareUrl } =
+  await import('../src/services/share/route.ts')
 const {
   DEFAULT_ENCLOSED_ENDPOINT,
   DEFAULT_PASTE_ENDPOINT,
@@ -90,7 +90,7 @@ test('畸形载荷一律按失效处理', () => {
 
 test('结构校验：版本、角色、空消息与超限', () => {
   assert.equal(normalizeSharePayload(null), null)
-  assert.equal(normalizeSharePayload({ v: 3, t: 'x', at: 0, m: [{ r: 'u', x: 'a' }] }), null)
+  assert.equal(normalizeSharePayload({ v: 4, t: 'x', at: 0, m: [{ r: 'u', x: 'a' }] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'x', x: 'a' }] }), null)
   assert.equal(normalizeSharePayload({ v: 1, t: 'x', at: 0, m: [{ r: 'u' }] }), null)
@@ -109,11 +109,16 @@ test('v2：工具链与角色随载荷往返并受上限约束', () => {
       { n: '坏状态', s: 'weird' },
     ],
   }
-  const payload = buildSharePayload('标题', [turn], 7, undefined, ['阿莉雅', '鲍里斯', '   ', 'x'.repeat(80)])
+  const payload = buildSharePayload('标题', [turn], 7, undefined, [
+    '阿莉雅',
+    '鲍里斯',
+    '   ',
+    'x'.repeat(80),
+  ])
   assert.equal(payload.ro.length, 3)
   assert.equal(payload.ro[2].length, 40)
   const back = decodeSharePayload(encodeSharePayload(payload))
-  assert.equal(back.v, 2)
+  assert.equal(back.v, SHARE_PAYLOAD_VERSION)
   assert.deepEqual(back.ro, ['阿莉雅', '鲍里斯', 'x'.repeat(40)])
   const tools = back.m[0].k
   assert.equal(tools.length, 3)
@@ -121,8 +126,14 @@ test('v2：工具链与角色随载荷往返并受上限约束', () => {
   assert.equal(tools[2].d.length, 160)
   assert.equal(tools[2].r.length, 600)
   // 全部非法工具步 → 字段整体省略；旧 v1 载荷照读
-  assert.equal(normalizeSharePayload({ v: 2, t: '', at: 0, m: [{ r: 'u', x: 'a', k: [{ n: 1 }] }] }).m[0].k, undefined)
-  assert.equal(normalizeSharePayload({ v: 1, t: '', at: 0, m: [{ r: 'u', x: 'a' }], ro: ['A'] }).ro.join(), 'A')
+  assert.equal(
+    normalizeSharePayload({ v: 2, t: '', at: 0, m: [{ r: 'u', x: 'a', k: [{ n: 1 }] }] }).m[0].k,
+    undefined
+  )
+  assert.equal(
+    normalizeSharePayload({ v: 1, t: '', at: 0, m: [{ r: 'u', x: 'a' }], ro: ['A'] }).ro.join(),
+    'A'
+  )
 })
 
 test('空标题回退到第一段提问前缀', () => {
@@ -208,7 +219,10 @@ test('站点地址：设置优先，留空取当前页，file 协议不可分享
 
 test('粘贴服务：只放行已知主机，地址归一化', () => {
   assert.equal(normalizePasteEndpoint(''), DEFAULT_PASTE_ENDPOINT)
-  assert.equal(normalizePasteEndpoint(' https://paste.example.com/post '), 'https://paste.example.com/post')
+  assert.equal(
+    normalizePasteEndpoint(' https://paste.example.com/post '),
+    'https://paste.example.com/post'
+  )
   assert.equal(normalizePasteEndpoint('ftp://x'), DEFAULT_PASTE_ENDPOINT)
   assert.equal(isAllowedPasteUrl('https://api.pastes.dev/abc', DEFAULT_PASTE_ENDPOINT), true)
   assert.equal(isAllowedPasteUrl('https://evil.example.com/abc', DEFAULT_PASTE_ENDPOINT), false)
@@ -247,7 +261,13 @@ test('GitHub Gist 上传：请求体与返回地址', async () => {
     return {
       ok: true,
       async json() {
-        return { files: { 'chat-demo-share.txt': { raw_url: 'https://gist.githubusercontent.com/a/b/raw/c/d.txt' } } }
+        return {
+          files: {
+            'chat-demo-share.txt': {
+              raw_url: 'https://gist.githubusercontent.com/a/b/raw/c/d.txt',
+            },
+          },
+        }
       },
     }
   }
@@ -291,7 +311,12 @@ test('enclosed 上传：请求体带 TTL 与阅后即焚，返回读取地址', 
   let captured = null
   globalThis.fetch = async (url, init) => {
     captured = { url: String(url), init }
-    return { ok: true, async json() { return { noteId: '01m92abc' } } }
+    return {
+      ok: true,
+      async json() {
+        return { noteId: '01m92abc' }
+      },
+    }
   }
   try {
     const url = await uploadEnclosed(DEFAULT_ENCLOSED_ENDPOINT, 'zpayload', {
@@ -306,9 +331,63 @@ test('enclosed 上传：请求体带 TTL 与阅后即焚，返回读取地址', 
     assert.equal(body.deleteAfterReading, true)
     assert.equal(body.isPublic, true)
     // TTL 夹到服务端范围
-    await uploadEnclosed(DEFAULT_ENCLOSED_ENDPOINT, 'x', { ttlInSeconds: 10, deleteAfterReading: false })
+    await uploadEnclosed(DEFAULT_ENCLOSED_ENDPOINT, 'x', {
+      ttlInSeconds: 10,
+      deleteAfterReading: false,
+    })
     assert.equal(JSON.parse(captured.init.body).ttlInSeconds, 600)
   } finally {
     globalThis.fetch = original
+  }
+})
+
+/* ---------------- v3：酒馆信息 ---------------- */
+
+test('v3：buildSharePayload 带 tavernName，round-trip 保 tv', () => {
+  const turns = [
+    { r: 'u', x: '你好' },
+    { r: 'a', x: '雨停了', k: [{ n: 'get_datetime', s: 'ok' }] },
+  ]
+  const payload = buildSharePayload('T', turns, 1000, undefined, ['白露'], '白露、青梧')
+  assert.equal(payload.v, 3)
+  assert.deepEqual(payload.tv, { n: '白露、青梧' })
+  assert.deepEqual(payload.ro, ['白露'])
+  const back = decodeSharePayload(encodeSharePayload(payload))
+  assert.ok(back)
+  assert.equal(back.v, 3)
+  assert.deepEqual(back.tv, { n: '白露、青梧' })
+})
+
+test('v3：tv 超长截断到 80，空白 tv 不落键', () => {
+  const long = buildSharePayload(
+    'T',
+    [{ r: 'u', x: 'a' }],
+    1,
+    undefined,
+    undefined,
+    'x'.repeat(200)
+  )
+  assert.equal(long.tv.n.length, 80)
+  const blank = buildSharePayload('T', [{ r: 'u', x: 'a' }], 1, undefined, undefined, '   ')
+  assert.equal('tv' in blank, false)
+})
+
+test('v3：normalize 接受 v1/v2/v3，拒绝 v4；v 值原样保留', () => {
+  const base = { t: 'T', at: 1, m: [{ r: 'u', x: 'a' }] }
+  for (const v of [1, 2, 3]) {
+    const okPayload = normalizeSharePayload({ ...base, v, tv: { n: '白露' } })
+    assert.ok(okPayload, `v${v} 应可读`)
+    assert.equal(okPayload.v, v)
+    assert.deepEqual(okPayload.tv, { n: '白露' })
+  }
+  assert.equal(normalizeSharePayload({ ...base, v: 4, tv: { n: 'x' } }), null)
+})
+
+test('v3：tv 脏形态（非对象/非字符串 n/空串）安全丢弃', () => {
+  const base = { v: 3, t: 'T', at: 1, m: [{ r: 'u', x: 'a' }] }
+  for (const tv of [undefined, null, 'str', {}, { n: 5 }, { n: '   ' }]) {
+    const p = normalizeSharePayload({ ...base, tv })
+    assert.ok(p)
+    assert.equal('tv' in p, false, JSON.stringify(tv))
   }
 })

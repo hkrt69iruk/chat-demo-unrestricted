@@ -64,6 +64,7 @@
 .main {
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   color: var(--dsw-alias-label-secondary);

@@ -28,7 +28,7 @@ import {
 import { applyPromptRegex, applyResponseRegex } from '../tavern/regex.js'
 import { createStHeader, serializeStChat, turnsToStMessages } from '../tavern/stchat.js'
 import { useTavern } from '../tavern/tavernStore.js'
-import type { AuthorNote, QuickReply, RegexScript } from '../tavern/types.js'
+import type { AuthorNote, QuickReply, RegexScript, SessionTavern } from '../tavern/types.js'
 import {
   dedupeRoleIds,
   groupSystemPrompt,
@@ -1343,6 +1343,8 @@ export const buildTavernChatExport = (
 export const importSharedSession = (input: {
   title: string
   turns: readonly ImportedShareTurn[]
+  /** 分享载荷 v3 的酒馆联合名：本机存在同名卡（全部命中）时自动绑定 tavern 元数据 */
+  tavernName?: string
 }): string | null => {
   if (get().importingHistory || !get().ready) {
     return null
@@ -1380,6 +1382,23 @@ export const importSharedSession = (input: {
     } as AssistantMessage
   })
   const title = input.title.trim()
+  // 酒馆耦合（v3）：按联合名逐个匹配本机卡库，全部命中才绑定，避免半吊子群聊
+  let tavern: SessionTavern | undefined
+  const joined = (input.tavernName ?? '').trim()
+  if (joined !== '') {
+    const state = useTavern.getState()
+    const wanted = joined
+      .split('、')
+      .map((name) => name.trim().toLowerCase())
+      .filter((name) => name !== '')
+      .slice(0, 6)
+    const matched = wanted
+      .map((name) => state.cards.find((card) => card.name.toLowerCase() === name)?.id)
+      .filter((id): id is string => id !== undefined)
+    if (wanted.length > 0 && matched.length === wanted.length) {
+      tavern = { cardId: matched[0], ...(matched.length > 1 ? { cardIds: matched } : {}) }
+    }
+  }
   const session: Session = {
     id: createId(),
     title: title === '' ? translate('sharedFallbackTitle') : title,
@@ -1387,6 +1406,7 @@ export const importSharedSession = (input: {
     updatedAt: now + turns.length,
     messages,
     rootMessageId: messages[0].id,
+    ...(tavern ? { tavern } : {}),
   }
   touchSession(session.id)
   set((state) => ({

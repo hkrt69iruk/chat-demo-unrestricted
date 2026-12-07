@@ -38,10 +38,12 @@ export type SharedPayload = {
   m: SharedTurn[]
   /** 角色名（v2）：分享时该会话绑定的角色组 */
   ro?: string[]
+  /** 酒馆信息（v3）：角色卡联合名；继续对话时本机有同名卡则自动绑定 */
+  tv?: { n: string }
 }
 
 /** 载荷版本；读取时不认识的版本按失效处理，方便以后升级格式 */
-export const SHARE_PAYLOAD_VERSION = 2
+export const SHARE_PAYLOAD_VERSION = 3
 
 /** 段数上限：超过后拒绝分享，避免链接被聊天软件截断 */
 export const SHARE_MAX_TURNS = 200
@@ -118,11 +120,16 @@ const normalizeTurn = (value: unknown): SharedTurn | null => {
   if (typeof turn.x !== 'string' || turn.x.length > SHARE_MAX_TURN_CHARS) {
     return null
   }
-  if (turn.c !== undefined && (typeof turn.c !== 'string' || turn.c.length > SHARE_MAX_THINKING_CHARS)) {
+  if (
+    turn.c !== undefined &&
+    (typeof turn.c !== 'string' || turn.c.length > SHARE_MAX_THINKING_CHARS)
+  ) {
     return null
   }
   const base: SharedTurn =
-    typeof turn.c === 'string' && turn.c !== '' ? { r: role, x: turn.x, c: turn.c } : { r: role, x: turn.x }
+    typeof turn.c === 'string' && turn.c !== ''
+      ? { r: role, x: turn.x, c: turn.c }
+      : { r: role, x: turn.x }
   if (turn.k === undefined || !Array.isArray(turn.k)) {
     return base
   }
@@ -155,7 +162,11 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     return null
   }
   const data = value as Record<string, unknown>
-  if ((data.v !== 1 && data.v !== SHARE_PAYLOAD_VERSION) || !Array.isArray(data.m) || data.m.length === 0) {
+  if (
+    (data.v !== 1 && data.v !== 2 && data.v !== SHARE_PAYLOAD_VERSION) ||
+    !Array.isArray(data.m) ||
+    data.m.length === 0
+  ) {
     return null
   }
   if (data.m.length > SHARE_MAX_TURNS) {
@@ -181,6 +192,11 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
         .map((name) => name.trim().slice(0, 40))
         .slice(0, SHARE_MAX_ROLES)
     : []
+  const tvRaw = data.tv as Record<string, unknown> | undefined
+  const tvName =
+    tvRaw && typeof tvRaw === 'object' && typeof tvRaw.n === 'string'
+      ? tvRaw.n.trim().slice(0, 80)
+      : ''
   return {
     v: data.v,
     t: title,
@@ -188,6 +204,7 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     ...(expiresAt === undefined ? {} : { expiresAt }),
     m: messages,
     ...(roles.length ? { ro: roles } : {}),
+    ...(tvName === '' ? {} : { tv: { n: tvName } }),
   }
 }
 
@@ -320,14 +337,23 @@ export const buildSharePayload = (
   turns: readonly SharedTurn[],
   now = Date.now(),
   expiresAt?: number,
-  roles?: readonly string[]
+  roles?: readonly string[],
+  tavernName?: string
 ): SharedPayload => ({
   v: SHARE_PAYLOAD_VERSION,
   t: title.trim().slice(0, SHARE_MAX_TITLE_CHARS),
   at: now,
   ...(expiresAt === undefined || expiresAt <= 0 ? {} : { expiresAt }),
   m: [...turns],
-  ...(roles && roles.length ? { ro: roles.map((name) => name.trim().slice(0, 40)).filter(Boolean).slice(0, SHARE_MAX_ROLES) } : {}),
+  ...(roles && roles.length
+    ? {
+        ro: roles
+          .map((name) => name.trim().slice(0, 40))
+          .filter(Boolean)
+          .slice(0, SHARE_MAX_ROLES),
+      }
+    : {}),
+  ...(tavernName && tavernName.trim() !== '' ? { tv: { n: tavernName.trim().slice(0, 80) } } : {}),
 })
 
 /** 分享页标题回退：没有标题时用第一段提问的前 40 字 */

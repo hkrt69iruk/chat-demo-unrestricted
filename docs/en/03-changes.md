@@ -1897,3 +1897,13 @@ A full-project audit was run and the findings fixed, all without changing existi
 | `node --test` (647 tests, +126: novel-card 41 / novel-parse 38 / card-compare 27 / card-rename 20) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
 | Playwright (this round): novel flow 7 / rename & diff 4 / scroll gutters 2, plus regression 26 + 13 + 8 | 60 checks pass |
 | Playwright: novel import → mocked extraction → card generation, rename hits, diff restore, desktop gutters | pass |
+### 3.89 Share payload v3: tavern coupling and the end of horizontal scrollbars (2.7.46 continued)
+
+- **Share × tavern coupling (payload v3)**: `SharedPayload.tv = { n }` (joined card names, ≤80 chars); `SHARE_PAYLOAD_VERSION` becomes 3, readers accept v1/v2/v3 and reject v4+, keeping the declared `v` as-is. Sharing a tavern chat folds card names into the `ro` badges (per card for groups) and carries `tv`; the share page shows a “Tavern · name” chip; “Continue chat” looks the names up in the local library — exact match for a single card, all-of-them for groups — and only then binds `tavern` metadata (partial matches import as a plain chat, never half-wired), so the continued conversation runs the full card prompt + world book + macro pipeline.
+- **Horizontal scrollbars eliminated**: the changelog list wraps long URLs (`overflow-wrap: anywhere`), and the settings content, modal bodies, tavern panes and editors, the message list, docs TOC/content and the stats dialog all set `overflow-x: hidden` — tables and code blocks scroll inside their own containers, page-level left-right dragging bars are gone.
+- **Experience polish**: the card grid filters by name/tag live; description / personality / greeting fields get one-tap “AI polish” through `runTavernAiJson` on the current provider (official Flash, thinking off, temperature 0) — wording only, meaning untouched, code fences stripped, failures toasted with the reason.
+- **Tests and verification**: `tests/share.test.mjs` gains 4 v3 cases (round-trip / clamps / version accept matrix / dirty tv dropped) plus 2 updated legacy assertions; Playwright covers the share → badge → continue-chat rebinding journey end to end and asserts no horizontal overflow (scrollWidth ≤ clientWidth) across the fixed containers.
+
+| Check | Result |
+| --- | --- |
+| `node --test` (651 tests) / `pnpm type` / `pnpm lint` / `pnpm build` | pass |
