@@ -743,6 +743,7 @@ export type TavernViewTab =
   | 'cards'
   | 'books'
   | 'presets'
+  | 'novel'
   | 'templates'
   | 'regex'
   | 'personas'

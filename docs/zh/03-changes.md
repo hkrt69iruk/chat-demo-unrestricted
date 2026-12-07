@@ -1880,3 +1880,16 @@ if (toolUse) { ... } else {
 | --- | --- |
 | `node --test`（521 项，+100：lore-sim 34 / card-gen 37 / card-render 24 / worldbook 运行时 5）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
 | Playwright：触发模拟面板、掷骰起名、快速设定、前端卡预览、移动端弹窗封顶 + 既有酒馆与角色选择器套件 | 47 项通过 |
+### 3.88 小说转卡、改名对比与桌面滚动稳定（2.7.46 续）
+
+- **小说转卡（移植自 rolecard-editor，MIT © axxdllw）**：酒馆新增「小说转卡」页签。导入 TXT / Markdown / HTML / EPUB——EPUB 用自写 zip 中央目录遍历 + `DecompressionStream('deflate-raw')` 解压（无第三方依赖），container.xml→OPF→spine 顺序拼章，HTML 剥离标签与实体解码；纯文本按「第X章 / Chapter N / 序章楔子尾声」等标题正则切章，编码 BOM→UTF-8→GBK 逐级回退；单文件 32MB、400 万字符上限。章节勾选后给出分块计划（句子边界对齐、目标 token）与请求数估算；「开始抽取」逐块调用 AI（复用本项目提供商管线：官方固定 Flash、关思考、temperature 0，本地模型走 generateLocalText），提取人物（姓名/别名/性别/描述/关系）与世界设定；跨块实体按规范化名字合并、别名归并、出场统计、≥2 出场自动推荐勾选；「生成角色卡与世界书」按勾选人物逐卡生成（描述/性格/场景/开场白），世界设定分批整理为条目并合并成一本书，附「前情提要」常量条目；抽取可中途取消。
+- **改名与替换**：卡片编辑器新增面板——把旧名字全卡（描述/性格/场景/开场白/示例/系统提示/标签）+ 内嵌世界书（关键词/正文/备注）批量替换为新名字，回报命中数；纯函数实现，预览命中数后再应用。
+- **版本对比**：草稿与已保存卡逐字段 diff（角色字段/开场白/世界书分组，新增/删除/修改/重排四类），120 字符预览，可单项还原到已保存值。
+- **桌面端滚动稳定**：设置双侧栏、设置内容区、酒馆各页签、弹窗正文、会话列表、统计/开发者工具/更新源/分享页等所有页面级滚动容器统一 `scrollbar-gutter: stable`——内容高度变化导致滚动条出现/消失时不再左右抖动；设置弹窗高度 vh→dvh 双写。
+- **测试与验证**：新增 `tests/tavern-novel-parse.test.mjs`（格式嗅探/编码回退/切章/HTML 剥离/手工构造 EPUB zip 往返）、`tests/tavern-novel-card.test.mjs`（分块计划/抽取提示与解析容错/实体合并/卡与世界书组装/分批整理）、`tests/tavern-card-compare.test.mjs` + `tests/tavern-card-rename.test.mjs`（diff 分组还原/命中数与全字段替换）；Playwright 覆盖小说导入→抽取（mock SSE）→生成卡链路、改名命中、diff 还原与桌面滚动槽位。
+
+| 检查 | 结果 |
+| --- | --- |
+| `node --test`（647 项，+126：novel-card 41 / novel-parse 38 / card-compare 27 / card-rename 20）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
+| Playwright（本轮）：小说流程 7 / 改名对比 4 / 滚动槽位 2，另回归 26 + 13 + 8 | 60 项通过 |
+| Playwright：小说导入→mock 抽取→生成卡、改名命中、diff 还原、桌面滚动槽位 | 通过 |

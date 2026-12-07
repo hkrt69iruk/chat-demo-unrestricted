@@ -9,6 +9,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 .tabs { display: flex; gap: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }

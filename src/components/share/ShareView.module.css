@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   background: var(--dsw-alias-bg-base);
   scrollbar-color: var(--scroll-color) transparent;
 }

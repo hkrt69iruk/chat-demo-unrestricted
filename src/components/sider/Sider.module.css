@@ -164,6 +164,7 @@
   margin: 0 -2px;
   padding: 0 2px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   scrollbar-color: var(--scroll-color) transparent;
 }
 

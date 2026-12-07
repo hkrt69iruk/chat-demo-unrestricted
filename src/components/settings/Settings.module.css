@@ -3,6 +3,7 @@
   width: 760px;
   height: 560px;
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: 19px 24px 22px;
 }
 
@@ -23,6 +24,7 @@
   margin: 6px 12px 0 -12px;
   padding-top: 4px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
 
@@ -71,6 +73,7 @@
   margin-right: -24px;
   padding: 0 24px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .cell {
@@ -470,6 +473,7 @@
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .deleteActions {

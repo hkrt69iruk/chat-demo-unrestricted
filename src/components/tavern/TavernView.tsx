@@ -39,6 +39,7 @@ import {
 } from '../../services/tavern/types.js'
 import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
+import { NovelPane } from './TavernNovel.js'
 import {
   DESCRIPTION_FORMATS,
   NAME_STYLES,
@@ -50,6 +51,13 @@ import {
   type QuickValues,
 } from '../../services/tavern/cardGen.js'
 import { isFrontendGreeting, renderCardPageHtml } from '../../services/tavern/cardRender.js'
+import {
+  compareBooks,
+  compareCards,
+  isRestorable,
+  restoreField,
+} from '../../services/tavern/cardCompare.js'
+import { renameEverywhere } from '../../services/tavern/cardRename.js'
 import {
   formatTurnReport,
   parseSimTranscript,
@@ -149,6 +157,10 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
   const [quickValues, setQuickValues] = useState<QuickValues>({})
   const [quickFormat, setQuickFormat] = useState<'plain' | 'yaml' | 'wpp' | 'xml'>('plain')
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [renameFrom, setRenameFrom] = useState('')
+  const [renameTo, setRenameTo] = useState('')
+  const [diffOpen, setDiffOpen] = useState(false)
   const avatarRef = useRef<HTMLInputElement>(null)
   const patch = (part: Partial<TavernCard>) =>
     setDraft((prev) => ({ ...prev, ...part, updatedAt: Date.now() }))
@@ -481,6 +493,99 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             >
               {t('tavernCardGreetingAdd')}
             </Button>
+          ) : null}
+        </div>
+        {/* 改名与替换 + 版本对比（2.7.46，rolecard-editor 移植） */}
+        <div className={styles.fieldWide}>
+          <div className={styles.entryFlags}>
+            <Button variant="outlined" size="s" onClick={() => setRenameOpen((v) => !v)}>
+              {t('tavernRenameTitle')}
+            </Button>
+            <Button variant="outlined" size="s" onClick={() => setDiffOpen((v) => !v)}>
+              {t('tavernDiffVsSaved')}
+            </Button>
+          </div>
+          {renameOpen ? (
+            <div className={styles.quickPanel}>
+              <input
+                className={styles.input}
+                value={renameFrom}
+                maxLength={TAVERN_LIMITS.NAME}
+                placeholder={t('tavernRenameFrom')}
+                onChange={(e) => setRenameFrom(e.target.value)}
+              />
+              <input
+                className={styles.input}
+                value={renameTo}
+                maxLength={TAVERN_LIMITS.NAME}
+                placeholder={t('tavernRenameTo')}
+                onChange={(e) => setRenameTo(e.target.value)}
+              />
+              <Button
+                variant="primary"
+                size="s"
+                onClick={() => {
+                  if (renameFrom.trim() === '') {
+                    showToast({ key: 'tavernRenameEmpty' })
+                    return
+                  }
+                  const book = draft.bookId
+                    ? (books.find((x) => x.id === draft.bookId) ?? null)
+                    : null
+                  const renamed = renameEverywhere(draft, book, renameFrom.trim(), renameTo.trim())
+                  patch(renamed.card)
+                  if (renamed.book) {
+                    useTavern.getState().upsertBook(renamed.book)
+                  }
+                  showToast({ key: 'tavernRenameDone', params: { count: renamed.hits } })
+                  setRenameOpen(false)
+                }}
+              >
+                {t('tavernRenameApply')}
+              </Button>
+            </div>
+          ) : null}
+          {diffOpen ? (
+            <div className={styles.quickPanel}>
+              {(() => {
+                const changes = [
+                  ...compareCards(initial, draft),
+                  ...compareBooks(
+                    initial.bookId ? books.find((x) => x.id === initial.bookId) : null,
+                    draft.bookId ? books.find((x) => x.id === draft.bookId) : null
+                  ),
+                ]
+                if (!changes.length) {
+                  return <div className={styles.hint}>{t('tavernDiffEmpty')}</div>
+                }
+                return (
+                  <>
+                    <div className={styles.hint}>
+                      {t('tavernDiffCount', { count: changes.length })}
+                    </div>
+                    {changes.map((change) => (
+                      <div key={change.path} className={styles.listRow}>
+                        <span className={styles.listTitle}>
+                          [{change.group}] {change.label} · {change.kind}
+                        </span>
+                        <span className={styles.entryMeta}>
+                          {change.before ?? '—'} → {change.after ?? '—'}
+                        </span>
+                        {isRestorable(change) ? (
+                          <Button
+                            variant="outlined"
+                            size="s"
+                            onClick={() => patch(restoreField(draft, change.path, initial))}
+                          >
+                            {t('tavernDiffRestore')}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </>
+                )
+              })()}
+            </div>
           ) : null}
         </div>
         <div className={styles.fieldWide}>
@@ -1176,6 +1281,7 @@ export const TavernView = () => {
               ['cards', t('tavernTabCards')],
               ['books', t('tavernTabBooks')],
               ['presets', t('tavernTabPresets')],
+              ['novel', t('tavernTabNovel')],
               ['templates', t('tavernTabTemplates')],
               ['regex', t('tavernTabRegex')],
               ['personas', t('tavernTabPersonas')],
@@ -1599,6 +1705,7 @@ export const TavernView = () => {
         </div>
       ) : null}
 
+      {tab === 'novel' ? <NovelPane /> : null}
       {tab === 'templates' ? <TemplatesPane /> : null}
       {tab === 'regex' ? <RegexPane /> : null}
       {tab === 'personas' ? <PersonasPane /> : null}
