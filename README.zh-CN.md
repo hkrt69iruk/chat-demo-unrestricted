@@ -55,7 +55,7 @@ README 已经拆成 `docs/zh/` 下的分册，首页只保留简介与入口；�
 | --------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1. 这是什么           | 项目定位、原版功能与本仓库新增的能力清单                | [01-what-is-this.md](docs/zh/01-what-is-this.md)       |
 | 2. 原版做了哪些限制   | 请求侧与界面侧被写死的地方                              | [02-original-limits.md](docs/zh/02-original-limits.md) |
-| 3. 本仓库做了哪些改动 | 3.1–3.63：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
+| 3. 本仓库做了哪些改动 | 3.1–3.87：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
 | 4. 行为对照表         | 原版 / 默认 / 越狱模式逐项对比                          | [04-behaviour.md](docs/zh/04-behaviour.md)             |
 | 5. 设置项速查         | 每一项的默认值与 localStorage 键名                      | [05-settings.md](docs/zh/05-settings.md)               |
 | 6. 请求体实际内容     | 实际发出去的 JSON 长什么样                              | [06-request.md](docs/zh/06-request.md)                 |
@@ -76,7 +76,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.45.apk`（113.6 MiB，versionCode 315，SHA-256 `fe22d86524357adb6a363c3784975c015f11046a9193711981971a976bcb8d7d`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.46.apk`（113.6 MiB，versionCode 316，SHA-256 `c812effec1ecd95c90ca9c9ac782bdb6bc20e099b04485b847f940f9ec6bc516`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -111,12 +111,14 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 | 会话搜索 / 侧栏断点 | 本地全文检索与命中片段、分支徽标与点击跳转、Ctrl/⌘+K；768 / 1024 断点下侧栏形态与官网一致 | 通过  |
 | Upstream 0.1.4  | 归档附件随会话导入、按对话计进度、旧浏览器 AbortSignal / toSorted / 100dvh 兼容 | 通过（真机导入 3000 会话、带图归档、旧内核构建验证） |
 | 酒馆模式 | 角色卡 PNG/JSON 导入→编辑→像素无损导出、宏渲染、世界书关键词/常量命中进请求体、按深度注记（chat-completions）与提问尾部降级（官方）、采样预设、上下文模板（禁用部件）、正则改写提示、多卡群聊、设置分区——26 项 Playwright + 158 项单测 | 通过 |
+| 酒馆二期 | 触发模拟（常量 / 关键词 / 粘性 / 组竞争 / 概率，逐轮原因）、快速设定四写法、掷骰起名、前端卡预览 iframe、移动端弹窗封顶与滚动 footer——47 项 Playwright + 100 项新增单测 | 通过 |
 | 新对话角色选择器 | 欢迎页多选 + 静音（issue #14 后续）：预选组写入新会话 roleIds/mutedRoleIds，被静音成员不进 system——8 项 Playwright | 通过 |
 
 浏览器与桌面/移动端的边界、已知取舍见 [10. 已知限制](docs/zh/10-known-limits.md)。
 
 ## 最近版本
 
+- **2.7.46**：酒馆二期，移植自 [rolecard-editor](https://github.com/axxdllw/rolecard-editor)（MIT）：世界书新增概率 / 包含组 / 粘性 / 冷却 / 延迟，编辑器底部「触发模拟」贴一段模拟对话即可逐轮查看哪些条目激活、命中在哪条消息、为什么被跳过；卡片编辑器新增「快速设定」（纯文本/YAML/W++/XML 四种写法生成描述骨架并追加合并）、「掷骰起名」（现代/古风/日式/西幻，避开烂俗名）与「前端卡预览」（整卡渲染为独立 HTML 实时预览）；另全局修复移动端弹窗溢出——弹窗封顶视口、正文独立滚动、底部按钮始终可达。详见 [3.87](docs/zh/03-changes.md#387-酒馆二期触发模拟快速设定前端卡与移动端弹窗修复2746)。
 - **2.7.45**：酒馆——把 SillyTavern 移植进顶栏，全程无后端。角色卡（SillyTavern Character Card V2/V3 的 PNG chara/ccv3 数据块与 JSON）浏览器内导入、编辑、导出回像素无损 PNG；宏引擎（{{char}} {{user}} {{random::a::b}} {{roll::2d6+1}}，嵌套内层先算、未知宏保留）；世界书（关键词 / 正则 / 整词 / 选择性 / 常量 / 递归激活、优先级、注入预算、ST JSON 导入导出）；每轮按卡组装提示词（卡字段进模板、系统提示可覆盖，lore 并入定义，作者注与按深度条目依深度插入或拼接到本轮提问尾部以护前缀缓存）；采样预设按会话覆盖温度 / top_p / 惩罚；「添加为聊天角色」把卡并入既有角色 / 群聊 / 圆桌链路；ST 聊天 JSONL 导入即可续聊；整库一键 JSON 导出备份。**深度适配**再增三个酒馆页签与「设置 → 酒馆」分区：ST Prompt Manager 式**上下文模板**（有序部件可开关 / 重排，main·jailbreak·作者注可覆盖）、**正则脚本**（对出站提示与入站回复查找替换，支持 $1 反向引用、宏、深度区间与实时预览）、多套**用户人设**、**多卡群聊**（选 2–6 张卡，各卡人格独立成块）、上下文窗口感知的**预算与自动截断**（按 `contextWindowFor(model)` 从最旧历史丢弃，保首条 system 与最新提问）、不完整句裁剪、会话内 **ST 聊天导出**、输入栏**快捷回复**。另修复（issue #14 后续）：欢迎页「新对话」的角色选择器现同样支持多选群聊与静音，不再只有单选。自本版起项目以 AGPL-3.0-only 许可。酒馆模式移植 / 参考自 SillyTavern：https://github.com/SillyTavern/SillyTavern 。详见 [3.86](docs/zh/03-changes.md#386-酒馆模式sillytavern-纯前端移植与-agpl-再许可2745)。
 - **2.7.44**：多提供商接入（合并 PR #15，作者 linmontfurry）。设置 → 账户新增「DeepSeek 官方 / 其他提供商」切换：自定义接口支持 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 与 Google Gemini 原生四套协议，鉴权头、请求翻译与流式归一化（思考增量、refusal、thoughtSignature 等）各自到位；密钥与模型按提供商分开存储，改端点原子化清除旧凭据、跨标签页并发修改会被拒绝，余额/语音/文件/服务端工具等官方专属功能在其他提供商下明确提示后停用。38 项新增单元测试 + Playwright 本地 OpenAI 兼容 mock 实测（拉列表、流式对话）通过。同版落地 issue #14：多角色群聊——输入栏角色面板改为多选（按钮显示「阿莉雅 +N」，每位角色独立成块保留完整 3000 字人设，行内「静音」临时请出某位而不改选择），并新增可选「每 N 轮重注入人设」（设置 → 提示词，0=关闭）：按节拍把人设追加到本轮提问末尾（深度 0），前面所有轮次的前缀缓存完整保留，角色面板附倒计时与一键「本回合注入」。再新增 8 项单元测试与 14 项 Playwright 检查；不勾选不设置时行为逐字节不变。提供商适配补齐：其他提供商下附件、语音输入、朗读与 Beta 新对话在入口直接提示「仅支持 DeepSeek 官方」，不再请求中途报错。设置 → 浏览器工具新增「模型自开会话」：模型可读取会话目录（可选带正文摘录）、开子会话、在其中对话、组织多角色跨对话圆桌——子会话内不注入工具、不请求服务端标题，递归深度（1–8）与子会话轮数（1–20）用户限死，每条调用仍需确认。设置 → 统计支持自定义计费规则（模型 id 模式 + 三档单价 + 高峰倍率），中转模型不再按 Flash 价误算。角色卡新增生效范围绑定（仅官方 / 仅其他 / 按模型 id 子串），选择器与请求组装都遵守。分享链接（载荷 v2）带上工具链摘要与角色徽章，旧链接照常可读。APK versionCode 升至 314。详见 [3.83–3.85](docs/zh/03-changes.md#385-提供商适配模型自开会话与自定义计费2744)。
 - **2.7.43**：手机端设置修复与打磨。二级页标题不再被圆形返回钮压住（此前标题盒宽度塌陷导致居中失效），现在真正居中；两级切换加入方向动画（进二级右滑入、回一级左滑入、横切淡入），关闭设置先播收场动画再退出；系统开启「减弱动态效果」时全部退化为直接切换。首屏加载遮罩新增实时加载行，逐条显示正在下载的 JS 分块与完成计数（含运行时注入的异步分块），慢网下不再是无信息的转圈。APK versionCode 升至 313。详见 [3.82 设置标题修复、两级动画与实时加载清单](docs/zh/03-changes.md#382-设置标题修复两级动画与实时加载清单2743)。

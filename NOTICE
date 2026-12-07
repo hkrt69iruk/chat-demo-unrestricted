@@ -37,3 +37,7 @@
 ## 4. SillyTavern
 - The tavern mode in this project (`src/services/tavern/`, `src/components/tavern/`) is ported from / referenced from [SillyTavern](https://github.com/SillyTavern/SillyTavern), Copyright (c) SillyTavern contributors, licensed under **AGPL-3.0**.
 - Its data format is aligned with the Character Card Spec V2 / V3 and the SillyTavern chat JSONL format.
+
+## 5. rolecard-editor
+- The trigger-simulation engine, quick-setup description generator, name pools and frontend-card renderer in this project's tavern mode are ported from / referenced from [rolecard-editor](https://github.com/axxdllw/rolecard-editor), Copyright (c) 2026 axxdllw, licensed under the MIT License.
+- Ported code is adapted to this project's data model (AGPL-3.0-only overall); the original MIT copyright notice is retained here to satisfy the upstream MIT attribution obligation. Source module headers carry the same attribution.

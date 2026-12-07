@@ -1868,3 +1868,15 @@ if (toolUse) { ... } else {
 - **设置深度集成**：设置弹窗新增「酒馆」分区（`settingsGroupTools` 组），统管启用开关、世界书扫描深度/预算/百分比/递归、上下文占用上限、输出处理、默认预设与默认模板；全局设置经依赖注入（`bindTavernSettings`，store.ts 模块作用域绑定）供 `planTavernTurn` 读取，避免 tavernTurn 反向 import settings 把 assets 拖进单测。
 - **AGPL 再许可**：自 2.7.45 起全项目改为 AGPL-3.0-only（上游 deepseek-ai/chat-demo 的 MIT 义务经保留版权声明满足），`LICENSE` 换全文、`NOTICE` 增补再许可与 SillyTavern 溯源两节、docs 第 11 章双语改写。移植与参考：SillyTavern（AGPL-3.0）https://github.com/SillyTavern/SillyTavern 。
 - **测试与验证**：新增 `tests/tavern-chara.test.mjs` 24 项（PNG 往返 / CRC / ccv3 优先 / 书映射 / 裁剪 / 中文报错）、`tests/tavern-macro.test.mjs` 28 项（全指令族 / 嵌套 / 上限 / 骰子固定序列）、`tests/tavern-worldbook.test.mjs` 28 项（匹配真值表 / 递归 / 预算 / 分流）、`tests/tavern-prompt.test.mjs` + `tests/tavern-stchat.test.mjs` 27 项（模板组装 / 深度插入 / JSONL 往返）、`tests/tavern-store.test.mjs` 17 项（normalize / CRUD / 配额降级 / 整库导入导出）、`tests/tavern-turn.test.mjs` 19 项（回合规划集成契约 + 群聊/模板/百分比预算/上下文截断）、`tests/tavern-context-template.test.mjs` 31 项（有序组装/开关/重排/覆盖/normalize）、`tests/tavern-regex.test.mjs` 39 项（编译/替换/深度/作用域/预览）；Playwright 覆盖导卡、开聊、世界书触发进请求体、作者注插入、群聊、模板禁用部件、正则改写、整库导出。
+### 3.87 酒馆二期：触发模拟、快速设定、前端卡与移动端弹窗修复（2.7.46）
+
+- **世界书触发模拟（移植自 rolecard-editor，MIT © axxdllw）**：条目模型新增可选字段——概率（0–100，缺省 100 不落键）、包含组 + 组权重（同组一轮只出一条，权重高者胜、平局按优先级）、粘性 / 冷却 / 延迟（轮数，仅模拟面板生效；概率与组竞争在真实对话运行时同样生效，`matchLore` 掷骰可用注入 rng 复现）。世界书编辑器底部新增「触发模拟」：贴一段模拟对话（`U:`/`A:` 或 `用户:`/`助手:` 前缀，裸文本按行交替），逐轮输出激活条目与原因（关键词命中在第几条、常量、递归带出、组竞争败者、概率未中、预算丢弃），中文报告可直接读。旧数据不含新字段时行为逐字节不变。
+- **快速设定 + 掷骰起名（移植自 rolecard-editor）**：卡片编辑器新增「快速设定」折叠面板——勾选外貌 / 性格 / 说话方式 / 与 {{user}} 的关系 / 服装 / 能力 / 日常作息 / 背景八栏目并填关键词，按纯文本 / YAML / W++ / XML 四种写法生成描述骨架（未填栏目留占位），一键追加合并到现有描述（不覆盖）。「掷骰起名」提供现代 / 古风 / 日式 / 西幻四风格名字池（搬运自源项目并剔除 AI 高频烂俗名清单）。
+- **前端卡渲染（移植自 rolecard-editor）**：卡片编辑器新增「预览」——整卡渲染为独立 HTML 页面（头像 / 名字 / 描述分节 / 开场白气泡，宏已落定，深色样式内联，iframe sandbox 隔离展示），前端卡（HTML）开场白自动识别并在预览按钮旁标注徽章；`renderChatBubbleHtml` 同时供气泡预览，纯文本转义换行、前端卡原样嵌入并做 vh 归一。
+- **移动端弹窗溢出修复**：全局 Modal 兜底——`.content` 高度封顶 `calc(100dvh - 24px)`（vh 双写兜底旧浏览器），`.main` 独立滚动 + `overscroll-behavior: contain`，标题与底部按钮始终可达。修复范围覆盖所有用 Modal 的弹窗（角色编辑、分享、Beta、更新源等），390×844 真机视口实测滚动到底按钮可见。
+- **测试与验证**：新增 `tests/tavern-lore-sim.test.mjs`（模拟引擎：规则矩阵 + 跨轮时间线 + 报告文案）、`tests/tavern-card-gen.test.mjs`（名字池 / 烂俗名排除 / 四写法 / 合并）、`tests/tavern-card-render.test.mjs` 24 项（前端卡识别 / vh 归一 / 气泡 / 整页 / initvar / 转义）；worldbook 运行时扩展用例并入既 suites；Playwright 覆盖移动端弹窗封顶与模拟面板交互。
+
+| 检查 | 结果 |
+| --- | --- |
+| `node --test`（521 项，+100：lore-sim 34 / card-gen 37 / card-render 24 / worldbook 运行时 5）/ `pnpm type` / `pnpm lint` / `pnpm build` | 通过 |
+| Playwright：触发模拟面板、掷骰起名、快速设定、前端卡预览、移动端弹窗封顶 + 既有酒馆与角色选择器套件 | 47 项通过 |

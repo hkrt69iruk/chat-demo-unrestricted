@@ -22,6 +22,8 @@ export type EntryMatch = { hit: true; key: string }
 export type MatchLoreOptions = {
   estimate?: (s: string) => number
   now?: number
+  /** 概率掷骰随机源（2.7.46）；缺省 Math.random */
+  rng?: () => number
 }
 
 export type LoreStats = { total: number; enabled: number; constants: number; regex: number }
@@ -76,7 +78,11 @@ const toInt = (value: unknown, fallback: number, min: number, max: number): numb
  * 各项 trim、去空、单键 ≤ KEY(120)、条数 ≤ KEYS_PER_ENTRY(20)。
  */
 const toKeys = (value: unknown): string[] => {
-  const raw: unknown[] = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : []
+  const raw: unknown[] = Array.isArray(value)
+    ? value
+    : typeof value === 'string'
+      ? value.split(',')
+      : []
   const out: string[] = []
   for (const item of raw) {
     const trimmed = toStr(item, Infinity).trim()
@@ -98,7 +104,7 @@ export const normalizeEntry = (raw: unknown): LoreEntry | null => {
     return null
   }
   const item = raw as Record<string, unknown>
-  return {
+  const entry: LoreEntry = {
     id: toStr(item.id, TAVERN_LIMITS.NAME),
     keys: toKeys(item.keys ?? item.key),
     secondaryKeys: toKeys(item.secondaryKeys ?? item.secondary_keys),
@@ -115,6 +121,40 @@ export const normalizeEntry = (raw: unknown): LoreEntry | null => {
     position: item.position === 'depth' ? 'depth' : 'defs',
     enabled: toBool(item.enabled, true),
   }
+  // 触发模拟扩展（2.7.46，rolecard-editor 移植）：缺省字段一律不落键，旧数据行为不变
+  const probability = optionalInt(item.probability, 0, 100)
+  if (probability !== undefined && probability < 100) {
+    entry.probability = probability
+  }
+  const group = typeof item.group === 'string' ? item.group.trim().slice(0, TAVERN_LIMITS.NAME) : ''
+  if (group !== '') {
+    entry.group = group
+    const gw = optionalInt(item.groupWeight, 0, 100)
+    if (gw !== undefined && gw !== 100) {
+      entry.groupWeight = gw
+    }
+  }
+  for (const key of ['sticky', 'cooldown', 'delay'] as const) {
+    const value = optionalInt(item[key], 0, 100)
+    if (value !== undefined && value > 0) {
+      entry[key] = value
+    }
+  }
+  return entry
+}
+
+/** 可选整数：缺失/非法返回 undefined，合法则钳到 [min,max] */
+function optionalInt(value: unknown, min: number, max: number): number | undefined {
+  const n =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim() !== ''
+        ? Number(value)
+        : NaN
+  if (!Number.isFinite(n)) {
+    return undefined
+  }
+  return Math.min(max, Math.max(min, Math.round(n)))
 }
 
 /**
@@ -265,7 +305,13 @@ export const estimateTokens = (s: string): number => {
 const MAX_SCAN_TOKENS = 32000
 
 /** 带内部排序元数据的命中（comment 透出给 formatLoreBlock 当词条名） */
-type ScanHit = LoreHit & { comment: string; bookIdx: number; entryIdx: number }
+type ScanHit = LoreHit & {
+  comment: string
+  bookIdx: number
+  entryIdx: number
+  group: string
+  groupWeight: number
+}
 
 /**
  * 跨书激活扫描：跳过 enabled=false 的条目；constant 条目必中（key=''）；
@@ -317,6 +363,14 @@ export const matchLore = (
           continue
         }
         seen.add(entry.id)
+        // 概率掷骰（2.7.46，rolecard-editor 语义）：<100 时命中后按概率决定激活
+        const probability =
+          typeof entry.probability === 'number' && Number.isFinite(entry.probability)
+            ? Math.min(100, Math.max(0, entry.probability))
+            : 100
+        if (probability < 100 && (opts?.rng ?? Math.random)() * 100 >= probability) {
+          continue
+        }
         hits.push({
           entryId: entry.id,
           bookName,
@@ -328,6 +382,11 @@ export const matchLore = (
           comment: typeof entry.comment === 'string' ? entry.comment : '',
           bookIdx,
           entryIdx,
+          group: typeof entry.group === 'string' ? entry.group : '',
+          groupWeight:
+            typeof entry.groupWeight === 'number' && Number.isFinite(entry.groupWeight)
+              ? entry.groupWeight
+              : 100,
         })
         // 只允许递归书的正文回灌扫描文本
         if (book.recursive === true && key !== '' && entry.content) {
@@ -348,10 +407,25 @@ export const matchLore = (
   const sorted = hits.sort(
     (a, b) => b.order - a.order || a.bookIdx - b.bookIdx || a.entryIdx - b.entryIdx
   )
+  // 包含组竞争（2.7.46，rolecard-editor 语义）：同组一轮内只激活一条——
+  // 组权重高者胜，平局沿用排序（order 降序 → 原序）
+  const groupBest = new Map<string, ScanHit>()
+  for (const hit of sorted) {
+    if (hit.group === '') {
+      continue
+    }
+    const current = groupBest.get(hit.group)
+    if (!current || hit.groupWeight > current.groupWeight) {
+      groupBest.set(hit.group, hit)
+    }
+  }
   const out: (LoreHit & { comment: string })[] = []
   const emitted = new Set<string>()
   for (const hit of sorted) {
     if (emitted.has(hit.entryId)) {
+      continue
+    }
+    if (hit.group !== '' && groupBest.get(hit.group)?.entryId !== hit.entryId) {
       continue
     }
     emitted.add(hit.entryId)

@@ -622,9 +622,22 @@ export const characterBookToLoreBook = (
       Math.min(100, Math.round(pickNum(entry, ['probability'], DEFAULT_PROBABILITY)))
     )
     if (probability < DEFAULT_PROBABILITY) {
-      // LoreEntry 契约里没有 probability：挂额外属性保留，界面用 entryProbability 读
-      const withProbability = normalized as LoreEntry & { probability: number }
-      withProbability.probability = probability
+      // LoreEntry 契约里 probability 为可选正式字段（2.7.46 起）
+      normalized.probability = probability
+    }
+    const group = pickStr(entry, ['group']).slice(0, TAVERN_LIMITS.NAME)
+    if (group !== '') {
+      normalized.group = group
+      const gw = Math.max(0, Math.min(100, Math.round(pickNum(entry, ['group_weight'], 100))))
+      if (gw !== 100) {
+        normalized.groupWeight = gw
+      }
+    }
+    for (const key of ['sticky', 'cooldown', 'delay'] as const) {
+      const value = Math.max(0, Math.min(100, Math.round(pickNum(entry, [key], 0))))
+      if (value > 0) {
+        normalized[key] = value
+      }
     }
     entries.push(normalized)
   }
@@ -662,6 +675,11 @@ export const loreEntriesToSpec = (entries: LoreEntry[]): RawCharaJson[] =>
     match_whole_words: toBool(entry.wholeWord, true),
     use_regex: toBool(entry.useRegex, false),
     probability: entryProbability(entry),
+    group: entry.group ?? '',
+    group_weight: entry.groupWeight ?? 100,
+    sticky: entry.sticky ?? 0,
+    cooldown: entry.cooldown ?? 0,
+    delay: entry.delay ?? 0,
   }))
 
 const specBookFromLoreBook = (book: LoreBook): RawCharaJson => ({

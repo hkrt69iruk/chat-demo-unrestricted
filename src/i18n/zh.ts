@@ -2765,6 +2765,13 @@ export const zh = {
   changelogV276Pybot:
     'NanoVM 工具链新增 PyBot 超级专家系统：纯 Python 规则聊天机器人（约 64 万行，无模型权重），安装内置快照后可用 pybot -i 连续对话、pybot -p 单次提问或管道输入；交互模式支持 /reset 与 /exit，实测加载约 6–8 秒、每轮 2–5 秒',
   // —— 酒馆模式（SillyTavern 移植，2.7.45）——
+  changelogV2746Title: 'v2.7.46 · 2026-12',
+  changelogV2746Features:
+    '酒馆深度移植二期（rolecard-editor）：世界书条目新增概率 / 包含组 / 组权重 / 粘性 / 冷却 / 延迟——概率与组竞争在真实对话运行时生效，全部规则在新增的「触发模拟」面板里逐轮可视化（贴一段模拟对话即可看到每轮哪些条目激活、命中在哪条消息、为什么被跳过）；卡片编辑器新增「快速设定」（勾选外貌/性格/说话方式/关系等栏目，按纯文本/YAML/W++/XML 四种写法生成描述骨架并追加）、「掷骰起名」（现代/古风/日式/西幻四风格，自动避开烂俗名）与「前端卡预览」（整卡渲染为独立 HTML 实时预览，前端卡开场白自动识别标注）',
+  changelogV2746Fix:
+    '修复移动端弹窗溢出：所有弹窗（角色编辑、分享、Beta 等）正文超出视口时不再顶出屏幕无法滚动——弹窗高度封顶视口、正文区独立滚动、底部按钮始终可达',
+  changelogV2746Credit:
+    '鸣谢：酒馆模式移植 / 参考自 SillyTavern（AGPL-3.0） https://github.com/SillyTavern/SillyTavern ；触发模拟、快速设定、随机起名与前端卡渲染移植 / 参考自 rolecard-editor（MIT） https://github.com/axxdllw/rolecard-editor',
   changelogV2745Title: 'v2.7.45 · 2026-12',
   changelogV2745Features:
     '顶栏新增「酒馆」：SillyTavern 移植为纯前端模式，全程无后端——角色卡（PNG chara V2/V3 与 JSON 导入导出、内嵌世界书自动拆分、原图头像保留）、宏引擎（{{char}} {{user}} {{persona}} {{random}} {{roll}} 等指令，支持嵌套 / 注释 / 未知保留）、世界书（关键词 / 正则 / 整词 / 选择性 / 递归激活，深度与优先级，预算截断，ST 世界书 JSON 导入导出）、作者注按深度插入；「开始对话」建酒馆会话（开场白自动落定）、「添加为聊天角色」并入旧角色体系、ST 聊天 JSONL 导入续聊；采样预设（温度 / top_p / 惩罚）按会话覆盖全局；整库导出导入',
@@ -2845,7 +2852,8 @@ export const zh = {
   tavernBookEntryCaseHint: '区分大小写匹配关键词',
   tavernBookEntryWholeHint: '整词：关键词两侧须是词边界（cat 不命中 category）',
   tavernBookEntryRegexHint: '把关键词当正则解释（非法正则自动回退字面量）',
-  tavernBookEntryPositionHint: '并入定义 = 拼进系统提示；按深度插入 = 作为独立 system 消息插到历史倒数第 N 条之前',
+  tavernBookEntryPositionHint:
+    '并入定义 = 拼进系统提示；按深度插入 = 作为独立 system 消息插到历史倒数第 N 条之前',
   tavernBookEntryOrderHint: '优先级：数字大者先进入注入预算',
   tavernBookEntryDepthHint: '注入深度：从最新消息往回数几条',
   tavernBookScanDepthHint: '扫描最近几条消息 + 本轮提问来找关键词',
@@ -3001,6 +3009,38 @@ export const zh = {
   tavernExportChat: '导出 ST 聊天',
   tavernExportChatDone: '已导出为 SillyTavern 聊天文件',
   tavernGroupSessionNotice: '酒馆群聊 · {names}',
+  // —— 世界书触发模拟扩展与前端卡（2.7.46，rolecard-editor 移植）——
+  tavernBookEntryProbability: '概率（%）',
+  tavernBookEntryProbabilityHint: '关键词命中后按此概率掷骰决定是否激活（100 = 必中）',
+  tavernBookEntryGroup: '包含组',
+  tavernBookEntryGroupHint: '同组条目一轮内只激活一条：组权重高者胜，相同则优先级高者胜',
+  tavernBookEntryGroupWeight: '组权重',
+  tavernBookEntrySticky: '粘性（轮）',
+  tavernBookEntryStickyHint: '命中后在之后 N 轮持续注入（触发模拟中生效）',
+  tavernBookEntryCooldown: '冷却（轮）',
+  tavernBookEntryCooldownHint: '激活后休眠 N 轮不再触发',
+  tavernBookEntryDelay: '延迟（轮）',
+  tavernBookEntryDelayHint: '命中后等 N 轮才首次注入',
+  tavernSimTitle: '触发模拟',
+  tavernSimDesc:
+    '贴一段模拟对话（U:/A: 或 用户:/助手: 每行一条，也可裸文本交替），按酒馆规则逐轮算出哪些条目激活、为什么。',
+  tavernSimPlaceholder: 'U: 今天下雨了\nA: 我带了伞。\nU: 你的义肢疼吗？',
+  tavernSimRun: '运行模拟',
+  tavernSimTurns: '共 {count} 轮',
+  tavernSimNeedsMessages: '先写几行模拟对话',
+  tavernSimBudgetNote: '预算按本书 budget 计算；概率掷骰每次运行结果可能不同',
+  tavernQuickSetTitle: '快速设定',
+  tavernQuickSetDesc: '勾选栏目、填关键词，按选定写法生成描述骨架并追加到现有描述。',
+  tavernQuickSetFormat: '写法',
+  tavernQuickSetGenerate: '生成并合并',
+  tavernQuickSetDone: '描述已生成合并',
+  tavernQuickSetEmpty: '至少勾选一个栏目',
+  tavernRandomName: '掷骰起名',
+  tavernNameStyle: '风格',
+  tavernCardPreviewTitle: '前端卡预览',
+  tavernCardPreview: '预览',
+  tavernCardPreviewHide: '收起预览',
+  tavernFrontendGreetingBadge: '前端卡开场白',
   latestReminderLanguage: '中文',
   settingsLocaleZhCN: '简体中文',
   settingsLocaleEnUS: 'English',

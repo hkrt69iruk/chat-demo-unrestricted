@@ -197,7 +197,7 @@ function normalizeLoreEntry(value: unknown): LoreEntry | null {
   }
   const item = value as PlainObject
   const position = item.position
-  return {
+  const entry: LoreEntry = {
     id: trimStr(item.id, LIMITS.NAME) || id(),
     keys: strList(item.keys, LIMITS.KEYS_PER_ENTRY, LIMITS.KEY),
     secondaryKeys: strList(item.secondaryKeys, LIMITS.KEYS_PER_ENTRY, LIMITS.KEY),
@@ -213,6 +213,26 @@ function normalizeLoreEntry(value: unknown): LoreEntry | null {
     position: position === 'defs' || position === 'depth' ? position : 'depth',
     enabled: item.enabled !== false,
   }
+  // 触发模拟扩展（2.7.46）：仅落非默认值，旧数据行为不变
+  const probability = intOf(item.probability, 100, 0, 100)
+  if (probability < 100) {
+    entry.probability = probability
+  }
+  const group = trimStr(item.group, LIMITS.NAME)
+  if (group !== '') {
+    entry.group = group
+    const gw = intOf(item.groupWeight, 100, 0, 100)
+    if (gw !== 100) {
+      entry.groupWeight = gw
+    }
+  }
+  for (const key of ['sticky', 'cooldown', 'delay'] as const) {
+    const value = intOf(item[key], 0, 0, 100)
+    if (value > 0) {
+      entry[key] = value
+    }
+  }
+  return entry
 }
 
 /** 世界书入参宽松兜底：entries 截到 ENTRIES_PER_BOOK（逐条 normalize，坏条目丢弃）；scanDepth 1–10 默认 2 */

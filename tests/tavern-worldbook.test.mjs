@@ -102,7 +102,9 @@ test('normalizeBook：scanDepth 1..10 默认 2、budgetTokens 100..32000 默认 
 test('normalizeBook：条目 ≤512、坏条目丢弃、缺 entries/坏输入返回 null', () => {
   const many = Array.from({ length: 600 }, (_, i) => ({ id: `e${i}`, content: 'x' }))
   assert.equal(normalizeBook({ entries: many }).entries.length, 512)
-  const mixed = normalizeBook({ entries: [{ id: 'ok', content: 'x' }, null, 'bad', 7, { id: 'ok2' }] })
+  const mixed = normalizeBook({
+    entries: [{ id: 'ok', content: 'x' }, null, 'bad', 7, { id: 'ok2' }],
+  })
   assert.deepEqual(
     mixed.entries.map((e) => e.id),
     ['ok', 'ok2']
@@ -119,7 +121,10 @@ test('normalizeBook：条目 ≤512、坏条目丢弃、缺 entries/坏输入返
 
 test('entryMatches：keys 空——非 constant 不中，constant 命中且 key 为空串', () => {
   assert.equal(entryMatches(entry({ keys: [] }), '任何文本'), null)
-  assert.deepEqual(entryMatches(entry({ keys: [], constant: true }), '任何文本'), { hit: true, key: '' })
+  assert.deepEqual(entryMatches(entry({ keys: [], constant: true }), '任何文本'), {
+    hit: true,
+    key: '',
+  })
 })
 
 test('entryMatches：wholeWord 边界——cat 不中 category/cats/cat_x，独立词命中', () => {
@@ -262,8 +267,14 @@ test('matchLore：递归回环不死循环，同一条目不重复触发', () =>
 })
 
 test('matchLore：递归只回灌递归书的正文', () => {
-  const recBook = book([{ id: 'A', keys: ['起因'], content: '引出 连锁' }], { id: 'r', recursive: true })
-  const flatBook = book([{ id: 'B', keys: ['连锁'], content: '平书' }], { id: 'f', recursive: false })
+  const recBook = book([{ id: 'A', keys: ['起因'], content: '引出 连锁' }], {
+    id: 'r',
+    recursive: true,
+  })
+  const flatBook = book([{ id: 'B', keys: ['连锁'], content: '平书' }], {
+    id: 'f',
+    recursive: false,
+  })
   assert.equal(ids(matchLore([recBook, flatBook], '起因')), 'A,B')
   const onlyFlat = book([{ id: 'A', keys: ['起因'], content: '引出 连锁' }], { recursive: false })
   const catcher = book([{ id: 'B', keys: ['连锁'], content: 'x' }], { recursive: false })
@@ -309,11 +320,7 @@ test('assembleLore：按顺序吃预算，超预算停止并计 dropped，positi
     ['1', '2']
   )
   assert.equal(res.dropped, 2)
-  const mixed = assembleLore(
-    [hit('d1', '短', 'depth'), hit('d2', '也短', 'depth')],
-    100,
-    () => 1
-  )
+  const mixed = assembleLore([hit('d1', '短', 'depth'), hit('d2', '也短', 'depth')], 100, () => 1)
   assert.deepEqual(
     mixed.depth.map((h) => h.entryId),
     ['d1', 'd2']
@@ -323,8 +330,24 @@ test('assembleLore：按顺序吃预算，超预算停止并计 dropped，positi
 })
 
 test('assembleLore：首条即超预算则全部 dropped；空命中/坏预算安全', () => {
-  const big = { entryId: '1', bookName: 'b', key: '', content: 'x'.repeat(100), position: 'defs', depth: 0, order: 0 }
-  const small = { entryId: '2', bookName: 'b', key: '', content: '短', position: 'defs', depth: 0, order: 0 }
+  const big = {
+    entryId: '1',
+    bookName: 'b',
+    key: '',
+    content: 'x'.repeat(100),
+    position: 'defs',
+    depth: 0,
+    order: 0,
+  }
+  const small = {
+    entryId: '2',
+    bookName: 'b',
+    key: '',
+    content: '短',
+    position: 'defs',
+    depth: 0,
+    order: 0,
+  }
   const res = assembleLore([big, small], 20)
   assert.equal(res.defs.length, 0)
   assert.equal(res.dropped, 2)
@@ -337,14 +360,35 @@ test('assembleLore：首条即超预算则全部 dropped；空命中/坏预算�
 
 test('formatLoreBlock：默认 header、空行分隔、comment 前缀、无 comment 不带前缀', () => {
   const hits = [
-    { entryId: '1', bookName: 'b', key: 'k', content: '金发少女', position: 'defs', depth: 0, order: 0, comment: '爱丽丝' },
-    { entryId: '2', bookName: 'b', key: '', content: '无备注正文', position: 'defs', depth: 0, order: 0, comment: '' },
+    {
+      entryId: '1',
+      bookName: 'b',
+      key: 'k',
+      content: '金发少女',
+      position: 'defs',
+      depth: 0,
+      order: 0,
+      comment: '爱丽丝',
+    },
+    {
+      entryId: '2',
+      bookName: 'b',
+      key: '',
+      content: '无备注正文',
+      position: 'defs',
+      depth: 0,
+      order: 0,
+      comment: '',
+    },
   ]
   assert.equal(formatLoreBlock(hits), '【世界设定】\n\n[爱丽丝] 金发少女\n\n无备注正文')
   assert.equal(formatLoreBlock(hits, '设定集'), '设定集\n\n[爱丽丝] 金发少女\n\n无备注正文')
   assert.equal(formatLoreBlock(hits, ''), '[爱丽丝] 金发少女\n\n无备注正文')
   assert.equal(formatLoreBlock([]), '')
-  const viaMatch = matchLore([book([{ id: '1', keys: ['猫'], content: '正文内容', comment: '猫娘' }])], '猫')
+  const viaMatch = matchLore(
+    [book([{ id: '1', keys: ['猫'], content: '正文内容', comment: '猫娘' }])],
+    '猫'
+  )
   assert.equal(formatLoreBlock(viaMatch), '【世界设定】\n\n[猫娘] 正文内容')
 })
 
@@ -368,4 +412,90 @@ test('estimateTokens：CJK×1 + 其余÷3.5 向上取整', () => {
   assert.equal(estimateTokens('abcdefg'), 2)
   assert.equal(estimateTokens('你好ab'), 3)
   assert.equal(estimateTokens('こんにちは'), 5)
+})
+
+/* ---------------- 2.7.46 运行时扩展：概率 / 包含组 ---------------- */
+
+const timedEntry = (over = {}) => ({
+  id: 't1',
+  keys: ['猫'],
+  secondaryKeys: [],
+  comment: '猫条目',
+  content: '猫的内容。',
+  constant: false,
+  selective: false,
+  caseSensitive: false,
+  wholeWord: true,
+  useRegex: false,
+  order: 100,
+  depth: 0,
+  position: 'defs',
+  enabled: true,
+  ...over,
+})
+
+const timedBook = (entries) => ({
+  id: 'tb',
+  name: '测试书',
+  entries,
+  recursive: false,
+  scanDepth: 2,
+  budgetTokens: 4000,
+})
+
+test('概率：rng 未过线跳过、过线命中；100 必中', () => {
+  const book = timedBook([timedEntry({ probability: 50 })])
+  const miss = matchLore([book], '一只猫', { rng: () => 0.99 })
+  assert.equal(miss.length, 0, '0.99*100=99 >= 50 → 未中')
+  const hit = matchLore([book], '一只猫', { rng: () => 0.1 })
+  assert.equal(hit.length, 1, '0.1*100=10 < 50 → 命中')
+  const always = matchLore([timedBook([timedEntry({ probability: 100 })])], '猫')
+  assert.equal(always.length, 1)
+})
+
+test('包含组：同组只出一条，组权重高者胜', () => {
+  const a = timedEntry({ id: 'ga', comment: 'A', order: 90, group: 'g', groupWeight: 30 })
+  const b = timedEntry({ id: 'gb', comment: 'B', order: 100, group: 'g', groupWeight: 80 })
+  const hits = matchLore([timedBook([a, b])], '猫')
+  assert.equal(hits.length, 1)
+  assert.equal(hits[0].entryId, 'gb', '权重 80 胜')
+})
+
+test('包含组：权重平局按 order 降序裁决', () => {
+  const a = timedEntry({ id: 'ga', comment: 'A', order: 50, group: 'g' })
+  const b = timedEntry({ id: 'gb', comment: 'B', order: 120, group: 'g' })
+  const hits = matchLore([timedBook([a, b])], '猫')
+  assert.equal(hits[0].entryId, 'gb')
+})
+
+test('包含组：不同组互不影响；无组条目不受限', () => {
+  const a = timedEntry({ id: 'ga', group: 'g1' })
+  const b = timedEntry({ id: 'gb', group: 'g2' })
+  const c = timedEntry({ id: 'gc' })
+  const hits = matchLore([timedBook([a, b, c])], '猫')
+  assert.equal(hits.length, 3)
+})
+
+test('normalizeEntry：概率/组/粘性等缺省不落键、非法值丢弃、越界钳制', () => {
+  const base = normalizeEntry({ id: 'x', keys: 'a', content: 'c' })
+  assert.equal('probability' in base, false)
+  assert.equal('group' in base, false)
+  assert.equal('sticky' in base, false)
+  const full = normalizeEntry({
+    id: 'x',
+    keys: 'a',
+    content: 'c',
+    probability: 40,
+    group: ' g ',
+    groupWeight: 60,
+    sticky: 3,
+    cooldown: 999,
+    delay: -5,
+  })
+  assert.equal(full.probability, 40)
+  assert.equal(full.group, 'g')
+  assert.equal(full.groupWeight, 60)
+  assert.equal(full.sticky, 3)
+  assert.equal(full.cooldown, 100, '999 钳到 100')
+  assert.equal(full.delay, undefined, '-5 非法 → 不落键')
 })

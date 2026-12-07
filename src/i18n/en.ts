@@ -2952,6 +2952,13 @@ export const en = {
   changelogV276Pybot:
     'NanoVM gains a PyBot toolchain: a pure-Python rule-based chatbot (~640k lines, no weights). After installing the bundled snapshot, pybot -i chats continuously, while pybot -p and piped input answer one-shot; the interactive session supports /reset and /exit, with ~6–8 s startup and 2–5 s per turn',
   // —— Tavern mode (SillyTavern port, 2.7.45) ——
+  changelogV2746Title: 'v2.7.46 · 2026-12',
+  changelogV2746Features:
+    'Tavern deep-port phase 2 (rolecard-editor): world-book entries gain probability / group / group-weight / sticky / cooldown / delay — probability and group competition apply in live requests, and every rule is visualized turn-by-turn in the new trigger-simulation panel (paste a mock chat to see which entries fire each turn, where they matched and why others were skipped); the card editor gains quick setup (tick appearance / personality / speech / relationship sections and generate a description skeleton in plain / YAML / W++ / XML style, appended to the existing text), dice-rolled names (modern / classical / japanese / fantasy pools, AI-cliché names excluded) and a frontend-card preview (the whole card rendered as a standalone live HTML page, with frontend greetings auto-detected and badged)',
+  changelogV2746Fix:
+    'Mobile dialog overflow fixed: every modal (role editor, share, Beta and more) no longer pushes past the viewport — dialogs cap at the screen height, the body scrolls on its own, and the footer buttons are always reachable',
+  changelogV2746Credit:
+    'Kudos: the tavern mode is ported from / referenced from SillyTavern (AGPL-3.0) https://github.com/SillyTavern/SillyTavern ; the trigger simulation, quick setup, name rolling and frontend-card rendering are ported from / referenced from rolecard-editor (MIT) https://github.com/axxdllw/rolecard-editor',
   changelogV2745Title: 'v2.7.45 · 2026-12',
   changelogV2745Features:
     'New “Tavern” entry in the top bar: SillyTavern ported as a fully server-less front-end mode — character cards (PNG chara V2/V3 and JSON import/export, embedded lorebooks auto-split, original-art avatars kept), a macro engine ({{char}} {{user}} {{persona}} {{random}} {{roll}} and friends, with nesting, comments and unknown-macro passthrough), world books (keyword / regex / whole-word / selective / recursive activation, depth and priority, budget trimming, ST world-book JSON import/export), Author’s Note injected at depth; “Start chat” creates a tavern session with the greeting in place, “Add as chat role” bridges into the existing role system, ST chat JSONL imports continue where they left off; sampling presets (temperature / top_p / penalties) override globals per session; whole-library export/import',
@@ -3034,11 +3041,14 @@ export const en = {
   tavernBookEntryCaseHint: 'Match keywords case-sensitively',
   tavernBookEntryWholeHint: 'Whole word: keys must sit at word boundaries (cat misses category)',
   tavernBookEntryRegexHint: 'Treat keys as regex (invalid patterns fall back to literals)',
-  tavernBookEntryPositionHint: 'Into definitions = merged into the system prompt; Insert at depth = a standalone system message before the Nth-from-last message',
+  tavernBookEntryPositionHint:
+    'Into definitions = merged into the system prompt; Insert at depth = a standalone system message before the Nth-from-last message',
   tavernBookEntryOrderHint: 'Priority: higher numbers claim the injection budget first',
   tavernBookEntryDepthHint: 'Injection depth: how many messages back from the latest',
-  tavernBookScanDepthHint: 'How many recent messages plus the current question are scanned for keys',
-  tavernBookBudgetHint: 'Total injection budget for this book (estimated tokens); overflow drops by priority',
+  tavernBookScanDepthHint:
+    'How many recent messages plus the current question are scanned for keys',
+  tavernBookBudgetHint:
+    'Total injection budget for this book (estimated tokens); overflow drops by priority',
   tavernBookRecursiveHint: 'Recursive: newly activated text feeds one more scan round',
   tavernBookAddEntry: 'Add entry',
   tavernBookEntryComment: 'Comment',
@@ -3206,6 +3216,43 @@ export const en = {
   tavernExportChat: 'Export ST chat',
   tavernExportChatDone: 'Exported as a SillyTavern chat file',
   tavernGroupSessionNotice: 'Tavern group · {names}',
+  // —— World book trigger simulation & frontend card (2.7.46, rolecard-editor port) ——
+  tavernBookEntryProbability: 'Probability (%)',
+  tavernBookEntryProbabilityHint:
+    'Roll this chance after a keyword hit to decide activation (100 = always)',
+  tavernBookEntryGroup: 'Group',
+  tavernBookEntryGroupHint:
+    'Only one entry of a group activates per turn: highest group weight wins, ties break by priority',
+  tavernBookEntryGroupWeight: 'Group weight',
+  tavernBookEntrySticky: 'Sticky (turns)',
+  tavernBookEntryStickyHint:
+    'Keep injecting for N turns after a hit (effective in the trigger simulation)',
+  tavernBookEntryCooldown: 'Cooldown (turns)',
+  tavernBookEntryCooldownHint: 'Sleep for N turns after activating',
+  tavernBookEntryDelay: 'Delay (turns)',
+  tavernBookEntryDelayHint: 'Wait N turns after a hit before the first injection',
+  tavernSimTitle: 'Trigger simulation',
+  tavernSimDesc:
+    'Paste a mock chat (U:/A: or 用户:/助手: per line, or bare alternating lines) and see which entries fire each turn and why, following the tavern rules.',
+  tavernSimPlaceholder:
+    'U: It is raining today\nA: I brought an umbrella.\nU: Does your prosthetic hurt?',
+  tavernSimRun: 'Run simulation',
+  tavernSimTurns: '{count} turns',
+  tavernSimNeedsMessages: 'Write a few mock lines first',
+  tavernSimBudgetNote: 'Budget uses this book’s setting; probability rolls may differ per run',
+  tavernQuickSetTitle: 'Quick setup',
+  tavernQuickSetDesc:
+    'Tick sections, fill keywords, generate a description skeleton in the chosen style and append it to the existing description.',
+  tavernQuickSetFormat: 'Style',
+  tavernQuickSetGenerate: 'Generate & merge',
+  tavernQuickSetDone: 'Description merged',
+  tavernQuickSetEmpty: 'Tick at least one section',
+  tavernRandomName: 'Roll a name',
+  tavernNameStyle: 'Style',
+  tavernCardPreviewTitle: 'Frontend card preview',
+  tavernCardPreview: 'Preview',
+  tavernCardPreviewHide: 'Hide preview',
+  tavernFrontendGreetingBadge: 'Frontend greeting',
   latestReminderLanguage: 'English',
   settingsLocaleZhCN: 'Simplified Chinese',
   settingsLocaleEnUS: 'English',

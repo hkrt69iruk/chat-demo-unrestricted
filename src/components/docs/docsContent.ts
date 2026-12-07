@@ -158,6 +158,8 @@ const zh: DocsDoc = {
             '角色卡页签支持「群聊选择」：勾选 2–6 张卡开始群聊，各卡人格独立成块注入，模型分饰多角。',
             '设置 → 酒馆分区统管全局开关：启用酒馆、世界书扫描深度与注入预算（可按上下文窗口百分比计）、上下文占用上限（超出自动从最旧历史截断，保留首条 system 与最新提问）、全局递归激活、裁掉不完整句、回复 Markdown 渲染、默认采样预设与默认上下文模板。',
             '会话内可一键导出为 SillyTavern 聊天 JSONL；卡片编辑器里配置的快捷回复显示在输入栏上方，点击按宏渲染后作为你的消息发送。',
+            '世界书条目支持概率 / 包含组 / 粘性 / 冷却 / 延迟扩展；编辑器底部「触发模拟」贴一段模拟对话即可逐轮查看哪些条目激活、命中在哪条消息、为什么被跳过（移植自 rolecard-editor，MIT © axxdllw）。',
+            '卡片编辑器新增「快速设定」（八栏目按纯文本 / YAML / W++ / XML 四种写法生成描述骨架并追加合并）、「掷骰起名」（现代 / 古风 / 日式 / 西幻，避开烂俗名）与「前端卡预览」（整卡渲染为独立 HTML 实时预览，前端卡开场白自动识别）。',
           ],
         },
         {
@@ -1254,6 +1256,8 @@ const en: DocsDoc = {
             'The Cards tab has a “Group select” mode: pick 2–6 cards to start a group chat where each persona is injected as its own block and the model plays all of them.',
             'Settings → Tavern manages the global toggles: enable tavern, world-book scan depth and injection budget (optionally a percentage of the context window), context fill cap (overflow trims the oldest history, keeping the first system message and the latest question), global recursive scan, trim incomplete sentences, Markdown rendering, and the default sampling preset and context template.',
             'Sessions export to SillyTavern chat JSONL in one tap; quick replies configured in the card editor appear above the composer and send as your message (macros rendered) when tapped.',
+            'World-book entries support probability / group / sticky / cooldown / delay extensions; the editor\u2019s Trigger-simulation panel takes a pasted mock chat and reports, turn by turn, which entries fire, where they matched and why others were skipped (ported from rolecard-editor, MIT © axxdllw).',
+            'The card editor adds quick setup (eight sections generated into plain / YAML / W++ / XML description skeletons and merged onto existing text), dice-rolled names (modern / classical / japanese / fantasy, cliché names excluded) and a frontend-card preview (the whole card rendered as a standalone live HTML page, frontend greetings auto-detected).',
           ],
         },
         {

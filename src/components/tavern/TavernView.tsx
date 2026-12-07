@@ -39,6 +39,22 @@ import {
 } from '../../services/tavern/types.js'
 import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
+import {
+  DESCRIPTION_FORMATS,
+  NAME_STYLES,
+  QUICK_FIELDS,
+  buildQuickDescription,
+  mergeIntoDescription,
+  rollName,
+  type NameStyle,
+  type QuickValues,
+} from '../../services/tavern/cardGen.js'
+import { isFrontendGreeting, renderCardPageHtml } from '../../services/tavern/cardRender.js'
+import {
+  formatTurnReport,
+  parseSimTranscript,
+  simulateWorldInfo,
+} from '../../services/tavern/loreSim.js'
 import styles from './TavernView.module.css'
 
 const closeTavern = () => useTavernView.getState().closeTavern()
@@ -128,6 +144,11 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
   const [noteText, setNoteText] = useState('')
   const [noteDepth, setNoteDepth] = useState(4)
   const [quickReplies, setQuickReplies] = useState<QuickReply[]>([])
+  const [nameStyle, setNameStyle] = useState<NameStyle>('modern')
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickValues, setQuickValues] = useState<QuickValues>({})
+  const [quickFormat, setQuickFormat] = useState<'plain' | 'yaml' | 'wpp' | 'xml'>('plain')
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const avatarRef = useRef<HTMLInputElement>(null)
   const patch = (part: Partial<TavernCard>) =>
     setDraft((prev) => ({ ...prev, ...part, updatedAt: Date.now() }))
@@ -278,15 +299,105 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             {t('tavernCardAvatarPick')}
           </Button>
         </div>
-        <label className={styles.field}>
-          <span>{t('tavernCardName')}</span>
-          <input
-            className={styles.input}
-            value={draft.name}
-            maxLength={TAVERN_LIMITS.NAME}
-            onChange={(event) => patch({ name: event.target.value })}
-          />
-        </label>
+        <div className={styles.nameRow}>
+          <label className={styles.field}>
+            <span>{t('tavernCardName')}</span>
+            <input
+              className={styles.input}
+              value={draft.name}
+              maxLength={TAVERN_LIMITS.NAME}
+              onChange={(event) => patch({ name: event.target.value })}
+            />
+          </label>
+          <label className={styles.miniField}>
+            <span className={styles.fieldLabel}>{t('tavernNameStyle')}</span>
+            <Select
+              value={nameStyle}
+              options={NAME_STYLES.map((item) => ({ value: item.value, label: item.label }))}
+              onChange={(value) => setNameStyle(value)}
+              ariaLabel={t('tavernNameStyle')}
+            />
+          </label>
+          <Button variant="outlined" size="m" onClick={() => patch({ name: rollName(nameStyle) })}>
+            {t('tavernRandomName')}
+          </Button>
+        </div>
+
+        {/* 快速设定（2.7.46，rolecard-editor 移植）：勾选栏目 → 按写法生成描述骨架并追加 */}
+        <div className={styles.fieldWide}>
+          <Button variant="outlined" size="s" onClick={() => setQuickOpen((value) => !value)}>
+            {t('tavernQuickSetTitle')}
+          </Button>
+          {quickOpen ? (
+            <div className={styles.quickPanel}>
+              <span className={styles.hint}>{t('tavernQuickSetDesc')}</span>
+              <div className={styles.quickGrid}>
+                {QUICK_FIELDS.map((field) => {
+                  const checked = quickValues[field.value] !== undefined
+                  return (
+                    <label key={field.value} className={styles.quickItem} title={field.hint}>
+                      <Switch
+                        checked={checked}
+                        onChange={(value) => {
+                          const next: QuickValues = { ...quickValues }
+                          if (value) {
+                            next[field.value] = ''
+                          } else {
+                            next[field.value] = undefined
+                          }
+                          setQuickValues(next)
+                        }}
+                        label={field.label}
+                      />
+                      <span>{field.label}</span>
+                      {checked ? (
+                        <input
+                          className={styles.input}
+                          value={quickValues[field.value] ?? ''}
+                          placeholder={field.hint}
+                          maxLength={TAVERN_LIMITS.FIELD}
+                          onChange={(event) =>
+                            setQuickValues({ ...quickValues, [field.value]: event.target.value })
+                          }
+                        />
+                      ) : null}
+                    </label>
+                  )
+                })}
+              </div>
+              <div className={styles.entryFlags}>
+                <label className={styles.miniField}>
+                  <span className={styles.fieldLabel}>{t('tavernQuickSetFormat')}</span>
+                  <Select
+                    value={quickFormat}
+                    options={DESCRIPTION_FORMATS.map((item) => ({
+                      value: item.value,
+                      label: item.label,
+                    }))}
+                    onChange={(value) => setQuickFormat(value)}
+                    ariaLabel={t('tavernQuickSetFormat')}
+                  />
+                </label>
+                <Button
+                  variant="primary"
+                  size="s"
+                  onClick={() => {
+                    if (!Object.values(quickValues).some((value) => value !== undefined)) {
+                      showToast({ key: 'tavernQuickSetEmpty' })
+                      return
+                    }
+                    const generated = buildQuickDescription(draft.name, quickValues, quickFormat)
+                    patch({ description: mergeIntoDescription(draft.description, generated) })
+                    setQuickOpen(false)
+                    showToast({ key: 'tavernQuickSetDone' })
+                  }}
+                >
+                  {t('tavernQuickSetGenerate')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
         <label className={styles.field}>
           <span>{t('tavernCardTags')}</span>
           <input
@@ -370,6 +481,41 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             >
               {t('tavernCardGreetingAdd')}
             </Button>
+          ) : null}
+        </div>
+        <div className={styles.fieldWide}>
+          <div className={styles.entryFlags}>
+            <Button
+              variant="outlined"
+              size="s"
+              onClick={() => {
+                if (previewHtml !== null) {
+                  setPreviewHtml(null)
+                  return
+                }
+                const state = useTavern.getState()
+                setPreviewHtml(
+                  renderCardPageHtml(draft, {
+                    userName: state.userName || 'User',
+                    persona: state.persona,
+                    greetingIndex,
+                  })
+                )
+              }}
+            >
+              {previewHtml === null ? t('tavernCardPreview') : t('tavernCardPreviewHide')}
+            </Button>
+            {isFrontendGreeting(greetingOptions[greetingIndex] ?? '') ? (
+              <span className={styles.chipBadge}>{t('tavernFrontendGreetingBadge')}</span>
+            ) : null}
+          </div>
+          {previewHtml !== null ? (
+            <iframe
+              className={styles.previewFrame}
+              sandbox=""
+              srcDoc={previewHtml}
+              title={t('tavernCardPreviewTitle')}
+            />
           ) : null}
         </div>
         <div className={styles.startRow}>
@@ -662,6 +808,85 @@ const EntryRow = ({
               </label>
             ))}
           </div>
+          {/* 触发模拟扩展（2.7.46，rolecard-editor 移植）：概率 / 组 / 粘性 / 冷却 / 延迟 */}
+          <div className={styles.entryFlags}>
+            <label className={styles.miniField} title={t('tavernBookEntryProbabilityHint')}>
+              <span className={styles.fieldLabel}>{t('tavernBookEntryProbability')}</span>
+              <input
+                className={styles.numInput}
+                type="number"
+                min={0}
+                max={100}
+                value={entry.probability ?? 100}
+                onChange={(event) => {
+                  const value = Math.min(
+                    100,
+                    Math.max(0, Math.round(Number(event.target.value) || 0))
+                  )
+                  patch({ probability: value < 100 ? value : undefined })
+                }}
+              />
+            </label>
+            <label className={styles.miniField} title={t('tavernBookEntryGroupHint')}>
+              <span className={styles.fieldLabel}>{t('tavernBookEntryGroup')}</span>
+              <input
+                className={styles.input}
+                value={entry.group ?? ''}
+                maxLength={TAVERN_LIMITS.NAME}
+                placeholder="—"
+                onChange={(event) => {
+                  const value = event.target.value.trim()
+                  patch(
+                    value === '' ? { group: undefined, groupWeight: undefined } : { group: value }
+                  )
+                }}
+              />
+            </label>
+            {entry.group ? (
+              <label className={styles.miniField}>
+                <span className={styles.fieldLabel}>{t('tavernBookEntryGroupWeight')}</span>
+                <input
+                  className={styles.numInput}
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={entry.groupWeight ?? 100}
+                  onChange={(event) => {
+                    const value = Math.min(
+                      100,
+                      Math.max(0, Math.round(Number(event.target.value) || 0))
+                    )
+                    patch({ groupWeight: value !== 100 ? value : undefined })
+                  }}
+                />
+              </label>
+            ) : null}
+            {(
+              [
+                ['sticky', 'tavernBookEntrySticky', 'tavernBookEntryStickyHint'],
+                ['cooldown', 'tavernBookEntryCooldown', 'tavernBookEntryCooldownHint'],
+                ['delay', 'tavernBookEntryDelay', 'tavernBookEntryDelayHint'],
+              ] as const
+            ).map(([key, labelKey, hintKey]) => (
+              <label key={key} className={styles.miniField} title={t(hintKey)}>
+                <span className={styles.fieldLabel}>{t(labelKey)}</span>
+                <input
+                  className={styles.numInput}
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={entry[key] ?? 0}
+                  onChange={(event) => {
+                    const value = Math.min(
+                      100,
+                      Math.max(0, Math.round(Number(event.target.value) || 0))
+                    )
+                    patch({ [key]: value > 0 ? value : undefined } as Partial<LoreEntry>)
+                  }}
+                />
+              </label>
+            ))}
+          </div>
         </div>
       ) : null}
     </div>
@@ -671,6 +896,8 @@ const EntryRow = ({
 const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }) => {
   const t = useTranslate()
   const book = useTavern((state) => state.books.find((item) => item.id === bookId))
+  const [simText, setSimText] = useState('')
+  const [simReport, setSimReport] = useState<string | null>(null)
   if (!book) {
     return null
   }
@@ -779,6 +1006,40 @@ const BookEditor = ({ bookId, onClose }: { bookId: string; onClose: () => void }
       >
         {t('tavernBookAddEntry')}
       </Button>
+
+      {/* 触发模拟（2.7.46，rolecard-editor 移植）：贴一段模拟对话，逐轮看哪些条目激活与原因 */}
+      <div className={styles.simPanel}>
+        <div className={styles.fieldLabel}>{t('tavernSimTitle')}</div>
+        <span className={styles.hint}>{t('tavernSimDesc')}</span>
+        <textarea
+          className={styles.textarea}
+          rows={5}
+          value={simText}
+          placeholder={t('tavernSimPlaceholder')}
+          onChange={(event) => setSimText(event.target.value)}
+        />
+        <div className={styles.entryFlags}>
+          <Button
+            variant="primary"
+            size="s"
+            onClick={() => {
+              const messages = parseSimTranscript(simText)
+              if (!messages.length) {
+                showToast({ key: 'tavernSimNeedsMessages' })
+                return
+              }
+              const results = simulateWorldInfo({ books: [book], messages })
+              setSimReport(formatTurnReport(results, [book]))
+            }}
+          >
+            {t('tavernSimRun')}
+          </Button>
+          {simReport !== null ? (
+            <span className={styles.hint}>{t('tavernSimBudgetNote')}</span>
+          ) : null}
+        </div>
+        {simReport !== null ? <pre className={styles.simReport}>{simReport}</pre> : null}
+      </div>
     </Modal>
   )
 }

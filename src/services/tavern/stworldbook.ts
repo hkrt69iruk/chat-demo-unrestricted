@@ -52,7 +52,7 @@ export const stEntryToLore = (raw: unknown, index: number): LoreEntry | null => 
   }
   // ST position：0/1 = 并入定义（before/after defs），2 = at depth，3 = flat（视作 defs）
   const position = item.position === 2 ? 'depth' : 'defs'
-  return {
+  const entry: LoreEntry = {
     id: toId(item.uid, index),
     keys: toKeys(item.keys),
     secondaryKeys: toKeys(item.secondary_keys),
@@ -68,6 +68,25 @@ export const stEntryToLore = (raw: unknown, index: number): LoreEntry | null => 
     position,
     enabled: toBool(item.enabled),
   }
+  const probability = clampNum(item.probability, 0, 100, 100)
+  if (probability < 100) {
+    entry.probability = probability
+  }
+  const group = toStr(item.group, TAVERN_LIMITS.NAME)
+  if (group !== '') {
+    entry.group = group
+    const gw = clampNum(item.group_weight ?? item.groupWeight, 0, 100, 100)
+    if (gw !== 100) {
+      entry.groupWeight = gw
+    }
+  }
+  for (const key of ['sticky', 'cooldown', 'delay'] as const) {
+    const value = clampNum(item[key], 0, 100, 0)
+    if (value > 0) {
+      entry[key] = value
+    }
+  }
+  return entry
 }
 
 /** ST 世界书导出 JSON → LoreBook；解析失败返回 null */
@@ -130,7 +149,12 @@ export const loreBookToSt = (book: LoreBook): Record<string, unknown> => ({
         enabled: entry.enabled,
         position: entry.position === 'depth' ? 2 : 0,
         depth: entry.depth,
-        probability: 100,
+        probability: entry.probability ?? 100,
+        group: entry.group ?? '',
+        group_weight: entry.groupWeight ?? 100,
+        sticky: entry.sticky ?? 0,
+        cooldown: entry.cooldown ?? 0,
+        delay: entry.delay ?? 0,
       },
     ])
   ),

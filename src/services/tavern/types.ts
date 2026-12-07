@@ -61,6 +61,21 @@ export type LoreEntry = {
   /** 注入位置：defs = 并入系统提示；depth = 作为独立 system 消息按深度插入 */
   position: 'defs' | 'depth'
   enabled: boolean
+  /**
+   * 触发模拟扩展（2.7.46 移植自 rolecard-editor，MIT © axxdllw）：
+   * 以下字段全部可选，缺省行为与旧版逐字节一致。
+   */
+  /** 激活概率 0–100（缺省 100）；关键词命中后按概率掷骰 */
+  probability?: number
+  /** 包含组名（同组互斥按权重竞争，组内 groupWeight 0–100 缺省 100） */
+  group?: string
+  groupWeight?: number
+  /** 粘性：命中后额外保持 N 轮持续激活（0 = 关） */
+  sticky?: number
+  /** 冷却：激活后休眠 N 轮 */
+  cooldown?: number
+  /** 延迟：命中后等 N 轮才首次注入 */
+  delay?: number
 }
 
 export type LoreBook = {
