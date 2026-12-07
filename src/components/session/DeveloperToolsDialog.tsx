@@ -11,6 +11,7 @@ import { useSettings } from '../../services/settings.js'
 import type { AssistantMessage, Message } from '../../services/chat/types.js'
 import { Modal } from '../base/Modal.js'
 import { closeDeveloperTools, useDeveloperTools } from './developerToolsState.js'
+import { TavernInspector } from './TavernInspector.js'
 import styles from './DeveloperToolsDialog.module.css'
 
 type StepRow = {
@@ -64,7 +65,7 @@ export const DeveloperToolsDialog = () => {
 
 const DeveloperToolsContent = () => {
   const t = useTranslate()
-  const [tab, setTab] = useState<'diagnostics' | 'stats'>('diagnostics')
+  const [tab, setTab] = useState<'diagnostics' | 'stats' | 'tavern'>('diagnostics')
   const activeId = useChatStore((state) => state.activeId)
   const session = useChatStore((state) =>
     activeId ? (state.sessionCache[activeId] ?? null) : null
@@ -97,6 +98,14 @@ const DeveloperToolsContent = () => {
         >
           {t('developerToolsStats')}
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'tavern'}
+          onClick={() => setTab('tavern')}
+        >
+          {t('developerToolsTavern')}
+        </button>
       </div>
       {!session ? (
         <div className={styles.empty}>{t('developerToolsNoSession')}</div>
@@ -113,6 +122,14 @@ const DeveloperToolsContent = () => {
           </dl>
           <pre className={styles.raw}>{rawSession}</pre>
         </section>
+      ) : tab === 'tavern' ? (
+        session.tavern ? (
+          <TavernInspector session={session} />
+        ) : (
+          <section className={styles.panel}>
+            <div className={styles.empty}>{t('devToolsTavernNotTavern')}</div>
+          </section>
+        )
       ) : (
         <section className={styles.panel}>
           <p className={styles.note}>{t('developerToolsStatsHint')}</p>

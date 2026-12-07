@@ -391,3 +391,37 @@ test('v3：tv 脏形态（非对象/非字符串 n/空串）安全丢弃', () =>
     assert.equal('tv' in p, false, JSON.stringify(tv))
   }
 })
+
+test('思维链开关：includeThinking=false 剔除 c、保留 k；默认保持旧行为', async () => {
+  const { buildSharePayload } = await import('../src/services/share/payload.ts')
+  const turns = [
+    { r: 'u', x: '问' },
+    { r: 'a', x: '答', c: 'THINK-文本', k: [{ n: 'bash', s: 'ok', d: 'ls', r: 'file' }] },
+  ]
+  const on = buildSharePayload('t', turns, 1, undefined, undefined, undefined, null)
+  assert.equal(on.m[1].c, 'THINK-文本', '默认开=保持旧行为')
+  const off = buildSharePayload('t', turns, 1, undefined, undefined, undefined, null, false)
+  assert.equal(off.m[1].c, undefined, '关闭后剔除思维链')
+  assert.deepEqual(off.m[1].k, turns[1].k, '工具链保留')
+  assert.equal(off.m[0].x, '问', '用户轮不动')
+  // 关闭后 round-trip 消毒仍可读
+  const { normalizeSharePayload } = await import('../src/services/share/payload.ts')
+  const back = normalizeSharePayload(JSON.parse(JSON.stringify(off)))
+  assert.equal(back ? back.m[1].c : undefined, undefined)
+})
+
+test('旧载荷（含 c）读取不受开关影响', async () => {
+  const { normalizeSharePayload } = await import('../src/services/share/payload.ts')
+  const legacy = {
+    v: 2,
+    t: '旧',
+    at: 1,
+    m: [
+      { r: 'u', x: '问' },
+      { r: 'a', x: '答', c: 'LEGACY-THINK' },
+    ],
+  }
+  const parsed = normalizeSharePayload(legacy)
+  assert.ok(parsed)
+  assert.equal(parsed.m[1].c, 'LEGACY-THINK', '旧链接思维链照常可读')
+})

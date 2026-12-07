@@ -2767,13 +2767,15 @@ export const zh = {
   // —— 酒馆模式（SillyTavern 移植，2.7.45）——
   changelogV2747Title: 'v2.7.47 · 2026-12',
   changelogV2747Mobile:
-    '手机端酒馆页签栏根治：窄屏不再把「小说转卡」压成逐字竖排——页签文字禁折、整行换行，390px 视口 8 个页签全部完整可读且零横向滚动条；≤720px 收紧留白、弹窗 dvh 封顶、固定宽度全部钳位',
+    '手机端酒馆页签栏根治：窄屏不再把「小说转卡」压成逐字竖排——页签文字禁折、整行换行，390px 视口 8 个页签全部完整可读且零横向滚动条；≤720px 收紧留白、弹窗 dvh 封顶、固定宽度全部钳位；电脑端浅色设置弹窗补齐——高度不再写死 560px 而是随视口增到 820px、导航项压缩后 20 个分区零滚动全可见、滚动条深浅两套主题都显式配色',
   changelogV2747Context:
     'DeepSeek 1M 上下文（issue #14）：所有 deepseek-* 模型按 1M token 计窗口，占用环与截断预算随之放大；设置 → 酒馆新增自定义上下文窗口覆盖（0=跟随内置）；上下文占用上限可设 0=完全关闭自动截断——请求前缀不再滑动，服务端前缀缓存逐轮命中，长团配合手动压缩',
   changelogV2747Couple:
     '设置-角色 × 酒馆对话耦合：酒馆会话人设下拉分「酒馆人设 / 设置角色」两组，选中即实时绑定（角色 prompt 注入 persona 槽、角色名作 {{user}}）；人设页「从设置角色导入」一键快照；酒馆 AI 全部消耗（小说向导/润色等）计入统计与计费——用量账本 v4 独立类目 + 统计弹窗「其中酒馆 AI」+ 设置统计「酒馆 AI」KPI 卡',
   changelogV2747Compress:
-    '压缩与裁剪：设置 → 遥测新增「允许分享包含压缩的上下文总结」——开启时分享载荷附带摘要（只读折叠卡渲染），关闭时绝不外发；参考 dsh-context 的 Prune 语义引入 ✂ 上下文裁剪：任意消息可移出模型请求（本地保留、降透明度徽标），主请求/酒馆/Beta/标题/统计全口径生效',
+    '压缩与裁剪：设置 → 遥测新增「允许分享包含压缩的上下文总结」（默认关）与「允许展示思维链」（默认开，关闭后新建分享剔除思维链、查看页不再显示，旧链接照常可读）；参考 dsh-context 的 Prune 语义引入 ✂ 上下文裁剪：任意消息可移出模型请求（本地保留、降透明度徽标），主请求/酒馆/Beta/标题/统计全口径生效',
+  changelogV2747Devtools:
+    '开发者工具 × 酒馆深度耦合：新增「酒馆」页签摊开每轮幕后——生效卡与状态条、下一轮 system 全文（宏已渲染、与真实请求同管线现算）、世界书逐条命中统计、人设来源四级徽章、采样/模板/正则/上下文预算与 swipe 汇总，让酒馆模式不再是黑盒',
   changelogV2747Tavern:
     '酒馆深度移植：Swipe 多回复——重新生成追加候选（≤12）不再覆盖，◀N/M▶ 切换只重写正文，请求/复制/导出跟随当前候选，最右再滑=补生成，失败自动回滚；<status> 状态条自动剥离入卡并经 {{status}} 回注；宏引擎 +8 指令（{{charIfNotUser}} {{identity}} {{desc}} {{personality}} {{month}} {{year}} {{isotime}} {{status}}）；HTML 转录导出（自包含深色气泡页，零脚本）',
   changelogV2747Credit:
@@ -3199,6 +3201,9 @@ export const zh = {
   messagePrunedHint: '这条消息不会发送给模型；本地记录与界面仍保留原文，点 ✂ 可放回上下文',
   messagePrunedToast: '已从上下文裁剪该消息',
   messageRestoredToast: '已把该消息放回上下文',
+  telemetryShareThinkingLabel: '允许展示思维链',
+  telemetryShareThinkingDesc:
+    '开启时分享内容包含助手思维链（保持旧行为）；关闭后新建的分享一律剔除思维链，查看页不再出现思维链折叠块——旧链接照常可读，本地聊天不受影响。',
   // __KEYS_COMPRESS__（2.7.47 压缩分享/上下文裁剪：新键插在本行上方）
   tavernSessionPersona: '人设',
   tavernPersonaFollowGlobal: '跟随全局人设',
@@ -3222,5 +3227,34 @@ export const zh = {
   tavernTranscriptGenerated: '生成于',
   tavernTranscriptTurns: '条',
   tavernTranscriptEmpty: '（无内容）',
+  developerToolsTavern: '酒馆',
+  devToolsTavernNotTavern: '当前会话不是酒馆会话——从酒馆页签「开始对话」或导入 ST 聊天 JSONL 后，这里会展示酒馆管线的完整内幕。',
+  devToolsTavernCards: '生效角色卡',
+  devToolsTavernCardsMissing: '卡已不在卡库（导入续聊或卡被删除），组装按空卡回落。',
+  devToolsTavernSpec: 'spec {spec}',
+  devToolsTavernFields: '描述 ≈{desc}t · 性格 ≈{pers}t · 开场白 {greet} 条',
+  devToolsTavernSwipes: 'swipe 候选：{multi} 条多候选消息 / 共 {total} 个候选，最近一条 {latest}',
+  devToolsTavernPersona: '人设来源',
+  devToolsTavernGlobalPersona: '跟随全局人设（≈{tokens}t，设置 → 提示词）',
+  devToolsTavernBooks: '世界书命中（按历史逐条重放）',
+  devToolsTavernBooksEmpty: '本会话未挂载世界书。',
+  devToolsTavernBook: '书',
+  devToolsTavernEntry: '条目',
+  devToolsTavernKeys: '关键词',
+  devToolsTavernPos: '位置',
+  devToolsTavernHits: '命中',
+  devToolsTavernSampling: '采样与组装',
+  devToolsTavernPresetOn: '预设「{name}」：temperature {temp} · top_p {topP}',
+  devToolsTavernPresetOff: '采样跟随全局设置（无会话预设）',
+  devToolsTavernTemplate: '上下文模板「{name}」',
+  devToolsTavernTemplateDefault: '上下文模板：全局默认',
+  devToolsTavernRegex: '正则脚本：全局 {global} 条生效 + 会话 {session} 条',
+  devToolsTavernContext: '上下文预算',
+  devToolsTavernContextLine: '窗口 {window} · 截断预算 {budget} · 本轮 system ≈{system} · 历史原文 ≈{history}',
+  devToolsTavernTruncationOff: '0 = 关闭截断（前缀缓存友好）',
+  devToolsTavernSystem: '下一轮 system 全文（宏已渲染）',
+  devToolsTavernSystemHint: '以最后一条提问为「本轮提问」现算，与真实请求同一管线；发送后若历史变化，内容随之变化。',
+  devToolsTavernNotes: '深度注记（世界书 at-depth + 作者注）',
+  devToolsTavernPlanFailed: '无法组装（卡缺失或数据异常）。',
   // __KEYS_TAVERNX__（2.7.47 角色耦合/swipe/宏/导出：新键插在本行上方）
 } as const

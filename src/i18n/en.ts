@@ -2954,13 +2954,15 @@ export const en = {
   // —— Tavern mode (SillyTavern port, 2.7.45) ——
   changelogV2747Title: 'v2.7.47 · 2026-12',
   changelogV2747Mobile:
-    'Mobile tavern tabs fixed at the root: narrow screens no longer squeeze 「小说转卡」 into one-character columns — tab labels never wrap and the bar wraps whole tabs instead, so all 8 tabs are fully readable at 390px with zero horizontal scrollbars; ≤720px tightens padding, caps dialogs with dvh and clamps every fixed width',
+    'Mobile tavern tabs fixed at the root: narrow screens no longer squeeze 「小说转卡」 into one-character columns — tab labels never wrap and the bar wraps whole tabs instead, so all 8 tabs are fully readable at 390px with zero horizontal scrollbars; ≤720px tightens padding, caps dialogs with dvh and clamps every fixed width; the light-theme desktop settings dialog is un-clipped — height grows with the viewport to 820px instead of a hard-coded 560, nav items compress until all 20 sections are reachable without scrolling, and scrollbars get explicit colors in both themes',
   changelogV2747Context:
     'DeepSeek 1M context (issue #14): every deepseek-* model id now reports a 1,000,000-token window, scaling the usage ring and truncation budget; Settings → Tavern adds a custom context-window override (0 = built-in); the context fill cap accepts 0 = auto-truncation fully off — the request prefix stops sliding so the server-side prefix cache keeps hitting, pairing with manual compression for long campaigns',
   changelogV2747Couple:
     'Settings roles × tavern chat: the session persona dropdown splits into tavern personas and settings roles — picking one binds it live (role prompt fills the persona slot, role name feeds {{user}}); the persona manager can import a role as a snapshot; every tavern AI call (novel wizard, polish, …) now lands in the usage ledger as a dedicated v4 category with a "tavern AI" line in the stats dialog and a KPI card in Settings → Stats',
   changelogV2747Compress:
-    'Compression & pruning: Settings → Telemetry gains "allow sharing to include the compressed context summary" — when on, share payloads carry the summary as a read-only card; when off nothing leaves the device. Prune semantics after dsh-context: ✂ removes any message from model requests while keeping it locally (dimmed + badge), applied through one gate covering main/beta/title/tavern assembly and usage math',
+    'Compression & pruning: Settings → Telemetry gains "allow sharing to include the compressed context summary" — when on, share payloads carry the summary as a read-only card; when off nothing leaves the device — plus "allow showing chain of thought" (on by default; off strips thinking from new shares while old links keep working). Prune semantics after dsh-context: ✂ removes any message from model requests while keeping it locally (dimmed + badge), applied through one gate covering main/beta/title/tavern assembly and usage math',
+  changelogV2747Devtools:
+    'Developer tools × tavern: a new Tavern tab spreads the per-turn machinery open — active cards with the status block, the next-turn system prompt (macros rendered, computed through the real pipeline), per-entry world-book hit statistics, four-level persona provenance, preset/template/regex/context-budget rows and swipe totals — the tavern mode is no longer a black box',
   changelogV2747Tavern:
     'Deep tavern port: swipe multi-replies — regenerate appends a candidate (≤12) instead of overwriting, ◀N/M▶ switches only the text block, requests/copy/export follow the selection, swiping right past the end asks for one more, failures roll back; <status> blocks are stripped into the card and re-injected via {{status}}; macro engine +8 directives ({{charIfNotUser}} {{identity}} {{desc}} {{personality}} {{month}} {{year}} {{isotime}} {{status}}); HTML transcript export — a self-contained dark bubble page with zero scripts',
   changelogV2747Credit:
@@ -3413,6 +3415,9 @@ export const en = {
     'This message is not sent to the model; the local record and the transcript keep it. Click ✂ to return it to the context.',
   messagePrunedToast: 'Message pruned from context',
   messageRestoredToast: 'Message returned to context',
+  telemetryShareThinkingLabel: 'Allow showing chain of thought',
+  telemetryShareThinkingDesc:
+    'When on, shares include the assistant chain of thought (legacy behavior); when off, new shares strip it and the viewer no longer shows the thinking section — older links keep working, and local chat is unaffected.',
   // __KEYS_COMPRESS__（2.7.47 compression share / context prune keys above this line）
   tavernSessionPersona: 'Persona',
   tavernPersonaFollowGlobal: 'Follow global persona',
@@ -3436,5 +3441,34 @@ export const en = {
   tavernTranscriptGenerated: 'exported',
   tavernTranscriptTurns: 'messages',
   tavernTranscriptEmpty: '(empty)',
+  developerToolsTavern: 'Tavern',
+  devToolsTavernNotTavern: 'This session is not a tavern chat — start one from the tavern tab or import an ST JSONL, and this panel reveals the full pipeline behind it.',
+  devToolsTavernCards: 'Active character cards',
+  devToolsTavernCardsMissing: 'Card no longer in the library (imported chat or deleted); assembly falls back to empty.',
+  devToolsTavernSpec: 'spec {spec}',
+  devToolsTavernFields: 'description ≈{desc}t · personality ≈{pers}t · {greet} greetings',
+  devToolsTavernSwipes: 'swipes: {multi} multi-candidate messages / {total} candidates total, latest {latest}',
+  devToolsTavernPersona: 'Persona source',
+  devToolsTavernGlobalPersona: 'Follows the global persona (≈{tokens}t, Settings → Prompts)',
+  devToolsTavernBooks: 'World-book hits (replayed over history)',
+  devToolsTavernBooksEmpty: 'No world books attached to this session.',
+  devToolsTavernBook: 'Book',
+  devToolsTavernEntry: 'Entry',
+  devToolsTavernKeys: 'Keys',
+  devToolsTavernPos: 'Position',
+  devToolsTavernHits: 'Hits',
+  devToolsTavernSampling: 'Sampling & assembly',
+  devToolsTavernPresetOn: 'Preset “{name}”: temperature {temp} · top_p {topP}',
+  devToolsTavernPresetOff: 'Sampling follows global settings (no session preset)',
+  devToolsTavernTemplate: 'Context template “{name}”',
+  devToolsTavernTemplateDefault: 'Context template: global default',
+  devToolsTavernRegex: 'Regex scripts: {global} global active + {session} session',
+  devToolsTavernContext: 'Context budget',
+  devToolsTavernContextLine: 'window {window} · truncation budget {budget} · next system ≈{system} · raw history ≈{history}',
+  devToolsTavernTruncationOff: '0 = truncation off (prefix-cache friendly)',
+  devToolsTavernSystem: 'Next-turn system prompt (macros rendered)',
+  devToolsTavernSystemHint: 'Computed live with the last question as the turn input, through the exact request pipeline; it changes as history changes.',
+  devToolsTavernNotes: 'Depth notes (at-depth lore + author’s note)',
+  devToolsTavernPlanFailed: 'Assembly impossible (missing card or bad data).',
   // __KEYS_TAVERNX__（2.7.47 role coupling / swipe / macros / export keys above this line）
 } satisfies Record<keyof typeof zh, string>

@@ -1916,9 +1916,12 @@ if (toolUse) { ... } else {
 - **Swipe 多回复（ST 核心体验）**：酒馆会话的助手回复支持多候选——「重新生成」不再覆盖原回复而是**追加新候选并选中**（≤12 条，超出丢最早），消息操作行出现 ◀N/M▶；切候选只重写正文块（思考/工具/usage 不动），请求体、复制、导出、分享始终跟随当前选中候选；已在最右候选时再向右=补一次生成；生成失败自动回滚原候选。
 - **状态条与宏包扩充**：回复里的 `<status>…</status>` 自动剥离并写入角色卡状态（不顶卡排序时间戳），下一轮以 {{status}} 宏与 system 状态段注入；ST JSONL 导入同样剥离回填。宏引擎新增 8 指令：`{{charIfNotUser}} {{identity}} {{desc}} {{personality}} {{month}} {{year}} {{isotime}} {{status}}`。
 - **HTML 转录导出**：酒馆会话横幅新增「导出 HTML 转录」——自包含深色气泡页（角色名/时间/正文，全字符转义，零 `<script>` 零外链），文件名 `卡名-YYYY-MM-DDHHMM.html`。
-- **测试与验证**：`node --test` 733 项（+65：context-usage 5 / tavern-usage 5 / context-prune 15 / tavern-swipe 10 / tavern-status 12 / tavern-role-persona 10 / tavern-transcript 6 / macro +9 等）；Playwright 106 项：移动端 13（tab 高度/溢出/持久化）+ 新特性 16（swipe 切换与请求体口径、裁剪全链、遥测开关、HTML 下载与转义、角色绑定注入、统计类目）+ 既有 8 套件回归全过。
+- **浅色主题设置弹窗显示不全修复**：弹窗高度原写死 560px——电脑屏上 20 项左侧导航要滚 400+px 才见「遥测」，浅色下系统滚动条又白底不可见，下部设置项像被裁掉。改为 `min(820px, 100dvh−48px)` 随视口增高、导航项压缩（40→34px、间距 4→2px）后 1280×860 视口 **零滚动全项可达**；导航与内容区显式 `scrollbar-color` + webkit 滑块配色，深浅两套主题滚动条都可见。
+- **开发者工具 × 酒馆深度耦合**：开发者工具新增「酒馆」页签，把每轮幕后组装摊开——生效卡（spec/字段 token 估算/开场白数/**当前状态条**）、**下一轮 system 全文**（宏已渲染，与真实请求同一 `planTavernTurn` 管线现算）、深度注记列表、**世界书逐条目命中统计**（按历史逐条重放，命中数+样例关键词）、人设来源徽章（inline/tavern/role/global 四级+失效回落）、采样预设（含全局默认回落）/上下文模板/正则计数、上下文预算（窗口/预算或「关闭截断」/system 与历史估算）、swipe 候选汇总。纯逻辑下沉 `tavern/inspect.ts`（8 项单测）。
+- **遥测「允许展示思维链」开关**：分享载荷的思维链从无条件携带改为开关控制（默认开=保持旧行为）；关闭后新建分享剔除 `c` 字段、查看页不再出现「已深度思考」，工具链与正文不受影响，旧链接照常可读，本地聊天展示不变。
+- **测试与验证**：`node --test` 743 项（+75：context-usage 5 / tavern-usage 5 / context-prune 15 / tavern-swipe 10 / tavern-status 12 / tavern-role-persona 10 / tavern-transcript 6 / tavern-inspect 8 / share 思维链 2 / macro +9 等）；Playwright 126 项：移动端 13（tab 高度/溢出/持久化）+ 新特性 16（swipe 切换与请求体口径、裁剪全链、遥测开关、HTML 下载与转义、角色绑定注入、统计类目）+ 追加轮 20（浅色弹窗零滚动、开发者工具酒馆面板全字段、思维链开关分享双向）+ 既有 8 套件回归全过。
 
 | 检查 | 结果 |
 | --- | --- |
-| `node --test`（733 项）/ `tsc --noEmit` / `oxlint`（430 文件）/ `pnpm build` | 通过 |
-| Playwright：移动端 13 + 2.7.47 新特性 16 + 既有酒馆/向导/分享/选人回归 77 | 106 项通过 |
+| `node --test`（743 项）/ `tsc --noEmit` / `oxlint`（428 文件）/ `pnpm build` | 通过 |
+| Playwright：移动端 13 + 新特性 16 + 追加轮 20 + 既有酒馆/向导/分享/选人回归 77 | 126 项通过 |

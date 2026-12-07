@@ -248,6 +248,8 @@ type Settings = {
   shareBurnAfterRead: boolean
   /** 分享/导出会话时是否附带压缩上下文摘要（2.7.47，设置 → 遥测） */
   shareIncludeSummary: boolean
+  /** 分享载荷是否包含思维链（2.7.47，设置 → 遥测；默认开=保持旧行为） */
+  shareIncludeThinking: boolean
   /** 分享链接有效期；过期检查在读取端做 */
   shareExpiry: ShareExpiry
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
@@ -420,6 +422,7 @@ const KEYS = {
   shareEncryption: 'chat-demo:share-encryption',
   shareBurnAfterRead: 'chat-demo:share-burn-after-read',
   shareIncludeSummary: 'chat-demo:share-include-summary',
+  shareIncludeThinking: 'chat-demo:share-include-thinking',
   shareExpiry: 'chat-demo:share-expiry',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
@@ -851,6 +854,7 @@ export const useSettings = create<Settings>(() => ({
   shareEncryption: initialShareEncryption(),
   shareBurnAfterRead: read(KEYS.shareBurnAfterRead) === 'true',
   shareIncludeSummary: read(KEYS.shareIncludeSummary) === 'true',
+  shareIncludeThinking: read(KEYS.shareIncludeThinking) !== 'false',
   shareExpiry: initialShareExpiry(),
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
@@ -1446,6 +1450,10 @@ export const setShareIncludeSummary = (shareIncludeSummary: boolean) => {
   write(KEYS.shareIncludeSummary, String(shareIncludeSummary))
   useSettings.setState({ shareIncludeSummary })
 }
+export const setShareIncludeThinking = (shareIncludeThinking: boolean) => {
+  write(KEYS.shareIncludeThinking, String(shareIncludeThinking))
+  useSettings.setState({ shareIncludeThinking })
+}
 
 export const setShareExpiry = (shareExpiry: ShareExpiry) => {
   write(KEYS.shareExpiry, shareExpiry)
@@ -1861,6 +1869,7 @@ export const resetSettings = () => {
     shareEncryption: 'none',
     shareBurnAfterRead: false,
     shareIncludeSummary: false,
+    shareIncludeThinking: true,
     shareExpiry: 'never',
     continueRefused: false,
     refusalEnabled: false,

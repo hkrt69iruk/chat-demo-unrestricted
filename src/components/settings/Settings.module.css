@@ -1,7 +1,10 @@
 .dialog {
   --modal-header-gap: 7px;
   width: 760px;
-  height: 560px;
+  /* 2.7.47：原 560px 写死导致电脑端导航/内容区过矮，浅色下滚动条又近乎不可见，
+     「遥测」等下部条目像被裁掉——改为随视口增高（上限 760px），小屏仍由 max-height 兜底 */
+  height: min(820px, calc(100vh - 48px));
+  height: min(820px, calc(100dvh - 48px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 19px 24px 22px;
@@ -18,7 +21,7 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 4px;
+  gap: 2px;
   width: 172px;
   min-height: 0;
   margin: 6px 12px 0 -12px;
@@ -26,6 +29,24 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
+  /* 浅色主题下系统默认滚动条白底不可见，显式给轨道与滑块配色（Firefox） */
+  scrollbar-color: var(--dsw-alias-border-l3, rgb(0 0 0 / 22%)) transparent;
+}
+
+.navigation::-webkit-scrollbar,
+.content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.navigation::-webkit-scrollbar-thumb,
+.content::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: var(--dsw-alias-border-l3, rgb(0 0 0 / 22%));
+}
+
+.navigation::-webkit-scrollbar-track,
+.content::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .navItem {
@@ -34,9 +55,9 @@
   gap: 8px;
   box-sizing: border-box;
   width: calc(100% - 8px);
-  min-height: 40px;
+  min-height: 34px;
   margin: 0 4px;
-  padding: 9px 10px 9px 8px;
+  padding: 6px 10px 6px 8px;
   border: none;
   border-radius: 12px;
   background-color: transparent;
@@ -75,6 +96,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  scrollbar-color: var(--dsw-alias-border-l3, rgb(0 0 0 / 22%)) transparent;
 }
 
 .cell {

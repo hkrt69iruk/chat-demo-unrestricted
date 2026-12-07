@@ -28,3 +28,10 @@
 .table th { position: sticky; top: 0; background: var(--dsw-specific-sidebar-fill); color: var(--dsw-alias-label-tertiary); }
 .empty { padding: 32px 12px; text-align: center; color: var(--dsw-alias-label-tertiary); }
 @media (max-width: 640px) { .table { font-size: 11px; } .table th, .table td { padding: 6px; } }
+/* 2.7.47 酒馆面板（TavernInspector） */
+.group { margin: 0 0 16px; }
+.groupTitle { margin: 0 0 6px; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; }
+.kvList { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--dsw-alias-bg-card); color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.statusBlock { box-sizing: border-box; max-width: 100%; margin-top: 4px; padding: 8px 10px; overflow: hidden; border: 1px dashed var(--dsw-alias-border-l2); border-radius: 8px; color: var(--dsw-alias-label-secondary); font: 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rawSmall { box-sizing: border-box; max-height: 300px; margin: 6px 0 0; padding: 10px; overflow: auto; scrollbar-gutter: stable; overflow-x: hidden; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

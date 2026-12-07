@@ -405,13 +405,26 @@ export const buildSharePayload = (
   expiresAt?: number,
   roles?: readonly string[],
   tavernName?: string,
-  compression?: SharedCompression | null
+  compression?: SharedCompression | null,
+  /** 2.7.47 设置 → 遥测「允许展示思维链」：false 时剔除每轮的 c 字段（旧链接读取不受影响） */
+  includeThinking = true
 ): SharedPayload => ({
   v: SHARE_PAYLOAD_VERSION,
   t: title.trim().slice(0, SHARE_MAX_TITLE_CHARS),
   at: now,
   ...(expiresAt === undefined || expiresAt <= 0 ? {} : { expiresAt }),
-  m: [...turns],
+  m: includeThinking
+    ? [...turns]
+    : turns.map((turn) => {
+        if (turn.r !== 'a' || turn.c === undefined) {
+          return turn
+        }
+        const stripped: SharedTurn = { r: turn.r, x: turn.x }
+        if (turn.k && turn.k.length > 0) {
+          stripped.k = turn.k
+        }
+        return stripped
+      }),
   ...(roles && roles.length
     ? {
         ro: roles

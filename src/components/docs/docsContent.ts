@@ -248,7 +248,7 @@ const zh: DocsDoc = {
           items: [
             '**URL 片段**（默认）：整段对话压缩后放进链接的 # 片段，不上传任何服务器，删除会话也不会让旧链接失效。代价是链接随内容变长：单轮通常 1–2 KB，微信、QQ 这类客户端超过约 2 KB 就可能截断，所以整条链接超过 16000 字符会直接拒绝；分享长会话请改用第三方粘贴。',
             '**第三方粘贴**：把同一段压缩载荷上传到粘贴服务（默认 enclosed），链接里只带一个短地址，因此链接短、长会话也能分享。代价是内容离开本机、由第三方公开托管，能否删除取决于服务方，分享前请确认没有隐私内容。读取时只放行 pastes.dev 与设置里填写的主机，避免构造出来的链接触发任意请求。',
-            '分享内容包含正文与思维链，另外（载荷 v2 起）包含**工具调用链摘要**（每步：展示名、完成 / 失败 / 已拒绝、截断后的参数摘要与结果摘录）与**角色名徽章**（该会话绑定的角色）；附件、用量、分支、系统提示词与人设原文仍不会出现在链接里；压缩摘要默认也不外发，需设置 → 遥测显式开启。正在生成（流式输出未结束）时不能进入分享模式；旧链接（v1）照常可读，只是不含工具与角色。',
+            '分享内容包含正文与思维链（思维链可由设置 → 遥测「允许展示思维链」关闭，关闭后新建分享不再携带），另外（载荷 v2 起）包含**工具调用链摘要**（每步：展示名、完成 / 失败 / 已拒绝、截断后的参数摘要与结果摘录）与**角色名徽章**（该会话绑定的角色）；附件、用量、分支、系统提示词与人设原文仍不会出现在链接里；压缩摘要默认也不外发，需设置 → 遥测显式开启。正在生成（流式输出未结束）时不能进入分享模式；旧链接（v1）照常可读，只是不含工具与角色。',
             '分享页是只读的：顶部标注「分享的对话」与 AI 生成提示，思维链默认折叠，代码块可以复制。',
             '点分享页底部的「继续对话」会把内容导入成本地新会话（消息 id 全部重建、不带用量），随后可以直接在输入框接着提问；「打开应用」只关闭分享页。',
             '**加密分享**（设置 → 遥测，POC，思路参考 enclosed）：第三方粘贴时先在本机压缩再加密，粘贴服务只保存密文，密钥只放在链接的 # 片段里。可选 AES-256-GCM、RSA-OAEP-3072、ECDH P-256 + HKDF-SHA-256、ML-KEM-768（后量子，FIPS 203）；RSA / ECDH / ML-KEM 的私钥同样在链接里，拿到链接即可解密。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。创建加密分享时还能设访问密码（PBKDF2-SHA256 迭代 210,000 次派生，密码不上传、链接只带盐）与有效期（1 小时 / 24 小时 / 7 天 / 30 天 / 永久，读取端检查），也可以两项都不设。',
@@ -894,13 +894,14 @@ const zh: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: '侧栏底部的「开发者工具」面向排查问题，分两个页签，只读当前会话，不会改写任何记录。',
+          text: '侧栏底部的「开发者工具」面向排查问题，分三个页签，只读当前会话，不会改写任何记录。',
         },
         {
           type: 'ul',
           items: [
             '**会话数据诊断**：以格式化 JSON 展示这个会话在本机 IndexedDB 里保存的原始对象，同时给出会话 ID、消息数与最近更新时间。可以确认某条字段到底有没有落库（例如 `usage`、`titleSource`、`archived`）。内容可能含私密对话与附件元数据，截图分享前先自己过一遍。',
             '**统计**：按轮 / 步列出每条助手回复的所属轮次、模型、上报的上下文输入 token、输出 token、缓存读取、本机记录的模型耗时、客户端与服务端工具调用数，以及模型 / 工具费用估算。缺失的历史 usage 或计时显示为 —，不会用估算值补造。',
+            '**酒馆**：酒馆会话的幕后组装全景——生效角色卡（spec / 字段 token 估算 / 开场白数 / 当前状态条）、下一轮 system 全文（宏已渲染，与真实请求同一管线现算）、深度注记、世界书逐条目命中统计（按历史重放，命中数与样例关键词）、人设来源（就地 / 酒馆人设 / 设置角色 / 全局四级）、采样预设与上下文模板、正则计数、上下文预算（窗口 / 截断预算或「关闭截断」）、swipe 候选汇总。非酒馆会话给出提示。',
             '手机端弹窗按动态视口（`dvh`）限高并在内部滚动，长 JSON 不会溢出到浏览器工具栏下方。',
             '会话归档：在会话的「…」菜单里归档后，会话从默认列表移到侧栏「查看归档」的归档列表，内容与附件都保留；再次取消归档即回到原分组。',
           ],
@@ -1360,7 +1361,7 @@ const en: DocsDoc = {
           items: [
             '**URL fragment** (default): the conversation is compressed into the link’s # fragment, never uploaded anywhere, and deleting the chat does not break old links. The cost is length: one round is usually 1–2 KB, and messengers such as WeChat or QQ can truncate anything over roughly 2 KB, so a link over 16,000 characters is refused; use a paste for long conversations.',
             '**Third-party paste**: the same compressed payload is uploaded to a paste service (enclosed by default), and the link only carries a short address, so it stays short and long chats fit. The trade-off is that the content leaves the device and is hosted publicly; whether it can be deleted depends on the provider, so check for private data before sharing. Opening a link only fetches from the allowed hosts (enclosed proxy, pastes.dev, Gist raw, your own custom endpoint), so crafted links cannot turn the page into an open proxy.',
-            'Links carry message text, thinking and — since payload v2 — **tool-step summaries** (display name, done / error / rejected, truncated argument digest and result excerpt) plus **character-name badges** for the session’s roles. Attachments, usage, branches, system prompts and persona texts still never appear in a link, and neither does the compressed summary unless Settings → Telemetry explicitly allows sharing it. Sharing is blocked while a reply streams; older v1 links still open, just without tools and roles.',
+            'Links carry message text and thinking — the latter can be switched off for new shares via Settings → Telemetry \u201callow showing chain of thought\u201d — plus, since payload v2, **tool-step summaries** (display name, done / error / rejected, truncated argument digest and result excerpt) plus **character-name badges** for the session’s roles. Attachments, usage, branches, system prompts and persona texts still never appear in a link, and neither does the compressed summary unless Settings → Telemetry explicitly allows sharing it. Sharing is blocked while a reply streams; older v1 links still open, just without tools and roles.',
             'The shared page is read-only: it shows a “Shared conversation” badge, the AI-content warning, thinking collapsed by default, and code blocks can be copied.',
             'The button at the bottom, “Continue chat”, imports the content into a new local chat (message IDs are rebuilt and usage is dropped), after which you can keep typing immediately; “Open app” just closes the shared page.',
             '**Encrypted sharing** (Settings → Telemetry, POC, modelled on enclosed): with a paste backend the payload is compressed and encrypted on this device, so the paste service only stores ciphertext and the key lives in the link’s # fragment. Choose AES-256-GCM, RSA-OAEP-3072, ECDH P-256 + HKDF-SHA-256 or ML-KEM-768 (post-quantum, FIPS 203); for RSA / ECDH / ML-KEM the private key is in the link as well, so whoever holds the link can decrypt. Insecure algorithms (RSA-PKCS#1 v1.5, 1024-bit RSA, ECB) are not offered. Creating an encrypted share can also set an access password (PBKDF2-SHA256 with 210,000 iterations; the password is never uploaded and only the salt travels in the link) and an expiry (1 hour / 24 hours / 7 days / 30 days / never, checked on read), or neither.',
@@ -2096,13 +2097,14 @@ const en: DocsDoc = {
       blocks: [
         {
           type: 'p',
-          text: 'Developer tools in the sidebar footer exist for troubleshooting. Two tabs, both read-only on the current chat and neither rewrites a record.',
+          text: 'Developer tools in the sidebar footer exist for troubleshooting. Three tabs, all read-only on the current chat and none rewrites a record.',
         },
         {
           type: 'ul',
           items: [
             '**Session data diagnostics**: shows the exact object this chat stores in local IndexedDB as formatted JSON, with the session ID, message count and last update. Use it to confirm whether a field really persisted (for example `usage`, `titleSource`, `archived`). The content can include private messages and attachment metadata — review it before sharing a screenshot.',
             '**Statistics**: lists every assistant step with its round/step index, model, reported context-input tokens, output tokens, cache reads, locally recorded model time, client and server tool-call counts, plus model and tool cost estimates. Missing historical usage or timing shows as — rather than a made-up estimate.',
+            '**Tavern**: the full behind-the-scenes assembly of a tavern chat — active cards (spec, per-field token estimates, greeting count, current status block), the next-turn system prompt (macros rendered, computed live through the same request pipeline), depth notes, per-entry world-book hit statistics replayed over history, persona provenance (inline / tavern / settings role / global), sampling preset and context template, regex counts, the context budget (window, truncation budget or truncation-off) and a swipe candidate summary. Non-tavern chats show a hint instead.',
             'On phones the dialog caps its height with the dynamic viewport (`dvh`) and scrolls internally, so long JSON never spills past the browser toolbar.',
             'Archiving: archiving a chat from its “…” menu moves it out of the default list into the sidebar’s View archive list; messages and attachments are kept, and unarchiving returns it to its original group.',
           ],

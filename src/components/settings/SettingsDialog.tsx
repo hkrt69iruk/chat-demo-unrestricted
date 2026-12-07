@@ -109,6 +109,7 @@ import {
   setShareBurnAfterRead,
   setShareExpiry,
   setShareIncludeSummary,
+  setShareIncludeThinking,
   setSharePasteService,
   setShareEnclosedEndpoint,
   setShareGistToken,
@@ -1193,6 +1194,7 @@ const TelemetrySettings = () => {
   const shareBurnAfterRead = useSettings((state) => state.shareBurnAfterRead)
   const shareExpiry = useSettings((state) => state.shareExpiry)
   const shareIncludeSummary = useSettings((state) => state.shareIncludeSummary)
+  const shareIncludeThinking = useSettings((state) => state.shareIncludeThinking)
   const sharePasteService = useSettings((state) => state.sharePasteService)
   const shareGistToken = useSettings((state) => state.shareGistToken)
   const shareEnclosedEndpoint = useSettings((state) => state.shareEnclosedEndpoint)
@@ -1509,6 +1511,18 @@ const TelemetrySettings = () => {
           />
         }
       />
+      <SettingCell
+        label={t('telemetryShareThinkingLabel')}
+        description={t('telemetryShareThinkingDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={shareIncludeThinking}
+            onChange={setShareIncludeThinking}
+            label={t('telemetryShareThinkingLabel')}
+          />
+        }
+      />
     </>
   )
 }
@@ -1524,6 +1538,7 @@ const ChangelogSetting = () => {
         'changelogV2747Context',
         'changelogV2747Couple',
         'changelogV2747Compress',
+        'changelogV2747Devtools',
         'changelogV2747Tavern',
         'changelogV2747Credit',
       ],

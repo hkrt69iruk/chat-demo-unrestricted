@@ -251,7 +251,9 @@ export const SessionView = ({
         [...roleNames, ...tavernNames].slice(0, 8),
         tavernName,
         // 需求5：默认不带摘要，只有设置里打开「允许分享包含压缩的上下文总结」才附带 cs
-        pickShareCompression(session.compression, settings.shareIncludeSummary)
+        pickShareCompression(session.compression, settings.shareIncludeSummary),
+        // 遥测「允许展示思维链」：关闭时分享剔除思维链（默认开=保持旧行为）
+        settings.shareIncludeThinking
       )
       const packed = packSharePayload(payload)
       if (packed.length > SHARE_MAX_PAYLOAD_CHARS) {
