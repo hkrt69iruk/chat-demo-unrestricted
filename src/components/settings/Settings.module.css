@@ -3,8 +3,8 @@
   width: 760px;
   /* 2.7.47：原 560px 写死导致电脑端导航/内容区过矮，浅色下滚动条又近乎不可见，
      「遥测」等下部条目像被裁掉——改为随视口增高（上限 760px），小屏仍由 max-height 兜底 */
-  height: min(820px, calc(100vh - 48px));
-  height: min(820px, calc(100dvh - 48px));
+  height: min(820px, calc(100vh - 32px));
+  height: min(820px, calc(100dvh - 32px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 19px 24px 22px;
@@ -21,10 +21,12 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 2px;
+  gap: 1px;
   width: 172px;
   min-height: 0;
-  margin: 6px 12px 0 -12px;
+  /* 2.7.47 追加：原 -12px 负 margin 吃掉一半弹窗 padding，左侧白边只剩 12px
+     与右侧 24px 不对称（用户反馈「白边缺」）；归零后导航与标题左缘对齐 */
+  margin: 6px 12px 0 0;
   padding-top: 4px;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -55,9 +57,9 @@
   gap: 8px;
   box-sizing: border-box;
   width: calc(100% - 8px);
-  min-height: 34px;
+  min-height: 28px;
   margin: 0 4px;
-  padding: 6px 10px 6px 8px;
+  padding: 3px 10px 3px 8px;
   border: none;
   border-radius: 12px;
   background-color: transparent;
