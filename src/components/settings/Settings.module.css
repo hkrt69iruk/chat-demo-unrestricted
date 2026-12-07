@@ -1,10 +1,9 @@
 .dialog {
   --modal-header-gap: 7px;
-  width: 760px;
-  /* 2.7.47：原 560px 写死导致电脑端导航/内容区过矮，浅色下滚动条又近乎不可见，
-     「遥测」等下部条目像被裁掉——改为随视口增高（上限 760px），小屏仍由 max-height 兜底 */
-  height: min(820px, calc(100vh - 32px));
-  height: min(820px, calc(100dvh - 32px));
+  /* 2.7.47 官方布局：宽扁弹窗（官方约 800×520），内容单页长滚动 */
+  width: 800px;
+  height: min(640px, calc(100vh - 80px));
+  height: min(640px, calc(100dvh - 80px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 19px 24px 22px;
@@ -21,7 +20,8 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 1px;
+  /* 2.7.47 官方布局：两项导航舒展间距（对齐官方字号与行距） */
+  gap: 8px;
   width: 172px;
   min-height: 0;
   /* 2.7.47 追加：原 -12px 负 margin 吃掉一半弹窗 padding，左侧白边只剩 12px
@@ -57,16 +57,16 @@
   gap: 8px;
   box-sizing: border-box;
   width: calc(100% - 8px);
-  min-height: 28px;
+  min-height: 44px;
   margin: 0 4px;
-  padding: 3px 10px 3px 8px;
+  padding: 10px 12px 10px 10px;
   border: none;
   border-radius: 12px;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: 15px;
+  line-height: 24px;
   text-align: left;
   cursor: pointer;
   user-select: none;
@@ -1479,4 +1479,32 @@
   line-height: 1.6;
   color: var(--dsw-alias-label-secondary);
   margin: 8px 0;
+}
+
+/* 2.7.47 官方布局：桌面端单页长滚动 */
+.longPage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.anchorSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  scroll-margin-top: 8px;
+}
+
+.sectionHeading {
+  margin: 0 0 4px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.sectionPlaceholder {
+  min-height: 96px;
 }
