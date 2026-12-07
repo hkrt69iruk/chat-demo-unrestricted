@@ -1,9 +1,9 @@
 .dialog {
   --modal-header-gap: 7px;
-  /* 2.7.47 官方布局：宽扁弹窗（官方约 800×520），内容单页长滚动 */
+  /* 2.7.47：20 项导航全量保留 + 零滚动可达；宽度对齐官方 800px */
   width: 800px;
-  height: min(640px, calc(100vh - 80px));
-  height: min(640px, calc(100dvh - 80px));
+  height: min(820px, calc(100vh - 32px));
+  height: min(820px, calc(100dvh - 32px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   padding: 19px 24px 22px;
@@ -20,8 +20,7 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  /* 2.7.47 官方布局：两项导航舒展间距（对齐官方字号与行距） */
-  gap: 8px;
+  gap: 1px;
   width: 172px;
   min-height: 0;
   /* 2.7.47 追加：原 -12px 负 margin 吃掉一半弹窗 padding，左侧白边只剩 12px
@@ -57,16 +56,16 @@
   gap: 8px;
   box-sizing: border-box;
   width: calc(100% - 8px);
-  min-height: 44px;
+  min-height: 28px;
   margin: 0 4px;
-  padding: 10px 12px 10px 10px;
+  padding: 3px 10px 3px 8px;
   border: none;
   border-radius: 12px;
   background-color: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 15px;
-  line-height: 24px;
+  line-height: 22px;
   text-align: left;
   cursor: pointer;
   user-select: none;

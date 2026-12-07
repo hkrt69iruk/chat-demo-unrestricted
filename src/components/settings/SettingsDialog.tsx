@@ -270,62 +270,6 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
   },
 ]
 
-/**
- * 2.7.47 官方布局：桌面端导航只有两项（通用设置 / 数据管理），
- * 其余分区按顺序渲染进「通用设置」单页长滚动；深链 openSettings(section)
- * 落到对应锚点，懒挂载避免 19 个分区一次性初始化（GPU 探测、图表、余额轮询）。
- */
-const longPageSections = sections.filter((item) => item.value !== 'data')
-const desktopNavSections = [sections[0], sections.find((item) => item.value === 'data') ?? sections[0]]
-
-const LazySection = ({
-  anchor,
-  label,
-  eager,
-  children,
-}: {
-  anchor: string
-  label: string
-  eager: boolean
-  children: ReactNode
-}) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(eager)
-  useEffect(() => {
-    if (eager) {
-      setVisible(true)
-    }
-  }, [eager])
-  useEffect(() => {
-    if (visible) {
-      return
-    }
-    const el = ref.current
-    if (!el) {
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '240px' }
-    )
-    observer.observe(el)
-    return () => {
-      observer.disconnect()
-    }
-  }, [visible])
-  return (
-    <div ref={ref} className={styles.anchorSection} data-settings-anchor={anchor}>
-      <h3 className={styles.sectionHeading}>{label}</h3>
-      {visible ? children : <div className={styles.sectionPlaceholder} aria-hidden />}
-    </div>
-  )
-}
-
 /** 手机端一级设置页：fakeseek 同款分组卡片列表，点行进二级页，标题栏左侧圆形返回钮 */
 const homeGroups: {
   label: TranslationKey
@@ -437,20 +381,6 @@ const SettingsContent = () => {
       ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [effectiveSection])
-  // 2.7.47 官方布局：桌面端深链 openSettings(section) 落到长页对应锚点
-  useEffect(() => {
-    if (isMobile || section === 'general' || section === 'home' || section === 'data') {
-      return
-    }
-    const timer = window.setTimeout(() => {
-      contentRef.current
-        ?.querySelector<HTMLElement>(`[data-settings-anchor="${section}"]`)
-        ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-    }, 80)
-    return () => {
-      window.clearTimeout(timer)
-    }
-  }, [isMobile, section])
   // 切换分组不丢失正在输入的 API Key 与导入状态
   const apiKeyEditor = useApiKeyEditor()
   const historyImport = useHistoryImport()
@@ -666,27 +596,23 @@ const SettingsContent = () => {
       >
         {isMobile ? null : (
           <div ref={navigationRef} role="tablist" className={styles.navigation}>
-            {desktopNavSections.map((item) => {
-              const selected = item.value === 'data' ? section === 'data' : section !== 'data'
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={clsx(styles.navItem, selected && styles.navItemActive)}
-                  onClick={() => setSettingsSection(item.value)}
-                >
-                  {item.icon}
-                  {t(item.label)}
-                </button>
-              )
-            })}
+            {sections.map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={section === item.value}
+                className={clsx(styles.navItem, section === item.value && styles.navItemActive)}
+                onClick={() => setSettingsSection(item.value)}
+              >
+                {item.icon}
+                {t(item.label)}
+              </button>
+            ))}
           </div>
         )}
         <div ref={contentRef} role="tabpanel" className={styles.content}>
-          {isMobile ? (
-            section === 'home' ? (
+          {isMobile && section === 'home' ? (
             <SettingsHome
               themeLabel={t(
                 themePreference === 'light'
@@ -697,26 +623,8 @@ const SettingsContent = () => {
               )}
               modelLabel={modelLabel(modelForHome)}
             />
-            ) : (
-              renderSectionBody(effectiveSection)
-            )
-          ) : section === 'data' ? (
-            <LazySection anchor="data" label={t('settingDialogAsideDataOptionLabel')} eager>
-              {renderSectionBody('data')}
-            </LazySection>
           ) : (
-            <div className={styles.longPage}>
-              {longPageSections.map((item) => (
-                <LazySection
-                  key={item.value}
-                  anchor={item.value}
-                  label={t(item.label)}
-                  eager={section === item.value}
-                >
-                  {renderSectionBody(item.value)}
-                </LazySection>
-              ))}
-            </div>
+            renderSectionBody(effectiveSection)
           )}
         </div>
       </Modal>
