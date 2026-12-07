@@ -29,6 +29,19 @@ export type SharedTurn = {
   k?: SharedTool[]
 }
 
+/**
+ * 压缩的上下文总结（2.7.47 需求5）：分享方开启「允许分享包含压缩的上下文总结」
+ * 且该会话已压缩时才附带；默认不分享，旧载荷没有该字段。
+ */
+export type SharedCompression = {
+  /** 摘要正文（截断到 SHARE_MAX_SUMMARY_CHARS） */
+  s: string
+  /** 摘要覆盖到的最后一条消息 id；来源不明时为空字符串 */
+  u: string
+  /** 被摘要替代的对话轮数；无法识别为 0 */
+  r: number
+}
+
 export type SharedPayload = {
   v: number
   t: string
@@ -40,6 +53,8 @@ export type SharedPayload = {
   ro?: string[]
   /** 酒馆信息（v3）：角色卡联合名；继续对话时本机有同名卡则自动绑定 */
   tv?: { n: string }
+  /** 上下文摘要（2.7.47）：可选字段，不加版本号——旧客户端按未知键忽略，新客户端按缺省处理 */
+  cs?: SharedCompression
 }
 
 /** 载荷版本；读取时不认识的版本按失效处理，方便以后升级格式 */
@@ -58,6 +73,10 @@ export const SHARE_MAX_TOOL_DETAIL_CHARS = 160
 export const SHARE_MAX_TOOL_RESULT_CHARS = 600
 /** 角色名个数与长度上限 */
 export const SHARE_MAX_ROLES = 8
+/** 上下文摘要正文字符上限（需求5：与单段正文同级冗余，超限截断） */
+export const SHARE_MAX_SUMMARY_CHARS = 20_000
+/** 摘要覆盖消息 id 字符上限（本地消息 id 远短于此，越界即视为来源不明） */
+const SHARE_MAX_SUMMARY_ID_CHARS = 80
 /** 标题字符上限 */
 export const SHARE_MAX_TITLE_CHARS = 120
 /** 整条链接的长度上限：微信、QQ 等客户端超过 2KB 就可能截断，留足余量并在超限时提示选少一些 */
@@ -156,6 +175,29 @@ const normalizeTurn = (value: unknown): SharedTurn | null => {
   return tools.length ? { ...base, k: tools } : base
 }
 
+/**
+ * 消毒外部载荷的 cs 字段：不是对象、正文缺失或全空白一律丢弃（返回 undefined）；
+ * 正文截断到 SHARE_MAX_SUMMARY_CHARS，非法类型的子字段回落缺省值而不是整体丢弃。
+ */
+const normalizeShareCompression = (value: unknown): SharedCompression | undefined => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined
+  }
+  const data = value as Record<string, unknown>
+  if (typeof data.s !== 'string' || data.s.trim() === '') {
+    return undefined
+  }
+  const rounds =
+    typeof data.r === 'number' && Number.isFinite(data.r) && data.r > 0
+      ? Math.min(1_000_000, Math.floor(data.r))
+      : 0
+  return {
+    s: data.s.slice(0, SHARE_MAX_SUMMARY_CHARS),
+    u: typeof data.u === 'string' ? data.u.slice(0, SHARE_MAX_SUMMARY_ID_CHARS) : '',
+    r: rounds,
+  }
+}
+
 /** 校验并收敛外部载荷：结构不对返回 null，字段超限截断 */
 export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
   if (typeof value !== 'object' || value === null) {
@@ -197,6 +239,7 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     tvRaw && typeof tvRaw === 'object' && typeof tvRaw.n === 'string'
       ? tvRaw.n.trim().slice(0, 80)
       : ''
+  const cs = normalizeShareCompression(data.cs)
   return {
     v: data.v,
     t: title,
@@ -205,6 +248,7 @@ export const normalizeSharePayload = (value: unknown): SharedPayload | null => {
     m: messages,
     ...(roles.length ? { ro: roles } : {}),
     ...(tvName === '' ? {} : { tv: { n: tvName } }),
+    ...(cs === undefined ? {} : { cs }),
   }
 }
 
@@ -332,13 +376,36 @@ export const unpackSharePayload = (bytes: Uint8Array): SharedPayload | null => {
   }
 }
 
+/**
+ * 会话压缩摘要 → 分享字段（需求5）：只有开关打开且会话确实有摘要才产出 cs。
+ * 摘要正文为空 / 全空白时同样不附带——宁可少分享，也不要带出一段没有内容的卡片。
+ * 入参按结构化最小形状取，避免 payload 依赖 chat/types 的完整 SessionCompression。
+ */
+export const pickShareCompression = (
+  compression:
+    | { summary: string; upToMessageId: string; rounds: number }
+    | null
+    | undefined,
+  includeSummary: boolean
+): SharedCompression | undefined => {
+  if (!includeSummary || !compression) {
+    return undefined
+  }
+  return normalizeShareCompression({
+    s: compression.summary,
+    u: compression.upToMessageId,
+    r: compression.rounds,
+  })
+}
+
 export const buildSharePayload = (
   title: string,
   turns: readonly SharedTurn[],
   now = Date.now(),
   expiresAt?: number,
   roles?: readonly string[],
-  tavernName?: string
+  tavernName?: string,
+  compression?: SharedCompression | null
 ): SharedPayload => ({
   v: SHARE_PAYLOAD_VERSION,
   t: title.trim().slice(0, SHARE_MAX_TITLE_CHARS),
@@ -354,6 +421,7 @@ export const buildSharePayload = (
       }
     : {}),
   ...(tavernName && tavernName.trim() !== '' ? { tv: { n: tavernName.trim().slice(0, 80) } } : {}),
+  ...(compression ? { cs: compression } : {}),
 })
 
 /** 分享页标题回退：没有标题时用第一段提问的前 40 字 */

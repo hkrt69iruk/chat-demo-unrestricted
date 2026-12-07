@@ -31,6 +31,11 @@ export type TavernCard = {
   avatar: string
   /** 卡内嵌世界书 id（导入 PNG character_book 时生成；可为空） */
   bookId?: string
+  /**
+   * 卡状态条（2.7.47 移植 ST status_block）：由助手回复里的 `<status>…</status>` 抽取写入，
+   * 下一轮作为 {{status}} 宏与卡状态注记回灌 system。旧数据缺省 = 无状态。
+   */
+  status?: string
   createdAt: number
   updatedAt: number
 }
@@ -146,6 +151,16 @@ export type MacroContext = {
   scenario?: string
   /** 最近一条消息文本（{{lastmessage}}），截断后传入 */
   lastMessage?: string
+  /** 卡描述（{{desc}}）；群聊为「## 卡名」分块拼接 */
+  desc?: string
+  /** 卡性格（{{personality}}）；群聊同上 */
+  personality?: string
+  /** 角色性别（{{identity}} 的性别段）；卡规范没有该字段时为空串 */
+  gender?: string
+  /** 身份短语（{{identity}}）；缺省时由 gender + personality/name 组装 */
+  identity?: string
+  /** 卡状态条（{{status}}）；由上一轮回复的 status 块抽取，缺省空串 */
+  status?: string
 }
 
 /**

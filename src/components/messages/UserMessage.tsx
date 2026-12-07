@@ -4,11 +4,12 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../app/viewport.js'
 import { IconEditOutline16 } from '../base/icons.js'
 import { getFileViewType, isImage } from '../../services/attachments.js'
-import { editMessage, retryUpload } from '../../services/chat/store.js'
+import { editMessage, retryUpload, setMessagePruned } from '../../services/chat/store.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { UserMessage as UserMessageType } from '../../services/chat/types.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
+import { showToast } from '../base/toastState.js'
 import { ensureApiKey } from '../settings/settingsDialogState.js'
 import {
   BranchSwitcher,
@@ -65,7 +66,21 @@ export const UserMessage = memo(function UserMessage({
   }
 
   return (
-    <div className={clsx(styles.container, isFirst && styles.isFirst, selecting && styles.selecting)}>
+    <div
+      className={clsx(
+        styles.container,
+        isFirst && styles.isFirst,
+        selecting && styles.selecting,
+        message.pruned && styles.pruned
+      )}
+      title={message.pruned && !selecting ? t('messagePrunedHint') : undefined}
+      data-pruned={message.pruned ? true : undefined}
+    >
+      {message.pruned && !selecting ? (
+        <span className={styles.prunedTag} data-pruned-tag aria-hidden>
+          ✂{t('messagePrunedBadge')}
+        </span>
+      ) : null}
       {message.files.length > 0 ? (
         <div
           className={clsx(
@@ -134,6 +149,20 @@ export const UserMessage = memo(function UserMessage({
                   onClick={() => {
                     setDraft(message.content)
                     setEditing(true)
+                  }}
+                />
+                <IconButton
+                  icon={<span className={styles.pruneIcon} aria-hidden>✂</span>}
+                  tooltip={message.pruned ? t('messageUnprune') : t('messagePrune')}
+                  tooltipPlacement="bottom"
+                  disabled={busy}
+                  className={clsx(message.pruned && styles.pruneActive)}
+                  onClick={() => {
+                    const next = !message.pruned
+                    if (setMessagePruned(sessionId, message.id, next)) {
+                      stopReadAloud()
+                      showToast({ key: next ? 'messagePrunedToast' : 'messageRestoredToast' })
+                    }
                   }}
                 />
               </div>

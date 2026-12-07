@@ -108,6 +108,7 @@ import {
   setShareEncryption,
   setShareBurnAfterRead,
   setShareExpiry,
+  setShareIncludeSummary,
   setSharePasteService,
   setShareEnclosedEndpoint,
   setShareGistToken,
@@ -1191,6 +1192,7 @@ const TelemetrySettings = () => {
   const shareEncryption = useSettings((state) => state.shareEncryption)
   const shareBurnAfterRead = useSettings((state) => state.shareBurnAfterRead)
   const shareExpiry = useSettings((state) => state.shareExpiry)
+  const shareIncludeSummary = useSettings((state) => state.shareIncludeSummary)
   const sharePasteService = useSettings((state) => state.sharePasteService)
   const shareGistToken = useSettings((state) => state.shareGistToken)
   const shareEnclosedEndpoint = useSettings((state) => state.shareEnclosedEndpoint)
@@ -1495,6 +1497,18 @@ const TelemetrySettings = () => {
           />
         }
       />
+      <SettingCell
+        label={t('telemetryShareSummaryLabel')}
+        description={t('telemetryShareSummaryDesc')}
+        status={null}
+        action={
+          <Switch
+            checked={shareIncludeSummary}
+            onChange={setShareIncludeSummary}
+            label={t('telemetryShareSummaryLabel')}
+          />
+        }
+      />
     </>
   )
 }
@@ -1503,6 +1517,17 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2747Title',
+      items: [
+        'changelogV2747Mobile',
+        'changelogV2747Context',
+        'changelogV2747Couple',
+        'changelogV2747Compress',
+        'changelogV2747Tavern',
+        'changelogV2747Credit',
+      ],
+    },
     {
       title: 'changelogV2746Title',
       items: [

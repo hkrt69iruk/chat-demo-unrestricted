@@ -593,8 +593,24 @@ export const StatsSettings = () => {
             <span className={styles.kpiLabel}>{t('statsExtrasAsrSeconds')}</span>
             <span className={styles.kpiValue}>{Math.round(voice.seconds)}</span>
           </div>
+          {/* 酒馆 AI 类目：小说转卡等一次性调用的 token 与费用，已计入上方总计 */}
+          <div className={styles.kpi}>
+            <span className={styles.kpiLabel}>{t('statsExtrasTavern')}</span>
+            <span className={styles.kpiValue}>
+              {formatTokens(
+                totals.tavern.input +
+                  totals.tavern.cacheRead +
+                  totals.tavern.cacheWrite +
+                  totals.tavern.output
+              )}{' '}
+              · {formatMoney(totals.tavern.cost)}
+            </span>
+          </div>
         </div>
         <div className={styles.note}>{t('statsExtrasHint')}</div>
+        {totals.tavern.requests > 0 ? (
+          <div className={styles.note}>{t('statsTavernNote')}</div>
+        ) : null}
       </section>
 
       <div className={settingsStyles.groupTitle}>{t('contextBreakdownTitle')}</div>

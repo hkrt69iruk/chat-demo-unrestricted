@@ -243,9 +243,12 @@ test('嵌套：内层先算，多层与同行多宏', () => {
 test('未知指令整条原样保留（ST 行为）', () => {
   assert.equal(renderMacro('{{unknown}}', ctx), '{{unknown}}')
   assert.equal(renderMacro('hi {{foo::1::2}} there', ctx), 'hi {{foo::1::2}} there')
+  // 2.7.47：{{personality}} 从「未知指令」升格为卡字段宏（缺字段按空串）；
+  // {{description}} 仍归上下文模板消费，宏层保持原样保留。
+  assert.equal(renderMacro('{{description}} 与 {{personality}}', ctx), '{{description}} 与 ')
   assert.equal(
-    renderMacro('{{description}} 与 {{personality}}', ctx),
-    '{{description}} 与 {{personality}}'
+    renderMacro('{{description}}｜{{personality}}', { ...ctx, personality: '冷静' }),
+    '{{description}}｜冷静'
   )
   assert.equal(renderMacro('{{upper::{{unknown}}}}', ctx), '{{upper::{{unknown}}}}')
   assert.equal(renderMacro('{{char}} 和 {{nope}}', ctx), 'Aria 和 {{nope}}')
@@ -307,4 +310,77 @@ test('splitParams：只按 :: 切，单 : 不切', () => {
   assert.deepEqual(splitParams('a::::b'), ['a', '', 'b'])
   assert.deepEqual(splitParams('url::https://example.com::1'), ['url', 'https://example.com', '1'])
   assert.deepEqual(splitParams('roll::2d6+1'), ['roll', '2d6+1'])
+})
+
+/* ---------------- 2.7.47 宏包补全：charIfNotUser / identity / desc / personality / month / year / isotime / status ---------------- */
+
+test('{{charIfNotUser}}：卡名与用户名不同返回卡名，相同返回空串', () => {
+  assert.equal(renderMacro('{{charIfNotUser}}', { charName: 'Aria', userName: 'Bob' }), 'Aria')
+  assert.equal(renderMacro('{{charIfNotUser}}', { charName: 'Bob', userName: 'Bob' }), '')
+  assert.equal(renderMacro('{{charIfNotUser}} 说', { charName: '', userName: 'Bob' }), ' 说')
+  // 大小写不敏感 + 空格容错
+  assert.equal(renderMacro('{{ CharIfNotUser }}', { charName: 'A', userName: 'B' }), 'A')
+})
+
+test('{{identity}}：性别 + 身份短语；卡没有性格时回落名字', () => {
+  assert.equal(
+    renderMacro('{{identity}}', { charName: '白露', personality: '寡言，重诺', gender: '女' }),
+    '女，寡言，重诺'
+  )
+  assert.equal(renderMacro('{{identity}}', { charName: '白露', personality: '' }), '白露')
+  assert.equal(
+    renderMacro('{{identity}}', { charName: '白露', personality: '  ', gender: ' ' }),
+    '白露'
+  )
+  // 显式 identity 优先于组装
+  assert.equal(
+    renderMacro('{{identity}}', { charName: '白露', personality: '寡言', identity: '伞匠' }),
+    '伞匠'
+  )
+})
+
+test('{{desc}} 与 {{personality}}：取卡字段，缺省空串', () => {
+  // 既有 ctx 没有 desc/personality 字段 → 按空串兜底，不抛异常
+  assert.equal(renderMacro('{{desc}}', ctx), '')
+  assert.equal(renderMacro('{{personality}}', ctx), '')
+  assert.equal(
+    renderMacro('{{desc}}/{{personality}}', {
+      charName: 'A',
+      userName: 'B',
+      desc: '描述正文',
+      personality: '性格正文',
+    }),
+    '描述正文/性格正文'
+  )
+  assert.equal(renderMacro('[{{desc}}][{{personality}}]', { charName: 'A', userName: 'B' }), '[][]')
+})
+
+test('{{desc}} 不劫持模板标记 {{description}}（交给上下文模板消费）', () => {
+  const out = renderMacro('{{description}}', { charName: 'A', userName: 'B', desc: 'D' })
+  assert.equal(out, '{{description}}')
+})
+
+test('{{status}}：取卡状态条，缺省空串', () => {
+  assert.equal(
+    renderMacro('状态：{{status}}', { charName: 'A', userName: 'B', status: '好感 12' }),
+    '状态：好感 12'
+  )
+  assert.equal(renderMacro('状态：{{status}}', { charName: 'A', userName: 'B' }), '状态：')
+})
+
+test('{{month}}/{{year}}/{{isotime}} 与日期宏同源（数值形状稳定）', () => {
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  assert.equal(renderMacro('{{month}}', ctx), pad(now.getMonth() + 1))
+  assert.equal(renderMacro('{{year}}', ctx), String(now.getFullYear()))
+  const iso = renderMacro('{{isotime}}', ctx)
+  assert.match(iso, /^\d{2}:\d{2}:\d{2}$/)
+  assert.equal(iso.slice(0, 5), `${pad(now.getHours())}:${pad(now.getMinutes())}`)
+})
+
+test('新宏参与嵌套与剥离：{{upper::{{identity}}}} 渲染，stripMacro 一并清掉', () => {
+  const scope = { charName: 'Aria', userName: 'Bob', personality: 'calm' }
+  assert.equal(renderMacro('{{upper::{{identity}}}}', scope), 'CALM')
+  assert.equal(stripMacro('{{identity}}{{desc}}{{status}}{{charIfNotUser}}'), '')
+  assert.equal(hasMacro('{{isotime}}'), true)
 })

@@ -95,6 +95,9 @@
 .actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
   gap: 10px;
   opacity: 0;
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
@@ -136,4 +139,34 @@
     background-color: var(--dsw-alias-interactive-bg-hover);
     --search-row-site-logo-color: var(--dsw-alias-interactive-bg-hover);
   }
+}
+
+/* 上下文裁剪（2.7.47 需求6）：正文、思考块与工具卡整体降透明度，
+   操作行（.bottom）保持原样可点；徽标沿用行内 flex，不引入横向滚动 */
+.message {
+  &.pruned > :not(.bottom) {
+    opacity: 0.45;
+  }
+}
+
+.prunedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  line-height: 18px;
+  user-select: none;
+}
+
+.pruneIcon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.pruneActive {
+  color: var(--dsw-alias-label-primary);
 }

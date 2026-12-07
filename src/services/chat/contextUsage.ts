@@ -18,7 +18,65 @@ const WINDOW: Record<string, number> = {
 /** 接口没有给出上下文窗口时按 128k 兜底 */
 const FALLBACK_WINDOW = 128_000
 
-export const contextWindowFor = (model: string): number => WINDOW[model] ?? FALLBACK_WINDOW
+/**
+ * DeepSeek 官方 API 全系模型已支持 1M 上下文（issue #14）：
+ * 内置表之外的 deepseek-* id（deepseek-chat / deepseek-reasoner 及带日期后缀的快照）
+ * 一律按 1M 计算，避免长会话在 128K 处白白截断。
+ */
+const DEEPSEEK_PREFIX = 'deepseek-'
+const DEEPSEEK_WINDOW = 1_000_000
+
+/**
+ * 自定义上下文窗口覆盖（2.7.47，设置 → 酒馆）：非 0 时对所有模型生效，
+ * 供第三方提供商 / 本地模型等内置表覆盖不到的场景。0 = 跟随内置表。
+ * 状态与用量缓存同键域，独立于 settings.ts，避免 chat 服务反向依赖设置模块。
+ */
+const OVERRIDE_KEY = 'chat-demo:context-window-override'
+
+type OverrideState = { tokens: number }
+
+const readOverride = (): number => {
+  try {
+    const parsed = Math.trunc(Number(localStorage.getItem(OVERRIDE_KEY)))
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+  } catch {
+    return 0
+  }
+}
+
+export const useContextWindowOverride = create<OverrideState>(() => ({
+  tokens: readOverride(),
+}))
+
+export const getContextWindowOverride = (): number => useContextWindowOverride.getState().tokens
+
+export const setContextWindowOverride = (tokens: number): void => {
+  const next = Number.isFinite(Number(tokens)) ? Math.max(0, Math.trunc(Number(tokens))) : 0
+  useContextWindowOverride.setState({ tokens: next })
+  try {
+    if (next === 0) {
+      localStorage.removeItem(OVERRIDE_KEY)
+    } else {
+      localStorage.setItem(OVERRIDE_KEY, String(next))
+    }
+  } catch {
+    // 存储不可用时本次会话内仍生效
+  }
+}
+
+export const contextWindowFor = (model: string): number => {
+  const override = getContextWindowOverride()
+  if (override > 0) {
+    return override
+  }
+  if (WINDOW[model] !== undefined) {
+    return WINDOW[model]
+  }
+  if (typeof model === 'string' && model.startsWith(DEEPSEEK_PREFIX)) {
+    return DEEPSEEK_WINDOW
+  }
+  return FALLBACK_WINDOW
+}
 
 const CACHE_KEY = 'chat-demo:context-usage'
 /** 只保留最近 200 个会话，避免键无限增长 */

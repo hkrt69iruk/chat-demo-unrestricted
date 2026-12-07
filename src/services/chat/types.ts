@@ -52,6 +52,11 @@ export type UserMessage = MessageBranch & {
   createdAt: number
   /** FIM 补全会话里本轮的后缀（prompt = content）；其它会话缺省 */
   fimSuffix?: string
+  /**
+   * 上下文裁剪（2.7.47 需求6）：true 表示这条消息不进入模型请求。
+   * 只影响组装，本地记录、界面展示与统计入口的原文都保留；缺省等价 false。
+   */
+  pruned?: boolean
 }
 
 /** 思考块：thinking_delta 累积，签名随 signature_delta 到达；历史轮次的思考服务端会丢弃，不回传 */
@@ -113,6 +118,13 @@ export type AssistantMessage = MessageBranch & {
   status: ReplyStatus
   /** 可识别的内容块按接收顺序排列；续写产生的块追加在已有块之后 */
   blocks: ReplyBlock[]
+  /**
+   * 酒馆多候选回复（2.7.47 移植 SillyTavern swipes）：每条是一个完整候选正文。
+   * 缺省 = 旧数据/非酒馆回复，按单候选处理；blocks 里的正文段始终是 swipeIndex 选中的那条。
+   */
+  swipes?: string[]
+  /** 当前选中候选的下标；缺省或越界按 0 */
+  swipeIndex?: number
   stopReason?: StopReason
   stopDetails?: StopDetails
   /** 最近一次请求的用量，续写后更新 */
@@ -139,6 +151,8 @@ export type AssistantMessage = MessageBranch & {
     /** 仅 upload：重新上传是否可能成功（网络、限流、服务端繁忙）；过大、格式不支持为 false */
     retryable?: boolean
   }
+  /** 上下文裁剪：与 UserMessage.pruned 同义，见 types 顶部说明 */
+  pruned?: boolean
 }
 
 export type Message = UserMessage | AssistantMessage

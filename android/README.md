@@ -15,17 +15,17 @@
 
 ## 产物
 
-`android/deepseek-unrestricted-2.7.46.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 316，使用
+`android/deepseek-unrestricted-2.7.47.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 317，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`fd2722ff8225dcdf538482d4e72ed098ee1849d5836b40064c89a866e38421ae`（约 113.6 MiB，119,135,302 字节）。
+SHA-256：`68b388a6bf9e7f7bd10ceaee1dc5f135d66cd5fdc5f8da827ea329e26bf25811`（约 113.6 MiB，119,155,782 字节）。
 
 ## 上传 Release
 
 APK 超过 GitHub 单文件 100 MB 限制，不能提交进仓库。构建后上传到 Release：
 
 ```sh
-gh release upload 2.7.46 android/deepseek-unrestricted-2.7.46.apk --clobber
+gh release upload 2.7.47 android/deepseek-unrestricted-2.7.47.apk --clobber
 ```
 
 ## 构建

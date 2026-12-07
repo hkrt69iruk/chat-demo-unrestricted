@@ -93,6 +93,11 @@ const normalizeMessage = (value: unknown): Message[] => {
     if (typeof message.fimSuffix !== 'string' || message.fimSuffix === '') {
       delete message.fimSuffix
     }
+    // 上下文裁剪位：旧记录没有该字段即未裁剪；非 true 的值（字符串 / 数字 / 对象）一律清掉，
+    // 避免脏数据让消息被静默排除在请求之外。
+    if (message.pruned !== true) {
+      delete message.pruned
+    }
     return [message]
   }
   if (value.role === 'assistant') {
@@ -119,6 +124,9 @@ const normalizeMessage = (value: unknown): Message[] => {
     }
     if (typeof message.betaPrefix !== 'string' || message.betaPrefix === '') {
       delete message.betaPrefix
+    }
+    if (message.pruned !== true) {
+      delete message.pruned
     }
     return [message]
   }

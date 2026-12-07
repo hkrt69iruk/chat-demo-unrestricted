@@ -246,6 +246,8 @@ type Settings = {
   shareEncryption: ShareEncryptionChoice
   /** 阅后即焚：链接第一次打开后在本机标记焚毁，再次打开提示已失效（POC） */
   shareBurnAfterRead: boolean
+  /** 分享/导出会话时是否附带压缩上下文摘要（2.7.47，设置 → 遥测） */
+  shareIncludeSummary: boolean
   /** 分享链接有效期；过期检查在读取端做 */
   shareExpiry: ShareExpiry
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
@@ -417,6 +419,7 @@ const KEYS = {
   shareGistToken: 'chat-demo:share-gist-token',
   shareEncryption: 'chat-demo:share-encryption',
   shareBurnAfterRead: 'chat-demo:share-burn-after-read',
+  shareIncludeSummary: 'chat-demo:share-include-summary',
   shareExpiry: 'chat-demo:share-expiry',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
@@ -460,6 +463,19 @@ const write = (key: string, value: string | null) => {
     // 其他设置在存储不可用时仍可只在内存中生效。
     return false
   }
+}
+
+/** 酒馆上下文填充上限：0 = 关闭自动截断；其余钳到 10–100；非法/缺省回落 80 */
+const clampContextPercent = (raw: string | null): number => {
+  const parsed = Number(raw)
+  if (raw === null || !Number.isFinite(parsed)) {
+    return 80
+  }
+  const value = Math.trunc(parsed)
+  if (value <= 0) {
+    return 0
+  }
+  return Math.min(100, Math.max(10, value))
 }
 
 const initialApiKeyStorage: ApiKeyStorage = (() => {
@@ -794,10 +810,8 @@ export const useSettings = create<Settings>(() => ({
     Math.max(1, Math.trunc(Number(read(KEYS.tavernBudgetTokens)) || 1024))
   ),
   tavernBudgetPercent: read(KEYS.tavernBudgetPercent) === 'true',
-  tavernContextPercent: Math.min(
-    100,
-    Math.max(10, Math.trunc(Number(read(KEYS.tavernContextPercent)) || 80))
-  ),
+  // 2.7.47：0 = 关闭酒馆自动截断（保住 DeepSeek 前缀缓存），故解析不能用 ||80 吞掉 0
+  tavernContextPercent: clampContextPercent(read(KEYS.tavernContextPercent)),
   tavernRecursiveScan: read(KEYS.tavernRecursiveScan) === 'true',
   tavernTrimIncomplete: read(KEYS.tavernTrimIncomplete) === 'true',
   tavernMarkdown: read(KEYS.tavernMarkdown) !== 'false',
@@ -836,6 +850,7 @@ export const useSettings = create<Settings>(() => ({
   ),
   shareEncryption: initialShareEncryption(),
   shareBurnAfterRead: read(KEYS.shareBurnAfterRead) === 'true',
+  shareIncludeSummary: read(KEYS.shareIncludeSummary) === 'true',
   shareExpiry: initialShareExpiry(),
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
@@ -1236,7 +1251,9 @@ export const setTavernBudgetPercent = (tavernBudgetPercent: boolean) => {
   useSettings.setState({ tavernBudgetPercent })
 }
 export const setTavernContextPercent = (tavernContextPercent: number) => {
-  const next = Math.min(100, Math.max(10, Math.trunc(Number(tavernContextPercent) || 80)))
+  const next = clampContextPercent(
+    Number.isFinite(Number(tavernContextPercent)) ? String(Math.trunc(Number(tavernContextPercent))) : null
+  )
   write(KEYS.tavernContextPercent, String(next))
   useSettings.setState({ tavernContextPercent: next })
 }
@@ -1424,6 +1441,10 @@ export const setShareEncryption = (shareEncryption: ShareEncryptionChoice) => {
 export const setShareBurnAfterRead = (shareBurnAfterRead: boolean) => {
   write(KEYS.shareBurnAfterRead, String(shareBurnAfterRead))
   useSettings.setState({ shareBurnAfterRead })
+}
+export const setShareIncludeSummary = (shareIncludeSummary: boolean) => {
+  write(KEYS.shareIncludeSummary, String(shareIncludeSummary))
+  useSettings.setState({ shareIncludeSummary })
 }
 
 export const setShareExpiry = (shareExpiry: ShareExpiry) => {
@@ -1839,6 +1860,7 @@ export const resetSettings = () => {
     shareGistToken: '',
     shareEncryption: 'none',
     shareBurnAfterRead: false,
+    shareIncludeSummary: false,
     shareExpiry: 'never',
     continueRefused: false,
     refusalEnabled: false,

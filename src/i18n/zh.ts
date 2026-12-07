@@ -2765,6 +2765,19 @@ export const zh = {
   changelogV276Pybot:
     'NanoVM 工具链新增 PyBot 超级专家系统：纯 Python 规则聊天机器人（约 64 万行，无模型权重），安装内置快照后可用 pybot -i 连续对话、pybot -p 单次提问或管道输入；交互模式支持 /reset 与 /exit，实测加载约 6–8 秒、每轮 2–5 秒',
   // —— 酒馆模式（SillyTavern 移植，2.7.45）——
+  changelogV2747Title: 'v2.7.47 · 2026-12',
+  changelogV2747Mobile:
+    '手机端酒馆页签栏根治：窄屏不再把「小说转卡」压成逐字竖排——页签文字禁折、整行换行，390px 视口 8 个页签全部完整可读且零横向滚动条；≤720px 收紧留白、弹窗 dvh 封顶、固定宽度全部钳位',
+  changelogV2747Context:
+    'DeepSeek 1M 上下文（issue #14）：所有 deepseek-* 模型按 1M token 计窗口，占用环与截断预算随之放大；设置 → 酒馆新增自定义上下文窗口覆盖（0=跟随内置）；上下文占用上限可设 0=完全关闭自动截断——请求前缀不再滑动，服务端前缀缓存逐轮命中，长团配合手动压缩',
+  changelogV2747Couple:
+    '设置-角色 × 酒馆对话耦合：酒馆会话人设下拉分「酒馆人设 / 设置角色」两组，选中即实时绑定（角色 prompt 注入 persona 槽、角色名作 {{user}}）；人设页「从设置角色导入」一键快照；酒馆 AI 全部消耗（小说向导/润色等）计入统计与计费——用量账本 v4 独立类目 + 统计弹窗「其中酒馆 AI」+ 设置统计「酒馆 AI」KPI 卡',
+  changelogV2747Compress:
+    '压缩与裁剪：设置 → 遥测新增「允许分享包含压缩的上下文总结」——开启时分享载荷附带摘要（只读折叠卡渲染），关闭时绝不外发；参考 dsh-context 的 Prune 语义引入 ✂ 上下文裁剪：任意消息可移出模型请求（本地保留、降透明度徽标），主请求/酒馆/Beta/标题/统计全口径生效',
+  changelogV2747Tavern:
+    '酒馆深度移植：Swipe 多回复——重新生成追加候选（≤12）不再覆盖，◀N/M▶ 切换只重写正文，请求/复制/导出跟随当前候选，最右再滑=补生成，失败自动回滚；<status> 状态条自动剥离入卡并经 {{status}} 回注；宏引擎 +8 指令（{{charIfNotUser}} {{identity}} {{desc}} {{personality}} {{month}} {{year}} {{isotime}} {{status}}）；HTML 转录导出（自包含深色气泡页，零脚本）',
+  changelogV2747Credit:
+    '鸣谢：上下文裁剪与 Prune 事件语义参考 dsh-context（DeepSeek Harness 插件）；1M 上下文与截断开关来自 issue #14 的精确分析——感谢 ApofisDark。',
   changelogV2746Title: 'v2.7.46 · 2026-12',
   changelogV2746Features:
     '酒馆深度移植二期（rolecard-editor）：世界书条目新增概率 / 包含组 / 组权重 / 粘性 / 冷却 / 延迟——概率与组竞争在真实对话运行时生效，全部规则在新增的「触发模拟」面板里逐轮可视化（贴一段模拟对话即可看到每轮哪些条目激活、命中在哪条消息、为什么被跳过）；卡片编辑器新增「快速设定」（勾选外貌/性格/说话方式/关系等栏目，按纯文本/YAML/W++/XML 四种写法生成描述骨架并追加）、「掷骰起名」（现代/古风/日式/西幻四风格，自动避开烂俗名）与「前端卡预览」（整卡渲染为独立 HTML 实时预览，前端卡开场白自动识别标注）',
@@ -2913,7 +2926,10 @@ export const zh = {
   tavernSettingsContextTitle: '上下文与截断',
   tavernSettingsContextPercent: '上下文占用上限',
   tavernSettingsContextPercentDesc:
-    '按当前模型上下文窗口计算：酒馆会话组装后若超过该百分比，从最旧消息开始截断，保证不超窗。',
+    '按当前模型上下文窗口计算：酒馆会话组装后若超过该百分比，从最旧消息开始截断，保证不超窗。设为 0 可完全关闭自动截断——请求前缀不再滑动，DeepSeek 服务端前缀缓存逐轮命中，适合长团。',
+  tavernSettingsContextWindow: '自定义上下文窗口',
+  tavernSettingsContextWindowDesc:
+    'DeepSeek 官方模型已按 1M 上下文计算；其他提供商 / 自定义模型可在此覆盖窗口大小（token，0 = 跟随内置）。占用环、截断预算与成本估算都读这一值。',
   tavernSettingsOutputTitle: '输出处理',
   tavernSettingsTrimIncomplete: '裁掉不完整句',
   tavernSettingsTrimIncompleteDesc:
@@ -3166,4 +3182,45 @@ export const zh = {
   latestReminderLanguage: '中文',
   settingsLocaleZhCN: '简体中文',
   settingsLocaleEnUS: 'English',
+  statsWeekTavern: '其中酒馆 AI：{tokens} tokens · {cost}',
+  statsExtrasTavern: '酒馆 AI',
+  statsTavernNote: '酒馆一次性调用（小说转卡、卡片润色等）已计入总计；本地模型用量按字符估算。',
+  // __KEYS_BILLING__（2.7.47 酒馆 AI 计费：新键插在本行上方）
+  // ===== 2.7.47 需求5：压缩摘要分享 =====
+  telemetryShareSummaryLabel: '允许分享包含压缩的上下文总结',
+  telemetryShareSummaryDesc:
+    '默认关闭。开启后，已压缩的会话在创建分享链接时会附带上下文摘要，收件人可在分享页展开查看；附件、思维链与用量仍不随链接外发。',
+  sharedSummaryTitle: '上下文摘要',
+  sharedSummaryRounds: '已压缩 {rounds} 轮较早的对话',
+  // ===== 2.7.47 需求6：上下文裁剪 =====
+  messagePrune: '从上下文裁剪',
+  messageUnprune: '放回上下文',
+  messagePrunedBadge: '已裁剪',
+  messagePrunedHint: '这条消息不会发送给模型；本地记录与界面仍保留原文，点 ✂ 可放回上下文',
+  messagePrunedToast: '已从上下文裁剪该消息',
+  messageRestoredToast: '已把该消息放回上下文',
+  // __KEYS_COMPRESS__（2.7.47 压缩分享/上下文裁剪：新键插在本行上方）
+  tavernSessionPersona: '人设',
+  tavernPersonaFollowGlobal: '跟随全局人设',
+  tavernPersonaRoleOption: '{name}（设置角色）',
+  tavernPersonaRoleGroup: '设置角色',
+  tavernImportFromRoles: '从设置角色导入',
+  tavernImportRolePick: '选择要导入的角色',
+  tavernImportRoleEmpty: '设置里还没有带人设提示词的角色',
+  tavernImportRoleDone: '已导入人设「{name}」',
+  tavernImportRoleFailed: '该角色没有可导入的人设提示词',
+  tavernImportRoleLimit: '人设数量已达上限（最多 {count} 条）',
+  tavernSwipePrevious: '上一个回复候选',
+  tavernSwipeNext: '下一个回复候选',
+  tavernSwipeGenerate: '再要一个回复',
+  tavernSwipeHint: '{current} / {total} 个候选',
+  tavernExportHtml: '导出 HTML 转录',
+  tavernExportHtmlDone: '已导出 HTML 转录',
+  tavernExportHtmlFailed: '没有可导出的对话内容',
+  tavernTranscriptCharacters: '角色',
+  tavernTranscriptPersons: '用户',
+  tavernTranscriptGenerated: '生成于',
+  tavernTranscriptTurns: '条',
+  tavernTranscriptEmpty: '（无内容）',
+  // __KEYS_TAVERNX__（2.7.47 角色耦合/swipe/宏/导出：新键插在本行上方）
 } as const

@@ -11,6 +11,10 @@ declare const styles: {
   readonly "continueButton": string;
   readonly "summary": string;
   readonly "summaryActive": string;
+  readonly "pruned": string;
+  readonly "prunedTag": string;
+  readonly "pruneIcon": string;
+  readonly "pruneActive": string;
 };
 export = styles;
 

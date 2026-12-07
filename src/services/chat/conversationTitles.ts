@@ -1,4 +1,4 @@
-import { getVisibleMessages } from './branches.js'
+import { getRequestHistory, getVisibleMessages } from './branches.js'
 import type { Session } from './types.js'
 
 /**
@@ -92,7 +92,8 @@ export const fallbackSessionTitle = (
 
 /** 收集当前分支上所有有文字内容的用户消息。 */
 export const collectConversationTitleMessages = (session: Session): ConversationTitleMessage[] => {
-  const visible = getVisibleMessages(session)
+  // 上下文裁剪（2.7.47 需求6）：标题请求同样是发给模型的，被裁剪的提问不参与拟题
+  const visible = getRequestHistory(getVisibleMessages(session))
   const messages: ConversationTitleMessage[] = []
   let seq = 1
   for (const message of visible) {

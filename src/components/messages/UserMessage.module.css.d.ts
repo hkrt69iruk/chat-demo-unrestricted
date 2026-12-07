@@ -10,6 +10,10 @@ declare const styles: {
   readonly "editor": string;
   readonly "textarea": string;
   readonly "editorActions": string;
+  readonly "pruned": string;
+  readonly "prunedTag": string;
+  readonly "pruneIcon": string;
+  readonly "pruneActive": string;
 };
 export = styles;
 

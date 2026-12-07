@@ -16,14 +16,17 @@ import {
   continueReply,
   editReplyContent,
   regenerateReply,
+  regenerateTavernSwipe,
   revertReplyContent,
+  setMessagePruned,
+  swipeTavernReply,
 } from '../../services/chat/store.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { applySTMs, getEnabledModules } from '../../services/unrestricted/stm.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
-import { IconShareOutline16 } from '../base/icons.js'
+import { IconChevronRightOutline14, IconShareOutline16 } from '../base/icons.js'
 import { requestShareSelect } from '../share/shareSelectState.js'
 import { Button } from '../base/Button.js'
 import { showToast } from '../base/toastState.js'
@@ -44,6 +47,7 @@ import {
   type MessageVersions,
   type SelectMessageVersion,
 } from './BranchSwitcher.js'
+import branchStyles from './BranchSwitcher.module.css'
 import styles from './AssistantMessage.module.css'
 
 const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
@@ -116,6 +120,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   // 失败、拒绝与模板提示没有可改写的模型正文；生成中不允许改写。
   const editable =
     !streaming && !refused && message.status !== 'error' && notice?.presentation !== 'response'
+  // 酒馆多候选（2.7.47 swipe）：只有带候选列表的回复才显示 ◀N/M▶；旧消息无字段 = 单候选
+  const swipeTotal = message.swipes?.length ?? 0
+  const swipeIndex = Math.min(Math.max(message.swipeIndex ?? 0, 0), Math.max(swipeTotal - 1, 0))
   if (editing) {
     return (
       <div className={styles.message}>
@@ -145,7 +152,11 @@ export const AssistantMessage = memo(function AssistantMessage({
     )
   }
   return (
-    <div className={styles.message}>
+    <div
+      className={clsx(styles.message, message.pruned && styles.pruned)}
+      title={message.pruned ? t('messagePrunedHint') : undefined}
+      data-pruned={message.pruned ? true : undefined}
+    >
       {message.customCot && message.thinking === false ? (
         <InjectedCot text={message.customCot} streaming={streaming} />
       ) : null}
@@ -232,7 +243,45 @@ export const AssistantMessage = memo(function AssistantMessage({
       ) : null}
       {streaming || selecting ? null : (
         <div className={styles.bottom}>
+          {message.pruned ? (
+            <span className={styles.prunedTag} data-pruned-tag aria-hidden>
+              ✂{t('messagePrunedBadge')}
+            </span>
+          ) : null}
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
+          {swipeTotal > 1 ? (
+            <div
+              className={branchStyles.switcher}
+              aria-label={t('tavernSwipeHint', { current: swipeIndex + 1, total: swipeTotal })}
+            >
+              <IconButton
+                icon={<IconChevronRightOutline14 />}
+                className={branchStyles.previous}
+                tooltip={t('tavernSwipePrevious')}
+                tooltipPlacement="bottom"
+                disabled={busy}
+                onClick={() => swipeTavernReply(sessionId, message.id, -1)}
+              />
+              <span className={branchStyles.count}>
+                {swipeIndex + 1} / {swipeTotal}
+              </span>
+              <IconButton
+                icon={<IconChevronRightOutline14 />}
+                tooltip={
+                  swipeIndex >= swipeTotal - 1 ? t('tavernSwipeGenerate') : t('tavernSwipeNext')
+                }
+                tooltipPlacement="bottom"
+                disabled={busy}
+                onClick={() => {
+                  // 已在最右候选时「向右」即再要一个回复：在当前消息上追加新候选，不覆盖旧的
+                  if (swipeTavernReply(sessionId, message.id, 1) === 'generate') {
+                    stopReadAloud()
+                    void regenerateTavernSwipe(sessionId, message.id)
+                  }
+                }}
+              />
+            </div>
+          ) : null}
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
             {copyText ? <CopyButton text={copyText} /> : null}
             <IconButton
@@ -290,6 +339,20 @@ export const AssistantMessage = memo(function AssistantMessage({
               onClick={() => {
                 stopReadAloud()
                 regenerateReply(sessionId, message.id)
+              }}
+            />
+            <IconButton
+              icon={<span className={styles.pruneIcon} aria-hidden>✂</span>}
+              tooltip={message.pruned ? t('messageUnprune') : t('messagePrune')}
+              tooltipPlacement="bottom"
+              disabled={busy}
+              className={clsx(message.pruned && styles.pruneActive)}
+              onClick={() => {
+                const next = !message.pruned
+                if (setMessagePruned(sessionId, message.id, next)) {
+                  stopReadAloud()
+                  showToast({ key: next ? 'messagePrunedToast' : 'messageRestoredToast' })
+                }
               }}
             />
             <RoundCostButton message={message} />

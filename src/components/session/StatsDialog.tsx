@@ -372,6 +372,20 @@ const StatsContent = () => {
                 </span>
                 <span>{t('statsWeekCost', { cost: formatMoney(weekTotals.cost) })}</span>
                 <span>{t('statsWeekRequests', { requests: weekTotals.requests })}</span>
+                {/* 酒馆 AI 是周总计的子集类目（小说转卡等一次性调用），仅在非零时列出 */}
+                {weekTotals.tavern.requests > 0 ? (
+                  <span>
+                    {t('statsWeekTavern', {
+                      tokens: formatTokens(
+                        weekTotals.tavern.input +
+                          weekTotals.tavern.cacheRead +
+                          weekTotals.tavern.cacheWrite +
+                          weekTotals.tavern.output
+                      ),
+                      cost: formatMoney(weekTotals.tavern.cost),
+                    })}
+                  </span>
+                ) : null}
               </div>
             </div>
             <div className={styles.note}>{t('statsWeekHint')}</div>

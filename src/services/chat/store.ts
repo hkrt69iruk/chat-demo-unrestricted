@@ -16,6 +16,7 @@ import { activeRole, BASIC_ROLE_ID, getRole, useRoles } from '../companion.js'
 import { bindSubsessionApi, type SubsessionBrief } from './subsession.js'
 import {
   applyTavernNotes,
+  bindRolePersona,
   bindTavernSettings,
   planTavernTurn,
   startTavernChatSeed,
@@ -27,8 +28,26 @@ import {
 } from './tavernTurn.js'
 import { applyPromptRegex, applyResponseRegex } from '../tavern/regex.js'
 import { createStHeader, serializeStChat, turnsToStMessages } from '../tavern/stchat.js'
+import {
+  appendSwipe,
+  canSwipeForward,
+  currentSwipeText,
+  normalizeSwipes,
+  seedSwipes,
+  shiftSwipe,
+  type SwipeState,
+} from '../tavern/swipes.js'
+import { extractStatus, hasStatusBlock } from '../tavern/tavernStatus.js'
+import { buildTavernHtmlTranscript, transcriptFilename } from '../tavern/transcript.js'
+import type { TavernTranscriptTurn } from '../tavern/transcript.js'
 import { useTavern } from '../tavern/tavernStore.js'
-import type { AuthorNote, QuickReply, RegexScript, SessionTavern } from '../tavern/types.js'
+import type {
+  AuthorNote,
+  QuickReply,
+  RegexScript,
+  SessionTavern,
+  TavernCard,
+} from '../tavern/types.js'
 import {
   dedupeRoleIds,
   groupSystemPrompt,
@@ -125,7 +144,13 @@ import { applyParseltongue } from '../unrestricted/parseltongue.js'
 import { depthDirective, jailbreakSystemPrompt } from '../unrestricted/prompts.js'
 import { looksLikeRefusal } from '../unrestricted/refusal.js'
 import { applyHallOfFameCombo, HALL_OF_FAME } from '../unrestricted/libertas.js'
-import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
+import {
+  appendBranch,
+  getRequestHistory,
+  getVisibleMessages,
+  normalizeSession,
+  selectVersion,
+} from './branches.js'
 import * as db from './db.js'
 import {
   clearAllDrafts,
@@ -373,6 +398,44 @@ bindTavernSettings(() => {
     tavernDefaultTemplateId: state.tavernDefaultTemplateId,
   }
 })
+
+/**
+ * 把「设置 → 角色」绑定给酒馆人设解析（2.7.47 需求3，personaId = `role:<id>`）。
+ * 默认角色（deepseek）没有 prompt，按「未命中」处理，让酒馆回落全局 persona。
+ */
+bindRolePersona((roleId) => {
+  const role = useRoles.getState().roles.find((item) => item.id === roleId)
+  if (!role || role.id === BASIC_ROLE_ID) {
+    return null
+  }
+  return { id: role.id, name: role.name, gender: role.gender, prompt: role.prompt }
+})
+
+/**
+ * 剥离回复正文里的 status 块（2.7.47 状态条移植）：
+ * 正文经 rewriteReplyBlocks 重写（思考块、工具块原样保留），返回新回复与抽出的状态。
+ * 没有状态块时返回 null，调用方据此跳过写回与落盘。
+ */
+const stripReplyStatus = (
+  reply: AssistantMessage
+): { reply: AssistantMessage; status: string } | null => {
+  const text = getReplyAnswerText(reply)
+  if (text === '' || !hasStatusBlock(text)) {
+    return null
+  }
+  const parsed = extractStatus(text)
+  if (parsed.text === text) {
+    return null
+  }
+  const blocks = rewriteReplyBlocks(reply.blocks, {
+    thinking: getReplyThinking(reply),
+    text: parsed.text,
+  })
+  if (blocks === reply.blocks) {
+    return null
+  }
+  return { reply: { ...reply, blocks }, status: parsed.status ?? '' }
+}
 
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
 const titleRequests = new Set<AbortController>()
@@ -1239,6 +1302,8 @@ export const importTavernStChat = (input: {
   }
   const now = Date.now()
   const ids = turns.map(() => createId())
+  // 导入的 ST 聊天可能自带 status 块：同样剥离并回填主卡，避免旧标签混进正文与后续请求
+  let importedStatus = ''
   const messages = turns.map((turn, index): Message => {
     const base = {
       id: ids[index],
@@ -1253,7 +1318,13 @@ export const importTavernStChat = (input: {
     if (turn.thinking !== undefined && turn.thinking.trim() !== '') {
       blocks.push({ type: 'thinking', thinking: turn.thinking })
     }
-    blocks.push({ type: 'text', text: turn.text })
+    const parsed = hasStatusBlock(turn.text) ? extractStatus(turn.text) : null
+    if (parsed?.status) {
+      importedStatus = parsed.status
+    }
+    // 整条只有状态块时保留原文，别把导入的消息清成空行
+    const body = parsed && parsed.text.trim() !== '' ? parsed.text : turn.text
+    blocks.push({ type: 'text', text: body })
     return {
       ...base,
       role: 'assistant',
@@ -1284,6 +1355,10 @@ export const importTavernStChat = (input: {
     sessionCache: { ...state.sessionCache, [session.id]: session },
     activeId: session.id,
   }))
+  // 导入聊天里最后一条状态回填主卡：下一轮 {{status}} 与状态注记据此继续
+  if (importedStatus !== '') {
+    useTavern.getState().setCardStatus(input.cardId, importedStatus)
+  }
   persist(session.id)
   trimSessionCache()
   return session.id
@@ -1334,6 +1409,88 @@ export const buildTavernChatExport = (
     filename: `${safeName} - ${new Date().toISOString().slice(0, 10)}.jsonl`,
     text: serializeStChat(header, messages),
   }
+}
+
+/**
+ * 切换酒馆会话的人设（2.7.47 需求3）：personaId 取酒馆人设库 id，
+ * 或 `role:<companionRoleId>` 直接指向「设置 → 角色」；传 null 回到跟随全局人设。
+ * 会话就地文本 persona 优先级更高，切人设时一并清空，否则会出现「选了没生效」。
+ */
+export const setSessionTavernPersona = (sessionId: string, personaId: string | null): boolean => {
+  const session = getSession(sessionId)
+  if (!session?.tavern) {
+    return false
+  }
+  updateSession(sessionId, (state) =>
+    state.tavern
+      ? {
+          ...state,
+          updatedAt: Date.now(),
+          tavern: {
+            ...state.tavern,
+            persona: '',
+            ...(personaId ? { personaId } : { personaId: undefined }),
+          },
+        }
+      : state
+  )
+  persist(sessionId)
+  return true
+}
+
+/**
+ * 酒馆会话导出 HTML 转录（2.7.47 需求7-4）：非酒馆会话或空对话返回 null。
+ * 正文取落库文本——宏已渲染、response 正则与状态条剥离都已应用，即用户实际看到的那句话。
+ */
+export const buildTavernHtmlExport = (
+  sessionId: string
+): { filename: string; text: string } | null => {
+  const session = getSession(sessionId)
+  if (!session?.tavern) {
+    return null
+  }
+  const state = useTavern.getState()
+  const ids = session.tavern.cardIds?.length ? session.tavern.cardIds : [session.tavern.cardId]
+  const cards = ids
+    .map((cardId) => state.cards.find((card) => card.id === cardId))
+    .filter((card): card is TavernCard => card !== undefined)
+  const charNames = cards.map((card) => card.name).filter((name) => name !== '')
+  const charLine = charNames.join('、')
+  const userName = session.tavern.userName?.trim() || state.userName.trim() || 'User'
+  const turns: TavernTranscriptTurn[] = getVisibleMessages(session).flatMap((message) => {
+    const text = message.role === 'user' ? message.content : getReplyAnswerText(message)
+    if (text.trim() === '') {
+      return []
+    }
+    return [
+      {
+        name: message.role === 'user' ? userName : charLine || 'Character',
+        role: message.role === 'user' ? ('user' as const) : ('assistant' as const),
+        text,
+        at: message.createdAt,
+      },
+    ]
+  })
+  if (!turns.length) {
+    return null
+  }
+  const title = session.title || charLine || 'Tavern'
+  const text = buildTavernHtmlTranscript({
+    title,
+    charNames,
+    userName,
+    turns,
+    labels: {
+      char: charLine || undefined,
+      user: userName,
+      characters: translate('tavernTranscriptCharacters'),
+      persons: translate('tavernTranscriptPersons'),
+      generated: translate('tavernTranscriptGenerated'),
+      turns: translate('tavernTranscriptTurns'),
+      empty: translate('tavernTranscriptEmpty'),
+    },
+  })
+  return { filename: transcriptFilename(title), text }
 }
 
 /**
@@ -2048,6 +2205,15 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
   // 重新生成同样要过本地关键词拒答门：stored 的 question.content 已是当初下发的文本，
   // 命中关键词时直接给拒答回复，绝不把承诺不出本机的内容再次发到 API。
   const refused = matchesRefusalKeyword(question.content)
+  // 酒馆会话（2.7.47 需求7）：重新生成改为在当前消息上追加候选（swipe），
+  // 不新建分支、不覆盖旧候选；命中拒答门时仍走原来的分支路径，本地拒答行为零变化。
+  if (session.tavern && !refused) {
+    const target = path[index]
+    if (target && target.role === 'assistant') {
+      void regenerateTavernSwipe(sessionId, target.id)
+      return
+    }
+  }
   const reply = refused ? createRefusedReply() : createReply()
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, question.id, [reply]),
@@ -2064,6 +2230,140 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
       void streamReply(sessionId, reply, { history, question })
     }
   }
+}
+
+/**
+ * 酒馆候选（swipe）落地：把选中候选的正文写回消息的正文段，思考块 / 工具块 / 用量原样保留。
+ * 主内容始终等于当前选中候选，历史请求、复制、导出、分享都沿用旧链路，不需要额外分支。
+ */
+const applySwipeState = (sessionId: string, messageId: string, state: SwipeState): void => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    updatedAt: Date.now(),
+    messages: session.messages.map((item) => {
+      if (item.id !== messageId || item.role !== 'assistant') {
+        return item
+      }
+      const blocks = rewriteReplyBlocks(item.blocks, {
+        thinking: getReplyThinking(item),
+        text: currentSwipeText(state),
+      })
+      return { ...item, blocks, swipes: state.swipes, swipeIndex: state.swipeIndex }
+    }),
+  }))
+  persist(sessionId)
+}
+
+/**
+ * 切换酒馆回复候选（2.7.47 需求7）：delta 取 ±1。
+ * 返回 'moved' 已切换；'generate' 表示已在最右候选、调用方应补一次生成（ST 的向右滑出生成）；
+ * 'noop' 表示不可切换（非酒馆会话、无候选、生成中或已在最左）。
+ */
+export const swipeTavernReply = (
+  sessionId: string,
+  messageId: string,
+  delta: number
+): 'moved' | 'generate' | 'noop' => {
+  if (get().importingHistory || deletingSessions.has(sessionId) || getStreamController(sessionId)) {
+    return 'noop'
+  }
+  const session = getSession(sessionId)
+  const message = session?.messages.find((item) => item.id === messageId)
+  if (!session?.tavern || !message || message.role !== 'assistant') {
+    return 'noop'
+  }
+  const state = normalizeSwipes(message.swipes, message.swipeIndex, getReplyAnswerText(message))
+  if (!state || state.swipes.length === 0) {
+    return 'noop'
+  }
+  if (delta > 0 && canSwipeForward(state)) {
+    return 'generate'
+  }
+  const moved = shiftSwipe(state, delta)
+  if (!moved || moved.swipeIndex === state.swipeIndex) {
+    return 'noop'
+  }
+  applySwipeState(sessionId, messageId, moved)
+  return 'moved'
+}
+
+/**
+ * 酒馆候选重生成：在原来那条 assistant 消息上追加新候选，不新建分支、不覆盖旧候选。
+ * 走 continueReply 同一条「原地流入同一 message id」的路径：先把当前正文快照成候选，
+ * 再清空正文块重发；收尾把新正文追加为最后一条候选并选中它。
+ * 失败 / 空回复时回滚到原选中候选，消息不会被清空。
+ */
+export const regenerateTavernSwipe = async (
+  sessionId: string,
+  messageId: string
+): Promise<boolean> => {
+  if (get().importingHistory || deletingSessions.has(sessionId) || getStreamController(sessionId)) {
+    return false
+  }
+  const session = getSession(sessionId)
+  if (!session?.tavern) {
+    return false
+  }
+  const path = getVisibleMessages(session)
+  const index = path.findIndex((item) => item.id === messageId)
+  const question = path[index - 1]
+  const previous = path[index]
+  if (
+    index < 0 ||
+    question?.role !== 'user' ||
+    previous?.role !== 'assistant' ||
+    previous.id !== messageId
+  ) {
+    return false
+  }
+  const answerText = getReplyAnswerText(previous)
+  // 旧消息没有 swipes 字段：把当前正文登记为候选 1（单候选 → 多候选的入口）
+  const seeded = seedSwipes(
+    normalizeSwipes(previous.swipes, previous.swipeIndex, answerText),
+    answerText
+  )
+  if (!seeded) {
+    return false
+  }
+  const reply: AssistantMessage = {
+    ...previous,
+    swipes: seeded.swipes,
+    swipeIndex: seeded.swipeIndex,
+    blocks: [],
+    status: 'pending',
+    stopReason: undefined,
+    stopDetails: undefined,
+    usage: undefined,
+    error: undefined,
+    edited: undefined,
+  }
+  updateReply(sessionId, reply)
+  updateSession(sessionId, (s) => ({ ...s, updatedAt: Date.now() }))
+  persist(sessionId)
+  await streamReply(sessionId, reply, { history: path.slice(0, index - 1), question })
+  const settled = getSession(sessionId)?.messages.find((item) => item.id === messageId)
+  if (!settled || settled.role !== 'assistant') {
+    return false
+  }
+  const text = getReplyAnswerText(settled)
+  if (text.trim() === '') {
+    // 出错或被中断且没有正文：把原候选正文写回，别把这条消息留成空白
+    applySwipeState(sessionId, messageId, seeded)
+    return true
+  }
+  const appended = appendSwipe(normalizeSwipes(settled.swipes, settled.swipeIndex, ''), text)
+  const state = appended ?? seeded
+  updateSession(sessionId, (s) => ({
+    ...s,
+    updatedAt: Date.now(),
+    messages: s.messages.map((item) =>
+      item.id === messageId && item.role === 'assistant'
+        ? { ...item, swipes: state.swipes, swipeIndex: state.swipeIndex }
+        : item
+    ),
+  }))
+  persist(sessionId)
+  return true
 }
 
 /** 编辑提问后新增同父版本，保留原文件；旧问题的所有回答与后续对话仍可切回。 */
@@ -2192,6 +2492,45 @@ export const selectMessageVersion = (sessionId: string, messageId: string) => {
   }
   updateSession(sessionId, (session) => selectVersion(session, messageId))
   persist(sessionId)
+}
+
+/**
+ * 上下文裁剪开关（2.7.47 需求6）：切换单条消息的 pruned 位——原文、附件、分支与
+ * 压缩摘要都不动，只决定这条消息是否进入下一次请求的历史。会话不存在、消息不存在
+ * 或正在生成时返回 false，供界面据此提示。
+ */
+export const setMessagePruned = (
+  sessionId: string,
+  messageId: string,
+  pruned: boolean
+): boolean => {
+  if (get().importingHistory || deletingSessions.has(sessionId)) {
+    return false
+  }
+  if (getStreamController(sessionId)) {
+    return false
+  }
+  const session = getSession(sessionId)
+  if (!session || !session.messages.some((message) => message.id === messageId)) {
+    return false
+  }
+  updateSession(sessionId, (current) => ({
+    ...current,
+    messages: current.messages.map((message) => {
+      if (message.id !== messageId) {
+        return message
+      }
+      // 取消裁剪时删键而不是写 false：持久化记录与旧数据形状一致。
+      if (!pruned) {
+        const next = { ...message }
+        delete next.pruned
+        return next
+      }
+      return { ...message, pruned: true }
+    }),
+  }))
+  persist(sessionId)
+  return true
 }
 
 /** 继续最后一条未完成的回答：保留原消息与开关，仅将新流的内容追加到原块之后。 */
@@ -2830,6 +3169,8 @@ const runBetaTurn = async (
   request: Request,
   prefixText: string
 ) => {
+  // 上下文裁剪（需求6）：Beta 前缀续写 / FIM 与主请求同口径，被裁剪的历史消息不进 messages 数组
+  request = { ...request, history: getRequestHistory(request.history) }
   const controller = new AbortController()
   const mode = getSession(sessionId)?.betaMode
   const settings = useSettings.getState()
@@ -2994,6 +3335,9 @@ const runBetaTurn = async (
  * 服务端判定 file_id 失效时重新补传后重发，退避重试且次数有上限，超过则按原始报错收尾。
  */
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+  // 上下文裁剪（需求6）：pruned 消息在这里出局，后续附件补传、酒馆组装、请求数组与
+  // 上下文分类统计都走同一份裁剪后的历史；当轮提问（request.question）与 system 提示不受影响。
+  request = { ...request, history: getRequestHistory(request.history) }
   const controller = new AbortController()
   /** 本地模型（WebLLM / MLC-LLM API）没有附件上传、服务端工具与标题生成，走简化分支 */
   const localModel = isLocalModel(initial.model ?? MODEL)
@@ -3596,6 +3940,22 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               updateReply(sessionId, reply)
               persist(sessionId)
             }
+          }
+        }
+        // 状态条抽取（2.7.47）：剥离回复里的 <status>…</status> 写回主卡，
+        // 正文与后续历史不再带这块结构化状态；下一轮经 MacroContext.status 回灌 system 与 {{status}}。
+        if (tavernPlan && reply.stopReason !== 'tool_use') {
+          const stripped = stripReplyStatus(reply)
+          if (stripped) {
+            reply = stripped.reply
+            const primaryCard = tavernMeta?.cardIds?.length
+              ? tavernMeta.cardIds[0]
+              : tavernMeta?.cardId
+            if (primaryCard) {
+              useTavern.getState().setCardStatus(primaryCard, stripped.status)
+            }
+            updateReply(sessionId, reply)
+            persist(sessionId)
           }
         }
         // 本地模型、V4 Pro 与大输入轮次没有服务端标题：首轮用提问开头几个字作为会话标题

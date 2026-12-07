@@ -444,6 +444,22 @@ test('computeTavernContextBudget：按 tavernContextPercent 缩放', () => {
   bindSettings({})
 })
 
+test('computeTavernContextBudget：percent=0 关闭截断（预算 0，前缀缓存不滑动）', () => {
+  reset()
+  bindSettings({ tavernContextPercent: 0 })
+  assert.equal(computeTavernContextBudget('deepseek-chat'), 0)
+  // 预算 0 时 truncateTavernMessages 原样返回
+  const messages = [
+    { role: 'system', content: 'SYS' },
+    { role: 'user', content: 'A'.repeat(400) },
+    { role: 'assistant', content: 'B'.repeat(400) },
+    { role: 'user', content: 'C'.repeat(400) },
+  ]
+  const kept = truncateTavernMessages(messages, 0)
+  assert.equal(kept.length, messages.length)
+  bindSettings({})
+})
+
 test('truncateTavernMessages：超预算从最旧历史截断，保首 system 与末条', () => {
   const messages = [
     { role: 'system', content: 'SYS' },

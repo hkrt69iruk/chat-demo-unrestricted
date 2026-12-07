@@ -12,6 +12,7 @@ import { contextWindowFor } from './contextUsage.js'
 import { assembleContext, defaultContextTemplate } from '../tavern/contextTemplate.js'
 import type { ContextPartContent } from '../tavern/contextTemplate.js'
 import { renderMacro } from '../tavern/macro.js'
+import { formatStatusBlock } from '../tavern/tavernStatus.js'
 import { assembleLore, formatLoreBlock, matchLore } from '../tavern/worldbook.js'
 import {
   TAVERN_LIMITS,
@@ -52,6 +53,57 @@ export const bindTavernSettings = (provider: () => TavernGlobalSettings): void =
 }
 
 const tavernSettings = (): TavernGlobalSettings => tavernSettingsProvider()
+
+/**
+ * 「设置 → 角色」耦合（2.7.47 需求3）：酒馆会话可以把 personaId 指向聊天角色库，
+ * 取值形如 `role:<companionRoleId>`，把该角色的 prompt 当作 {{user}} 侧人设注入，
+ * 并把角色名用作 {{user}} 的回落称呼（「我用这个角色的身份和卡对话」语义）。
+ *
+ * 依赖方向与 bindTavernSettings 同款：companion.ts 在模块作用域用 localStorage 建 zustand store，
+ * 直接 import 会把这份副作用与 settings 侧依赖拖进 tavernTurn 的单测链路，
+ * 所以这里只声明最小结构，由 store.ts 在模块作用域绑定 provider；未绑定（纯 node 单测、
+ * 或角色已删除）时静默回落酒馆人设库 / 全局 persona，不让整轮组装炸掉。
+ */
+export const ROLE_PERSONA_SCHEME = 'role:'
+
+/** tavernTurn 只需要这四个字段；companion.Role 是它的超集 */
+export type RolePersona = { id: string; name: string; gender?: string; prompt: string }
+
+/** {{user}} 人设前缀行：宏在整段组装后统一渲染，这里保留字面量 {{user}} */
+const ROLE_PERSONA_PREFIX = '{{user}} 的人设：'
+
+let rolePersonaProvider: ((roleId: string) => RolePersona | null) | null = null
+
+/** 由 store.ts 绑定到 companion 的 getRole；传 null 可解绑（测试用） */
+export const bindRolePersona = (
+  provider: ((roleId: string) => RolePersona | null) | null
+): void => {
+  rolePersonaProvider = provider
+}
+
+/** 拼一个「设置角色」的 personaId */
+export const rolePersonaId = (roleId: string): string => `${ROLE_PERSONA_SCHEME}${roleId}`
+
+/** personaId 是否指向设置角色库 */
+export const isRolePersonaId = (personaId?: string): boolean =>
+  typeof personaId === 'string' && personaId.startsWith(ROLE_PERSONA_SCHEME)
+
+/** 命中的设置角色 → { 人设文本, 角色名 }；未命中 / 无 prompt / 未绑定 provider 返回 null */
+const matchRolePersona = (personaId?: string): { text: string; name: string } | null => {
+  if (!isRolePersonaId(personaId) || !rolePersonaProvider) {
+    return null
+  }
+  const role = rolePersonaProvider((personaId ?? '').slice(ROLE_PERSONA_SCHEME.length))
+  const prompt = (role?.prompt ?? '').trim()
+  if (!role || prompt === '') {
+    return null
+  }
+  return { text: `${ROLE_PERSONA_PREFIX}\n${prompt}`, name: (role.name ?? '').trim() }
+}
+
+/** 取设置角色的人设注入文本；未命中返回 null */
+export const rolePersonaText = (personaId?: string): string | null =>
+  matchRolePersona(personaId)?.text ?? null
 
 export type TavernNote = { content: string; depth: number }
 
@@ -97,21 +149,34 @@ const resolveCards = (meta: SessionTavern): TavernCard[] => {
   return cards
 }
 
-/** 解析生效 persona：会话就地文本 > 会话引用的人设 > 全局 persona */
-const resolvePersona = (meta: SessionTavern): string => {
+/** 人设解析结果：text = {{persona}} 注入正文；roleName = 设置角色名（作 {{user}} 回落） */
+export type PersonaResolution = { text: string; roleName: string }
+
+/**
+ * 解析生效 persona：会话就地文本 > 设置角色（`role:<id>`）> 会话引用的酒馆人设 > 全局 persona。
+ * 任一环节拿不到有效文本都继续往下回落，绝不抛错。
+ */
+export const resolvePersonaRef = (meta: SessionTavern): PersonaResolution => {
   const state = useTavern.getState()
   const inline = (meta.persona ?? '').trim()
   if (inline !== '') {
-    return inline
+    return { text: inline, roleName: '' }
   }
   if (meta.personaId) {
+    const rolePersona = isRolePersonaId(meta.personaId) ? matchRolePersona(meta.personaId) : null
+    if (rolePersona) {
+      return { text: rolePersona.text, roleName: rolePersona.name }
+    }
     const persona = state.personas.find((item) => item.id === meta.personaId)
     if (persona && persona.description.trim() !== '') {
-      return persona.description
+      return { text: persona.description, roleName: '' }
     }
   }
-  return state.persona
+  return { text: state.persona, roleName: '' }
 }
+
+/** 解析生效 persona 的注入文本（只要正文，不要角色名） */
+export const resolvePersona = (meta: SessionTavern): string => resolvePersonaRef(meta).text
 
 /** 解析生效上下文模板：会话指定 > 全局默认 > 内置默认 */
 const resolveTemplate = (meta: SessionTavern): ContextTemplate => {
@@ -141,6 +206,27 @@ const groupField = (cards: TavernCard[], pick: (card: TavernCard) => string): st
     .join('\n\n')
 }
 
+/**
+ * {{identity}} 组装：单卡取「性格」，性格为空回落脚本名；
+ * 群聊按「卡名：性格」串联。卡规范没有 gender 字段，需要时由 MacroContext.gender 提供。
+ */
+const identityField = (cards: TavernCard[]): string => {
+  if (cards.length <= 1) {
+    const card = cards[0]
+    if (!card) {
+      return ''
+    }
+    return card.personality.trim() !== '' ? card.personality.trim() : card.name.trim()
+  }
+  return cards
+    .map(
+      (card) =>
+        `${card.name}：${card.personality.trim() !== '' ? card.personality.trim() : card.name}`
+    )
+    .filter((part) => part !== '')
+    .join('；')
+}
+
 /** 世界书预算：percent 模式按上下文窗口百分比换算，否则用书的固定 token */
 const resolveBudget = (bookBudget: number, contextWindow: number, percent: boolean): number =>
   percent ? Math.round(contextWindow * (clamp(bookBudget, 1, 100) / 100)) : bookBudget
@@ -160,6 +246,10 @@ export const startTavernChatSeed = (cardId: string, greetingIndex?: number) => {
     userName,
     persona: state.persona,
     scenario: card.scenario,
+    desc: card.description,
+    personality: card.personality,
+    identity: identityField([card]),
+    status: card.status ?? '',
   }).trim()
   return {
     cardId: card.id,
@@ -238,12 +328,21 @@ export const planTavernTurn = (
     .map((id) => state.books.find((book) => book.id === id))
     .filter((book): book is NonNullable<typeof book> => book !== undefined)
 
-  const userName = meta.userName?.trim() || state.userName.trim() || fallbackUserName || 'User'
-  const persona = resolvePersona(meta)
+  const personaRef = resolvePersonaRef(meta)
+  const userName =
+    meta.userName?.trim() ||
+    // 绑定「设置角色」当人设时，角色名即 {{user}} 称呼（会话内显式改名优先级更高）
+    personaRef.roleName ||
+    state.userName.trim() ||
+    fallbackUserName ||
+    'User'
+  const persona = personaRef.text
   const charName = isGroup ? cards.map((card) => card.name).join('、') : cards[0].name
   const lastMessage = history.length
     ? history[history.length - 1].content
     : questionText.slice(0, 2000)
+  // 卡状态条（上一轮 <status> 抽取结果）：既喂 {{status}} 宏，也单独注进 system
+  const cardStatus = groupField(cards, (card) => card.status ?? '')
 
   // 扫描文本：最近若干条历史 + 本轮提问；扫描深度取「全局下限」与「书内值」的较大者
   const contextWindow = contextWindowFor(model)
@@ -261,6 +360,11 @@ export const planTavernTurn = (
     persona,
     scenario: groupField(cards, (card) => card.scenario),
     lastMessage: lastMessage.slice(0, 2000),
+    // 2.7.47 宏包补全：卡描述 / 性格 / 身份 / 状态条
+    desc: groupField(cards, (card) => card.description),
+    personality: groupField(cards, (card) => card.personality),
+    identity: identityField(cards),
+    status: cardStatus,
   }
 
   // 世界书激活：逐书扫描 → 预算截断 → defs / depth 分流
@@ -301,7 +405,13 @@ export const planTavernTurn = (
     authorNote: authorInSystem,
   }
   const template = resolveTemplate(meta)
-  const system = renderMacro(assembleContext(template, content), macroCtx)
+  const assembled = renderMacro(assembleContext(template, content), macroCtx)
+  // 卡状态条注进 system：让模型看见上一轮落下的状态；正文里已含同一段（模板显式用了 {{status}}）时不重复注入
+  const statusNote = cardStatus === '' ? '' : renderMacro(formatStatusBlock(cardStatus), macroCtx)
+  const system =
+    statusNote === '' || assembled.includes(cardStatus)
+      ? assembled
+      : `${assembled}\n\n${statusNote}`
 
   // 深度注记：at-depth lore 命中 + 深度 >0 的作者注
   const notes: TavernNote[] = depthHits.slice(0, 8).map((hit) => ({
@@ -376,9 +486,14 @@ const injectNote = <T extends { role: string }>(
 /**
  * 上下文窗口预算（估算 token）：contextWindow × tavernContextPercent%。
  * 酒馆会话组装后超过该预算时，从最旧的历史消息开始截断。
+ * 2.7.47：上限为 0 时返回 0 —— 完全关闭自动截断，滑窗不再移动请求前缀，
+ * DeepSeek 服务端前缀缓存得以逐轮命中（issue #14 建议）。
  */
 export const computeTavernContextBudget = (model: string): number => {
   const percent = tavernSettings().tavernContextPercent
+  if (percent <= 0) {
+    return 0
+  }
   return Math.round(contextWindowFor(model) * (clamp(percent, 10, 100) / 100))
 }
 

@@ -13,6 +13,10 @@ import {
   setTavernTrimIncomplete,
   useSettings,
 } from '../../services/settings.js'
+import {
+  setContextWindowOverride,
+  useContextWindowOverride,
+} from '../../services/chat/contextUsage.js'
 import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { Button } from '../base/Button.js'
 import { Select } from '../base/Select.js'
@@ -31,6 +35,7 @@ export const TavernSettings = () => {
   const budgetTokens = useSettings((state) => state.tavernBudgetTokens)
   const budgetPercent = useSettings((state) => state.tavernBudgetPercent)
   const contextPercent = useSettings((state) => state.tavernContextPercent)
+  const windowOverride = useContextWindowOverride((state) => state.tokens)
   const recursive = useSettings((state) => state.tavernRecursiveScan)
   const trimIncomplete = useSettings((state) => state.tavernTrimIncomplete)
   const markdown = useSettings((state) => state.tavernMarkdown)
@@ -115,10 +120,24 @@ export const TavernSettings = () => {
           <ParamControl
             label={t('tavernSettingsContextPercent')}
             value={contextPercent}
-            min={10}
+            min={0}
             max={100}
             step={5}
             onChange={(value) => setTavernContextPercent(value ?? 80)}
+          />
+        </div>
+      )}
+      {row(
+        t('tavernSettingsContextWindow'),
+        t('tavernSettingsContextWindowDesc'),
+        <div className={styles.paramControl}>
+          <ParamControl
+            label={t('tavernSettingsContextWindow')}
+            value={windowOverride}
+            min={0}
+            max={1_000_000}
+            step={1}
+            onChange={(value) => setContextWindowOverride(value ?? 0)}
           />
         </div>
       )}

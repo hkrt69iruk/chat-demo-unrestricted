@@ -36,6 +36,16 @@ export const getVisibleMessages = (session: Session): Message[] => {
 
 export type MessageVersions = { ids: string[]; index: number }
 
+/**
+ * 上下文裁剪（2.7.47 需求6）：请求组装的唯一咽喉，把标记 pruned 的消息从待发送历史里摘掉。
+ * 展示仍用 getVisibleMessages——被裁剪的消息在界面上保留，只是不再下发给模型。
+ * 当轮提问与 system 提示不走这里，因此不受影响。
+ */
+export const getRequestHistory = (messages: readonly Message[]): Message[] =>
+  messages.some((message) => message.pruned)
+    ? messages.filter((message) => !message.pruned)
+    : [...messages]
+
 /** 一次遍历收集兄弟版本；版本列表未变化时复用旧对象与索引，避免流式正文更新重绘历史消息。 */
 export const buildMessageVersions = (
   session: Session,

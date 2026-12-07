@@ -296,6 +296,19 @@ export const ShareView = ({ route }: { route: ShareRoute }) => {
         {state.kind === 'ready' ? (
           <>
             <p className={styles.warning}>{t('shareContentWarning')}</p>
+            {state.payload.cs ? (
+              <details className={styles.summary} data-share-compression>
+                <summary className={styles.summaryHead}>
+                  <span>{t('sharedSummaryTitle')}</span>
+                  {state.payload.cs.r > 0 ? (
+                    <span className={styles.summaryRounds}>
+                      {t('sharedSummaryRounds', { rounds: state.payload.cs.r })}
+                    </span>
+                  ) : null}
+                </summary>
+                <div className={styles.summaryBody}>{state.payload.cs.s}</div>
+              </details>
+            ) : null}
             <div className={styles.messages}>
               {state.payload.m.map((turn, index) =>
                 turn.r === 'u' ? (

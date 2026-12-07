@@ -9,7 +9,7 @@ import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { IconCloseOutline16, IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
 import { useTranslate } from '../../i18n/index.js'
-import { addRole } from '../../services/companion.js'
+import { addRole, BASIC_ROLE_ID, useRoles } from '../../services/companion.js'
 import {
   startTavernChat,
   startTavernGroupChat,
@@ -142,8 +142,73 @@ const freshPreset = (): TavernPreset => ({
   presencePenalty: 0,
 })
 
-/* ---------------------------------- 角色卡编辑 ---------------------------------- */
+/**
+ * 「从设置角色导入」（2.7.47 需求3）：把「设置 → 角色」里带 prompt 的聊天角色
+ * 导入成一条酒馆人设（name=角色名，description=角色 prompt，头像沿用）。
+ * 导入的是快照副本（persona.id = `rp:<roleId>`），与实时绑定 `role:<id>` 互不干扰，
+ * 同一角色重复导入覆盖同一条。
+ */
+const RolePersonaImportBar = () => {
+  const t = useTranslate()
+  const roles = useRoles((state) => state.roles)
+  const personas = useTavern((state) => state.personas)
+  const [pick, setPick] = useState('')
+  const choices = roles.filter(
+    (role) => role.id !== BASIC_ROLE_ID && role.name.trim() !== '' && role.prompt.trim() !== ''
+  )
+  const importRole = () => {
+    const state = useTavern.getState()
+    const role = choices.find((item) => item.id === pick)
+    if (!role) {
+      showToast({ key: 'tavernImportRoleFailed' })
+      return
+    }
+    if (
+      !personas.some((persona) => persona.id === `rp:${role.id}`) &&
+      state.personas.length >= TAVERN_LIMITS.PERSONAS
+    ) {
+      showToast({ key: 'tavernImportRoleLimit', params: { count: TAVERN_LIMITS.PERSONAS } })
+      return
+    }
+    const persona = state.importRolePersona(role)
+    if (!persona) {
+      showToast({ key: 'tavernImportRoleFailed' })
+      return
+    }
+    setPick('')
+    showToast({ key: 'tavernImportRoleDone', params: { name: persona.name } })
+  }
+  return (
+    <div className={styles.toolbar}>
+      <select
+        className={styles.input}
+        aria-label={t('tavernImportRolePick')}
+        value={pick}
+        onChange={(event) => setPick(event.target.value)}
+      >
+        <option value="">{t('tavernImportRolePick')}</option>
+        {choices.map((role) => (
+          <option key={role.id} value={role.id}>
+            {role.name}
+          </option>
+        ))}
+      </select>
+      <Button
+        variant="outlined"
+        size="m"
+        disabled={pick === '' || choices.length === 0}
+        onClick={importRole}
+      >
+        {t('tavernImportFromRoles')}
+      </Button>
+      {choices.length === 0 ? (
+        <span className={styles.hint}>{t('tavernImportRoleEmpty')}</span>
+      ) : null}
+    </div>
+  )
+}
 
+/* ---------------------------------- 角色卡编辑 ---------------------------------- */
 const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () => void }) => {
   const t = useTranslate()
   const { books, presets } = useTavern()
@@ -1752,7 +1817,12 @@ export const TavernView = () => {
       {tab === 'novel' ? <NovelPane /> : null}
       {tab === 'templates' ? <TemplatesPane /> : null}
       {tab === 'regex' ? <RegexPane /> : null}
-      {tab === 'personas' ? <PersonasPane /> : null}
+      {tab === 'personas' ? (
+        <div className={styles.pane}>
+          <RolePersonaImportBar />
+          <PersonasPane />
+        </div>
+      ) : null}
 
       {editingCard ? <CardEditor card={editingCard} onClose={() => setEditingCard(null)} /> : null}
       {editingBook ? (

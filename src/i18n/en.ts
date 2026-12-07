@@ -2952,6 +2952,19 @@ export const en = {
   changelogV276Pybot:
     'NanoVM gains a PyBot toolchain: a pure-Python rule-based chatbot (~640k lines, no weights). After installing the bundled snapshot, pybot -i chats continuously, while pybot -p and piped input answer one-shot; the interactive session supports /reset and /exit, with ~6–8 s startup and 2–5 s per turn',
   // —— Tavern mode (SillyTavern port, 2.7.45) ——
+  changelogV2747Title: 'v2.7.47 · 2026-12',
+  changelogV2747Mobile:
+    'Mobile tavern tabs fixed at the root: narrow screens no longer squeeze 「小说转卡」 into one-character columns — tab labels never wrap and the bar wraps whole tabs instead, so all 8 tabs are fully readable at 390px with zero horizontal scrollbars; ≤720px tightens padding, caps dialogs with dvh and clamps every fixed width',
+  changelogV2747Context:
+    'DeepSeek 1M context (issue #14): every deepseek-* model id now reports a 1,000,000-token window, scaling the usage ring and truncation budget; Settings → Tavern adds a custom context-window override (0 = built-in); the context fill cap accepts 0 = auto-truncation fully off — the request prefix stops sliding so the server-side prefix cache keeps hitting, pairing with manual compression for long campaigns',
+  changelogV2747Couple:
+    'Settings roles × tavern chat: the session persona dropdown splits into tavern personas and settings roles — picking one binds it live (role prompt fills the persona slot, role name feeds {{user}}); the persona manager can import a role as a snapshot; every tavern AI call (novel wizard, polish, …) now lands in the usage ledger as a dedicated v4 category with a "tavern AI" line in the stats dialog and a KPI card in Settings → Stats',
+  changelogV2747Compress:
+    'Compression & pruning: Settings → Telemetry gains "allow sharing to include the compressed context summary" — when on, share payloads carry the summary as a read-only card; when off nothing leaves the device. Prune semantics after dsh-context: ✂ removes any message from model requests while keeping it locally (dimmed + badge), applied through one gate covering main/beta/title/tavern assembly and usage math',
+  changelogV2747Tavern:
+    'Deep tavern port: swipe multi-replies — regenerate appends a candidate (≤12) instead of overwriting, ◀N/M▶ switches only the text block, requests/copy/export follow the selection, swiping right past the end asks for one more, failures roll back; <status> blocks are stripped into the card and re-injected via {{status}}; macro engine +8 directives ({{charIfNotUser}} {{identity}} {{desc}} {{personality}} {{month}} {{year}} {{isotime}} {{status}}); HTML transcript export — a self-contained dark bubble page with zero scripts',
+  changelogV2747Credit:
+    'Credits: the prune semantics follow dsh-context (a DeepSeek Harness plugin); the 1M window and truncation switch come from the precise analysis in issue #14 — thanks, ApofisDark.',
   changelogV2746Title: 'v2.7.46 · 2026-12',
   changelogV2746Features:
     'Tavern deep-port phase 2 (rolecard-editor): world-book entries gain probability / group / group-weight / sticky / cooldown / delay — probability and group competition apply in live requests, and every rule is visualized turn-by-turn in the new trigger-simulation panel (paste a mock chat to see which entries fire each turn, where they matched and why others were skipped); the card editor gains quick setup (tick appearance / personality / speech / relationship sections and generate a description skeleton in plain / YAML / W++ / XML style, appended to the existing text), dice-rolled names (modern / classical / japanese / fantasy pools, AI-cliché names excluded) and a frontend-card preview (the whole card rendered as a standalone live HTML page, with frontend greetings auto-detected and badged)',
@@ -3111,7 +3124,10 @@ export const en = {
   tavernSettingsContextTitle: 'Context & truncation',
   tavernSettingsContextPercent: 'Context fill cap',
   tavernSettingsContextPercentDesc:
-    'Relative to the current model’s context window: if an assembled tavern turn exceeds this percentage, the oldest messages are trimmed first so the request never overflows.',
+    'Relative to the current model’s context window: if an assembled tavern turn exceeds this percentage, the oldest messages are trimmed first so the request never overflows. Set 0 to disable auto-truncation entirely — the request prefix stops sliding, so DeepSeek’s server-side prefix cache keeps hitting every turn; ideal for long campaigns.',
+  tavernSettingsContextWindow: 'Custom context window',
+  tavernSettingsContextWindowDesc:
+    'DeepSeek official models are already treated as 1M context. Override the window size (tokens) here for other providers / custom models — 0 keeps the built-in value. The usage ring, truncation budget and cost estimates all read this.',
   tavernSettingsOutputTitle: 'Output processing',
   tavernSettingsTrimIncomplete: 'Trim incomplete sentence',
   tavernSettingsTrimIncompleteDesc:
@@ -3378,4 +3394,47 @@ export const en = {
   latestReminderLanguage: 'English',
   settingsLocaleZhCN: 'Simplified Chinese',
   settingsLocaleEnUS: 'English',
+  statsWeekTavern: 'Tavern AI: {tokens} tokens · {cost}',
+  statsExtrasTavern: 'Tavern AI',
+  statsTavernNote:
+    'One-shot tavern calls (novel-to-card, card polish, etc.) are included in the totals; local model usage is estimated by characters.',
+  // __KEYS_BILLING__（2.7.47 tavern AI billing keys above this line）
+  // ===== 2.7.47 req 5: share the compressed context summary =====
+  telemetryShareSummaryLabel: 'Include the compressed context summary in shares',
+  telemetryShareSummaryDesc:
+    'Off by default. When on, a compressed session attaches its context summary to the share link, and readers can expand it on the share page. Attachments, thinking and usage still never leave through the link.',
+  sharedSummaryTitle: 'Context summary',
+  sharedSummaryRounds: '{rounds} earlier rounds compacted',
+  // ===== 2.7.47 req 6: context pruning =====
+  messagePrune: 'Prune from context',
+  messageUnprune: 'Return to context',
+  messagePrunedBadge: 'Pruned',
+  messagePrunedHint:
+    'This message is not sent to the model; the local record and the transcript keep it. Click ✂ to return it to the context.',
+  messagePrunedToast: 'Message pruned from context',
+  messageRestoredToast: 'Message returned to context',
+  // __KEYS_COMPRESS__（2.7.47 compression share / context prune keys above this line）
+  tavernSessionPersona: 'Persona',
+  tavernPersonaFollowGlobal: 'Follow global persona',
+  tavernPersonaRoleOption: '{name} (chat role)',
+  tavernPersonaRoleGroup: 'Chat roles',
+  tavernImportFromRoles: 'Import from chat roles',
+  tavernImportRolePick: 'Pick a chat role',
+  tavernImportRoleEmpty: 'No chat role with a persona prompt yet',
+  tavernImportRoleDone: 'Imported persona “{name}”',
+  tavernImportRoleFailed: 'That role has no persona prompt to import',
+  tavernImportRoleLimit: 'Persona limit reached (max {count})',
+  tavernSwipePrevious: 'Previous reply candidate',
+  tavernSwipeNext: 'Next reply candidate',
+  tavernSwipeGenerate: 'Get another reply',
+  tavernSwipeHint: 'candidate {current} of {total}',
+  tavernExportHtml: 'Export HTML transcript',
+  tavernExportHtmlDone: 'HTML transcript exported',
+  tavernExportHtmlFailed: 'Nothing to export yet',
+  tavernTranscriptCharacters: 'Characters',
+  tavernTranscriptPersons: 'User',
+  tavernTranscriptGenerated: 'exported',
+  tavernTranscriptTurns: 'messages',
+  tavernTranscriptEmpty: '(empty)',
+  // __KEYS_TAVERNX__（2.7.47 role coupling / swipe / macros / export keys above this line）
 } satisfies Record<keyof typeof zh, string>

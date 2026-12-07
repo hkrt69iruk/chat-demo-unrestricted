@@ -38,6 +38,20 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const pad2 = (n: number): string => String(n).padStart(2, '0')
 
 /**
+ * {{identity}} 回落组装：性别 + 身份短语（性格，缺失时用名字）。
+ * 卡规范（chara v1/v2/v3）没有 gender 字段，缺省时只剩性格或名字——与「Role 卡字段没有就用 name」一致。
+ */
+const buildIdentity = (ctx: Partial<MacroContext>): string => {
+  const identity = (ctx.identity ?? '').trim()
+  if (identity !== '') {
+    return identity
+  }
+  const role = (ctx.personality ?? '').trim() || (ctx.charName ?? '').trim()
+  const gender = (ctx.gender ?? '').trim()
+  return [gender, role].filter((part) => part !== '').join('，')
+}
+
+/**
  * 按 `::` 切分宏参数；单个 `:` 不切。纯切分，不做 trim，由调用方裁剪。
  */
 export const splitParams = (body: string): string[] => body.split('::')
@@ -174,6 +188,19 @@ const applyDirective = (body: string, ctx: Partial<MacroContext>, rng: MacroRng)
   switch (name) {
     case 'char':
       return ctx.charName ?? ''
+    // 卡名与用户名相同时（如「旁白卡」「同名录入」）返回空串，避免自我称呼重复
+    case 'charifnotuser':
+      return ctx.charName && ctx.charName !== ctx.userName ? ctx.charName : ''
+    case 'identity':
+      return buildIdentity(ctx)
+    // 注意：不接管 {{description}}——那是上下文模板部件标记（types.TAVERN_TEMPLATE_MARKERS），
+    // 在 assembleContext 阶段已被消费；宏层只暴露 ST 的别名 {{desc}}。
+    case 'desc':
+      return ctx.desc ?? ''
+    case 'personality':
+      return ctx.personality ?? ''
+    case 'status':
+      return ctx.status ?? ''
     case 'user':
       return ctx.userName ?? ''
     case 'persona':
@@ -186,10 +213,18 @@ const applyDirective = (body: string, ctx: Partial<MacroContext>, rng: MacroRng)
       const now = new Date()
       return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`
     }
+    case 'isotime': {
+      const now = new Date()
+      return `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`
+    }
     case 'date': {
       const now = new Date()
       return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
     }
+    case 'month':
+      return pad2(new Date().getMonth() + 1)
+    case 'year':
+      return String(new Date().getFullYear())
     case 'weekday': {
       const day = WEEKDAYS[new Date().getDay()]
       return day === undefined ? '' : day

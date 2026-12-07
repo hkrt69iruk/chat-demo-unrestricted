@@ -5,15 +5,19 @@ import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
 import {
   buildTavernChatExport,
+  buildTavernHtmlExport,
   forkSession,
   setSessionSystemPrompt,
+  setSessionTavernPersona,
 } from '../../services/chat/store.js'
+import { rolePersonaId } from '../../services/chat/tavernTurn.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
-import { BASIC_ROLE_ID, getRole } from '../../services/companion.js'
+import { BASIC_ROLE_ID, getRole, useRoles } from '../../services/companion.js'
 import { useSettings } from '../../services/settings.js'
 import {
   buildSharePayload,
   encodeSharePayload,
+  pickShareCompression,
   packSharePayload,
   shareTurns,
   SHARE_MAX_PAYLOAD_CHARS,
@@ -75,6 +79,16 @@ export const SessionView = ({
   const t = useTranslate()
   const isMobile = useIsMobile()
   const tavernCards = useTavern((state) => state.cards)
+  // 酒馆人设选择（2.7.47 需求3）：酒馆人设库 + 「设置 → 角色」两类候选
+  const tavernPersonas = useTavern((state) => state.personas)
+  const companionRoles = useRoles((state) => state.roles)
+  const rolePersonaChoices = useMemo(
+    () =>
+      companionRoles
+        .filter((role) => role.id !== BASIC_ROLE_ID && role.prompt.trim() !== '')
+        .map((role) => ({ id: rolePersonaId(role.id), name: role.name })),
+    [companionRoles]
+  )
   const title = session.title || t('untitledChat')
   const pendingShare = useShareSelect((state) => state.requestedBy)
   const shareEncryption = useSettings((state) => state.shareEncryption)
@@ -235,7 +249,9 @@ export const SessionView = ({
         Date.now(),
         expiresAt,
         [...roleNames, ...tavernNames].slice(0, 8),
-        tavernName
+        tavernName,
+        // 需求5：默认不带摘要，只有设置里打开「允许分享包含压缩的上下文总结」才附带 cs
+        pickShareCompression(session.compression, settings.shareIncludeSummary)
       )
       const packed = packSharePayload(payload)
       if (packed.length > SHARE_MAX_PAYLOAD_CHARS) {
@@ -398,6 +414,52 @@ export const SessionView = ({
           >
             {t('tavernExportChat')}
           </button>
+          <button
+            type="button"
+            className={styles.promptNoticeAction}
+            onClick={() => {
+              const exported = buildTavernHtmlExport(session.id)
+              if (!exported) {
+                showToast({ key: 'tavernExportHtmlFailed' })
+                return
+              }
+              const url = URL.createObjectURL(new Blob([exported.text], { type: 'text/html' }))
+              const anchor = document.createElement('a')
+              anchor.href = url
+              anchor.download = exported.filename
+              anchor.click()
+              setTimeout(() => URL.revokeObjectURL(url), 4000)
+              showToast({ key: 'tavernExportHtmlDone' })
+            }}
+          >
+            {t('tavernExportHtml')}
+          </button>
+          <select
+            className={styles.promptNoticeAction}
+            aria-label={t('tavernSessionPersona')}
+            value={session.tavern.personaId ?? ''}
+            onChange={(event) => setSessionTavernPersona(session.id, event.target.value || null)}
+          >
+            <option value="">{t('tavernPersonaFollowGlobal')}</option>
+            {tavernPersonas.length > 0 ? (
+              <optgroup label={t('tavernTabPersonas')}>
+                {tavernPersonas.map((persona) => (
+                  <option key={persona.id} value={persona.id}>
+                    {persona.name || '—'}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {rolePersonaChoices.length > 0 ? (
+              <optgroup label={t('tavernPersonaRoleGroup')}>
+                {rolePersonaChoices.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {t('tavernPersonaRoleOption', { name: choice.name })}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+          </select>
           <button
             type="button"
             className={styles.promptNoticeAction}

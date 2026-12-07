@@ -12,13 +12,15 @@ import { usageCost } from './sessionStats.js'
  * 数据来自请求流上报的 usage，不做字符估算。
  *
  * 结构版本：v1 只有日 / 模型维度；v2 增加每小时请求数与会话维度；
- * v3 增加风控审核 Token（safety，output 的子集，费用本就含在 cost 里）。
+ * v3 增加风控审核 Token（safety，output 的子集，费用本就含在 cost 里）；
+ * v4 增加酒馆一次性 AI 调用类目（tavern，总量里的子集：小说转卡、卡片润色等
+ * 非会话请求的 token 与费用本就计入日 / 模型总计，子结构只用于分类展示）。
  * 读取时对缺字段一律补默认值，所以旧数据可以直接升级，不需要迁移脚本。
  */
 
 const STORAGE_KEY = 'chat-demo:usage-ledger'
 /** 账本结构版本；以后加字段时继续往上加，读取端按缺省值兼容旧数据 */
-export const LEDGER_VERSION = 3
+export const LEDGER_VERSION = 4
 /** 保留天数：一年多的趋势足够看，又不至于让 localStorage 膨胀 */
 export const LEDGER_KEEP_DAYS = 400
 /** 会话维度只保留最近 300 个，避免账本无限增长 */
@@ -28,6 +30,17 @@ export const LEDGER_MAX_SESSIONS = 300
 export type HourBucket = number[]
 
 const emptyHours = (): HourBucket => Array.from({ length: 24 }, () => 0)
+
+/** 全 0 的模型用量：类目初值与缺字段补默认都用它 */
+const zeroUsage = (): ModelUsage => ({
+  input: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+  output: 0,
+  safety: 0,
+  cost: 0,
+  requests: 0,
+})
 
 /** 单个模型在一天里的累计 */
 export type ModelUsage = {
@@ -56,6 +69,8 @@ export type DayUsage = ModelUsage & {
   searches: number
   /** 文件解析页数（客户端拿不到真实页数时按体积估算） */
   pages: number
+  /** 酒馆一次性 AI 调用（小说转卡、卡片润色等）的用量，总量中的子集，仅作分类展示 */
+  tavern: ModelUsage
   /** 按模型拆分 */
   models: Record<string, ModelUsage>
   /** 按会话拆分 */
@@ -138,6 +153,8 @@ const readDay = (value: unknown): DayUsage | null => {
     requests: count(item.requests),
     searches: count(item.searches),
     pages: count(item.pages),
+    // v3 及更早的数据没有 tavern 字段，readModel 补全 0 即可兼容
+    tavern: readModel(item.tavern),
     models,
     sessions,
     hourly: readHours(item.hourly),
@@ -224,7 +241,12 @@ export const useLedger = create<LedgerState>(() => ({ days: read() }))
 // 请求标识只在当前页面存活，无需扩展持久化账本，也不会无限积累。
 const recordedRequests = new WeakSet<object>()
 
-type UsageDetails = { sessionId?: string; pages?: number }
+type UsageDetails = {
+  sessionId?: string
+  pages?: number
+  /** 请求类目：缺省按会话计费；'tavern' 时同步累计进当日 tavern 子结构 */
+  kind?: 'session' | 'tavern'
+}
 
 /** 记录一次请求；提供同一个请求标识时只入账一次。 */
 export const noteLedgerUsage = (
@@ -299,6 +321,21 @@ export const noteLedgerUsage = (
   const hourly = [...(previous?.hourly ?? emptyHours())]
   hourly[at.getHours()] = (hourly[at.getHours()] ?? 0) + 1
 
+  // 酒馆类目：kind 为 'tavern' 时在同一次写入里累加子结构；其余请求原样保留既有值
+  const tavernPrevious = previous?.tavern ?? zeroUsage()
+  const tavern =
+    extra.kind === 'tavern'
+      ? {
+          input: tavernPrevious.input + input,
+          cacheRead: tavernPrevious.cacheRead + cacheRead,
+          cacheWrite: tavernPrevious.cacheWrite + cacheWrite,
+          output: tavernPrevious.output + output,
+          safety: tavernPrevious.safety + safety,
+          cost: tavernPrevious.cost + cost,
+          requests: tavernPrevious.requests + 1,
+        }
+      : tavernPrevious
+
   const next: DayUsage = {
     date,
     input: (previous?.input ?? 0) + input,
@@ -310,6 +347,7 @@ export const noteLedgerUsage = (
     requests: (previous?.requests ?? 0) + 1,
     searches: (previous?.searches ?? 0) + searches,
     pages: (previous?.pages ?? 0) + Math.max(0, extra.pages ?? 0),
+    tavern,
     models,
     sessions,
     hourly,
@@ -340,6 +378,19 @@ export const createRequestUsageRecorder = (model: string, details: UsageDetails)
   }
 }
 
+/** 非流式酒馆调用的直接入账（本地模型估算等拿不到流事件的路径），口径与 recorder.record 一致 */
+export const noteTavernAiUsage = (
+  model: string,
+  usage: MessageUsage,
+  at = new Date()
+): boolean => {
+  if (!noteLedgerUsage(model, usage, at, { kind: 'tavern' })) {
+    return false
+  }
+  noteDailyUsage(model, usage, at)
+  return true
+}
+
 /** 空的一天：日期补齐用，方便图表按天连续绘制 */
 export const emptyDay = (date: string): DayUsage => ({
   date,
@@ -352,6 +403,7 @@ export const emptyDay = (date: string): DayUsage => ({
   requests: 0,
   searches: 0,
   pages: 0,
+  tavern: zeroUsage(),
   models: {},
   sessions: {},
   hourly: emptyHours(),
@@ -375,6 +427,8 @@ export const ledgerSeries = (
 export type LedgerTotals = ModelUsage & {
   searches: number
   pages: number
+  /** 酒馆一次性 AI 调用小计（input / output / cost 等的子集，用于分类行展示） */
+  tavern: ModelUsage
   /** 命中缓存的输入占比，没有输入时为 null */
   cacheRate: number | null
   /** 有请求的天数 */
@@ -392,6 +446,7 @@ export const ledgerTotals = (series: DayUsage[]): LedgerTotals => {
     requests: 0,
     searches: 0,
     pages: 0,
+    tavern: zeroUsage(),
     cacheRate: null,
     activeDays: 0,
   }
@@ -405,6 +460,13 @@ export const ledgerTotals = (series: DayUsage[]): LedgerTotals => {
     totals.requests += day.requests
     totals.searches += day.searches
     totals.pages += day.pages
+    totals.tavern.input += day.tavern.input
+    totals.tavern.cacheRead += day.tavern.cacheRead
+    totals.tavern.cacheWrite += day.tavern.cacheWrite
+    totals.tavern.output += day.tavern.output
+    totals.tavern.safety += day.tavern.safety
+    totals.tavern.cost += day.tavern.cost
+    totals.tavern.requests += day.tavern.requests
     if (day.requests > 0) {
       totals.activeDays += 1
     }

@@ -11,6 +11,7 @@ import type {
 } from './types.js'
 import { normalizeTemplate } from './contextTemplate.js'
 import { normalizeRegexScript } from './regex.js'
+import { STATUS_MAX_CHARS } from './tavernStatus.js'
 
 /**
  * 酒馆模式数据层：角色卡 / 世界书 / 采样预设 / 上下文模板 / 正则脚本 / 用户人设 + 视图开合状态。
@@ -187,6 +188,11 @@ export function normalizeCardInput(value: unknown): TavernCard | null {
   if (bookId) {
     card.bookId = bookId
   }
+  // 状态条（2.7.47）：只在有值时落字段，保持旧数据「无 status」的字节形状
+  const status = str(item.status, LIMITS.FIELD).trim()
+  if (status !== '') {
+    card.status = status
+  }
   return card
 }
 
@@ -285,6 +291,34 @@ function normalizePersonaInput(value: unknown): Persona | null {
     id: trimStr(item.id, LIMITS.NAME) || id(),
     name: trimStr(item.name, LIMITS.NAME) || '未命名人设',
     description: str(item.description, LIMITS.PERSONA),
+    avatar: typeof item.avatar === 'string' ? item.avatar : '',
+  }
+}
+
+/**
+ * 「设置 → 角色」导入成酒馆人设（2.7.47 需求3）：name = 角色昵称，description = 角色 prompt，
+ * avatar 沿用角色头像；gender 拼进描述首行（酒馆人设没有独立性别字段）。
+ * 纯函数、不落库：prompt 为空（如默认角色 deepseek）返回 null，由调用方提示。
+ */
+export function personaFromRoleInput(role: unknown): Persona | null {
+  if (typeof role !== 'object' || role === null) {
+    return null
+  }
+  const item = role as PlainObject
+  const name = trimStr(item.name, LIMITS.NAME)
+  const prompt = str(item.prompt, LIMITS.PERSONA).trim()
+  if (name === '' || prompt === '') {
+    return null
+  }
+  const gender = trimStr(item.gender, 30)
+  const description = gender === '' ? prompt : `性别：${gender}\n${prompt}`
+  const sourceId = trimStr(item.id, LIMITS.NAME) || name
+  return {
+    // rp: = role persona（导入快照），与实时绑定的 `role:<id>` 命名空间分开；
+    // 同一角色重复导入覆盖同一条，不会堆重复人设。
+    id: `rp:${sourceId}`,
+    name,
+    description: str(description, LIMITS.PERSONA),
     avatar: typeof item.avatar === 'string' ? item.avatar : '',
   }
 }
@@ -438,6 +472,16 @@ export type TavernState = TavernDb & {
   deleteRegexScript: (scriptId: string) => boolean
   upsertPersona: (persona: Partial<Persona>) => boolean
   deletePersona: (personaId: string) => boolean
+  /**
+   * 从「设置 → 角色」导入一条酒馆人设（2.7.47）：name=角色名、description=prompt（带性别首行）。
+   * 角色无 prompt（默认角色）或人设库已满返回 null。
+   */
+  importRolePersona: (role: unknown) => Persona | null
+  /**
+   * 写回卡状态条（回复里的 status 块抽取结果）；传空串清空。
+   * 不 bump updatedAt：状态是运行时数据，不是用户编辑，不该改变卡片排序。
+   */
+  setCardStatus: (cardId: string, status: string) => boolean
   setPersona: (text: string) => boolean
   setUserName: (name: string) => boolean
   getCard: (cardId: string) => TavernCard | undefined
@@ -676,6 +720,31 @@ export const useTavern = create<TavernState>((set, get) => ({
 
   setPersona: (text) => {
     set({ persona: str(text, LIMITS.PERSONA) })
+    return persist()
+  },
+
+  importRolePersona: (role) => {
+    const persona = personaFromRoleInput(role)
+    if (!persona) {
+      return null
+    }
+    return get().upsertPersona(persona) ? persona : null
+  },
+
+  setCardStatus: (cardId, status) => {
+    const cards = get().cards
+    const index = cards.findIndex((card) => card.id === cardId)
+    if (index < 0) {
+      return false
+    }
+    const value = str(status, STATUS_MAX_CHARS).trim()
+    const current = cards[index]
+    if ((current.status ?? '') === value) {
+      return true
+    }
+    const next = cards.slice()
+    next[index] = { ...current, status: value }
+    set({ cards: next })
     return persist()
   },
 
