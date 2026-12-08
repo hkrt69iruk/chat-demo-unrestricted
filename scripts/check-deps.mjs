@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- CLI reports progress and errors to the terminal. */
 /**
  * 依赖自检（2.7.48，discussion #16）。
  *
