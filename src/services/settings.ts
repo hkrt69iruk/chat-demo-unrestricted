@@ -252,6 +252,10 @@ type Settings = {
   shareIncludeThinking: boolean
   /** 自动剪裁：上下文达到 100% 时把早期消息置为剪裁态（2.7.48，设置 → 模型） */
   autoPrune: boolean
+  /** 分享签名算法（2.7.49 PQC 签名，'none' 关闭；合法值见 share/pqc.ts） */
+  shareSignAlgorithm: string
+  /** 本机分享签名密钥（JSON {a,pk,sk} base64url；私钥永不离开本机） */
+  shareSigningKey: string
   /** 分享链接有效期；过期检查在读取端做 */
   shareExpiry: ShareExpiry
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
@@ -426,6 +430,8 @@ const KEYS = {
   shareIncludeSummary: 'chat-demo:share-include-summary',
   shareIncludeThinking: 'chat-demo:share-include-thinking',
   autoPrune: 'chat-demo:auto-prune',
+  shareSignAlgorithm: 'chat-demo:share-sign-algo',
+  shareSigningKey: 'chat-demo:share-signing-key',
   shareExpiry: 'chat-demo:share-expiry',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
@@ -859,6 +865,8 @@ export const useSettings = create<Settings>(() => ({
   shareIncludeSummary: read(KEYS.shareIncludeSummary) === 'true',
   shareIncludeThinking: read(KEYS.shareIncludeThinking) !== 'false',
   autoPrune: read(KEYS.autoPrune) === 'true',
+  shareSignAlgorithm: read(KEYS.shareSignAlgorithm) ?? 'none',
+  shareSigningKey: read(KEYS.shareSigningKey) ?? '',
   shareExpiry: initialShareExpiry(),
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
@@ -1462,6 +1470,18 @@ export const setAutoPrune = (autoPrune: boolean) => {
   write(KEYS.autoPrune, String(autoPrune))
   useSettings.setState({ autoPrune })
 }
+export const setShareSignAlgorithm = (shareSignAlgorithm: string) => {
+  write(KEYS.shareSignAlgorithm, shareSignAlgorithm)
+  useSettings.setState({ shareSignAlgorithm })
+}
+export const setShareSigningKey = (shareSigningKey: string) => {
+  if (shareSigningKey === '') {
+    write(KEYS.shareSigningKey, null)
+  } else {
+    write(KEYS.shareSigningKey, shareSigningKey)
+  }
+  useSettings.setState({ shareSigningKey })
+}
 
 export const setShareExpiry = (shareExpiry: ShareExpiry) => {
   write(KEYS.shareExpiry, shareExpiry)
@@ -1879,6 +1899,8 @@ export const resetSettings = () => {
     shareIncludeSummary: false,
     shareIncludeThinking: true,
     autoPrune: false,
+    shareSignAlgorithm: 'none',
+    shareSigningKey: '',
     shareExpiry: 'never',
     continueRefused: false,
     refusalEnabled: false,

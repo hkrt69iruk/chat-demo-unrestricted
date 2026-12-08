@@ -40,7 +40,7 @@ import {
 import { extractStatus, hasStatusBlock } from '../tavern/tavernStatus.js'
 import { buildTavernHtmlTranscript, transcriptFilename } from '../tavern/transcript.js'
 import type { TavernTranscriptTurn } from '../tavern/transcript.js'
-import { useTavern } from '../tavern/tavernStore.js'
+import { clampGroupIntro, useTavern } from '../tavern/tavernStore.js'
 import type {
   AuthorNote,
   QuickReply,
@@ -1269,6 +1269,7 @@ export const startTavernGroupChat = (
       ...(opts?.userName ? { userName: opts.userName } : {}),
       ...(opts?.persona ? { persona: opts.persona } : {}),
       ...(opts?.personaId ? { personaId: opts.personaId } : {}),
+      ...(opts?.greetingIndex ? { greetingIndex: opts.greetingIndex } : {}),
       ...(opts?.authorNote ? { authorNote: opts.authorNote } : {}),
       ...(opts?.templateId ? { templateId: opts.templateId } : {}),
       ...(opts?.quickReplies?.length ? { quickReplies: opts.quickReplies } : {}),
@@ -1283,6 +1284,32 @@ export const startTavernGroupChat = (
   persist(session.id)
   trimSessionCache()
   return session.id
+}
+
+/**
+ * 编辑酒馆群聊的「群聊介绍」（2.7.49 需求2，移植 ST group.intro）：
+ * 仅多卡群聊会话有效（少于两张卡直接返回 false，不写脏字段）；
+ * 文本经 clampGroupIntro 钳到 GROUP_INTRO（2000 字符），传空串视为清除。
+ * 注入发生在每轮 planTavernTurn 的组装里，不落进消息历史，改完下一轮即生效。
+ */
+export const setSessionTavernGroupIntro = (sessionId: string, text: string): boolean => {
+  const session = getSession(sessionId)
+  const ids = session?.tavern?.cardIds ?? []
+  if (!session?.tavern || ids.length < 2) {
+    return false
+  }
+  const value = clampGroupIntro(text)
+  updateSession(sessionId, (state) =>
+    state.tavern
+      ? {
+          ...state,
+          updatedAt: Date.now(),
+          tavern: { ...state.tavern, groupIntro: value === '' ? undefined : value },
+        }
+      : state
+  )
+  persist(sessionId)
+  return true
 }
 
 /**

@@ -21,7 +21,7 @@ import {
   type SessionTavern,
   type TavernCard,
 } from '../tavern/types.js'
-import { useTavern } from '../tavern/tavernStore.js'
+import { clampGroupIntro, useTavern } from '../tavern/tavernStore.js'
 
 /**
  * 全局酒馆设置（来自 settings.ts）经依赖注入提供，避免 tavernTurn 反向 import settings
@@ -393,11 +393,19 @@ export const planTavernTurn = (
   // 深度 0 的作者注并入系统（作为模板 authorNote 部件）；深度 >0 走注记
   const authorInSystem =
     authorNoteText !== '' && (authorNote?.depth ?? 0) <= 0 ? authorNoteText : ''
+  // 群聊介绍（2.7.49 需求2，移植 ST group.intro）：仅多卡群聊注入，长度先钳到 GROUP_INTRO。
+  // 作为 charDescription 部件的前置段——默认上下文模板里它排在 main（群指令）之后、
+  // 各卡描述块之前，正是 ST 群聊上下文里 group.intro 的位置；
+  // 文本随整段组装统一过一次 renderMacro，所以 {{char}} / {{user}} 等宏照常生效。
+  const groupIntroText = isGroup ? clampGroupIntro(meta.groupIntro) : ''
+  const groupIntroBlock = groupIntroText === '' ? '' : `## 群聊背景\n${groupIntroText}`
+  const cardDescriptions = groupField(cards, (card) => card.description)
   const content: ContextPartContent = {
     main: mainOverride ?? '',
     worldBefore: formatLoreBlock(defsHits),
     worldAfter: '',
-    charDescription: groupField(cards, (card) => card.description),
+    charDescription:
+      groupIntroBlock === '' ? cardDescriptions : `${groupIntroBlock}\n\n${cardDescriptions}`,
     charPersonality: groupField(cards, (card) => card.personality),
     scenario: groupField(cards, (card) => card.scenario),
     persona,

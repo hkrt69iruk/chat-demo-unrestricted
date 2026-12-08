@@ -111,6 +111,8 @@ import {
   setShareExpiry,
   setShareIncludeSummary,
   setShareIncludeThinking,
+  setShareSignAlgorithm,
+  setShareSigningKey,
   setSharePasteService,
   setShareEnclosedEndpoint,
   setShareGistToken,
@@ -131,6 +133,15 @@ import {
 } from '../../services/settings.js'
 import { FORGERY_LANGUAGES, createLatestReminder } from '../../services/chat/latestReminder.js'
 import type { ShareEncryptionChoice } from '../../services/share/crypto.js'
+import {
+  SHARE_SIGN_ALGORITHMS,
+  generateSigningKey,
+  isExperimentalSign,
+  keyFingerprint,
+  parseSigningKey,
+  type ShareSignAlgorithm,
+} from '../../services/share/pqc.js'
+import { SHARE_SIGN_LABELS } from '../share/labels.js'
 import type { ShareExpiry } from '../../services/share/expiry.js'
 import type { PasteServiceId } from '../../services/share/paste.js'
 import { SHARE_ENCRYPTION_LABELS } from '../share/labels.js'
@@ -1226,6 +1237,18 @@ const TelemetrySettings = () => {
   const shareExpiry = useSettings((state) => state.shareExpiry)
   const shareIncludeSummary = useSettings((state) => state.shareIncludeSummary)
   const shareIncludeThinking = useSettings((state) => state.shareIncludeThinking)
+  const shareSignAlgorithm = useSettings((state) => state.shareSignAlgorithm)
+  const shareSigningKey = useSettings((state) => state.shareSigningKey)
+  const [signKeyBusy, setSignKeyBusy] = useState(false)
+  const [signKeyFp, setSignKeyFp] = useState('')
+  const currentSignKey = parseSigningKey(shareSigningKey)
+  useEffect(() => {
+    if (currentSignKey) {
+      void keyFingerprint(currentSignKey.pk).then(setSignKeyFp)
+    } else {
+      setSignKeyFp('')
+    }
+  }, [shareSigningKey])
   const sharePasteService = useSettings((state) => state.sharePasteService)
   const shareGistToken = useSettings((state) => state.shareGistToken)
   const shareEnclosedEndpoint = useSettings((state) => state.shareEnclosedEndpoint)
@@ -1487,11 +1510,62 @@ const TelemetrySettings = () => {
               { value: 'rsa-oaep', label: t(SHARE_ENCRYPTION_LABELS['rsa-oaep']) },
               { value: 'ecdh-p256', label: t(SHARE_ENCRYPTION_LABELS['ecdh-p256']) },
               { value: 'ml-kem-768', label: t(SHARE_ENCRYPTION_LABELS['ml-kem-768']) },
+              { value: 'ml-kem-1024', label: t(SHARE_ENCRYPTION_LABELS['ml-kem-1024']) },
+              { value: 'xchacha20-poly1305', label: t(SHARE_ENCRYPTION_LABELS['xchacha20-poly1305']) },
+              { value: 'sm4-gcm', label: t(SHARE_ENCRYPTION_LABELS['sm4-gcm']) },
+              { value: 'hqc-128', label: t(SHARE_ENCRYPTION_LABELS['hqc-128']) },
             ]}
             onChange={setShareEncryption}
           />
         </div>
+        <div className={styles.telemetryField}>
+          <span className={styles.telemetryFieldLabel}>{t('telemetryShareSignLabel')}</span>
+          <Select<string>
+            className={styles.telemetrySelect}
+            ariaLabel={t('telemetryShareSignLabel')}
+            value={shareSignAlgorithm}
+            disabled={shareEncryption === 'none' || shareBackend === 'fragment'}
+            options={[
+              { value: 'none', label: t('telemetryShareSignNone') },
+              ...SHARE_SIGN_ALGORITHMS.map((algo) => ({
+                value: algo,
+                label: t(SHARE_SIGN_LABELS[algo]),
+              })),
+            ]}
+            onChange={setShareSignAlgorithm}
+          />
+        </div>
       </div>
+      {shareSignAlgorithm !== 'none' && shareEncryption !== 'none' ? (
+        <div className={styles.telemetryFields}>
+          <div className={styles.telemetryField}>
+            <span className={styles.telemetryFieldLabel}>{t('telemetryShareSignKeyLabel')}</span>
+            {currentSignKey && currentSignKey.a === shareSignAlgorithm ? (
+              <span className={styles.telemetryPreview} data-share-sign-fp>
+                {t('telemetryShareSignFingerprint', { fp: signKeyFp })}
+              </span>
+            ) : (
+              <Button
+                size="s"
+                variant="outlined"
+                disabled={signKeyBusy}
+                onClick={() => {
+                  setSignKeyBusy(true)
+                  void generateSigningKey(shareSignAlgorithm as ShareSignAlgorithm)
+                    .then((key) => setShareSigningKey(JSON.stringify(key)))
+                    .finally(() => setSignKeyBusy(false))
+                }}
+              >
+                {signKeyBusy ? t('telemetryShareSignBusy') : t('telemetryShareSignGenerate')}
+              </Button>
+            )}
+          </div>
+          {isExperimentalSign(shareSignAlgorithm as ShareSignAlgorithm) ? (
+            <p className={styles.telemetryIntro}>{t('telemetryShareSignExperimental')}</p>
+          ) : null}
+          <p className={styles.telemetryIntro}>{t('telemetryShareSignNote')}</p>
+        </div>
+      ) : null}
       <pre className={styles.telemetryPreview}>
         {shareBackend === 'fragment'
           ? `${t('telemetryShareEncryptOnlyPaste')} ${t('telemetryShareEncryptDesc')}`
@@ -1562,6 +1636,15 @@ const TelemetrySettings = () => {
 const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
+    {
+      title: 'changelogV2749Title',
+      items: [
+        'changelogV2749Crypto',
+        'changelogV2749Sign',
+        'changelogV2749Ui',
+        'changelogV2749Tavern',
+      ],
+    },
     {
       title: 'changelogV2748Title',
       items: [
@@ -2204,6 +2287,11 @@ const ChangelogSetting = () => {
       label: 'creditEnclosedLabel',
       note: 'creditEnclosedNote',
       href: 'https://github.com/CorentinTh/enclosed',
+    },
+    {
+      label: 'creditWebpqcLabel',
+      note: 'creditWebpqcNote',
+      href: 'https://github.com/dajiaji/webpqc',
     },
   ]
   return (

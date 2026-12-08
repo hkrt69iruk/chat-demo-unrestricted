@@ -1,4 +1,13 @@
-import { ml_kem768 } from '@noble/post-quantum/ml-kem.js'
+import { ml_kem1024, ml_kem768 } from '@noble/post-quantum/ml-kem.js'
+import {
+  hqcDecapsulate,
+  hqcEncapsulate,
+  hqcGenerateKeyPair,
+  signShareBody,
+  type ShareSigningKey,
+} from './pqc.js'
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
+import { sm4gcm } from './sm4.js'
 import { fromBase64Url, toBase64Url } from './payload.js'
 
 /**
@@ -7,10 +16,20 @@ import { fromBase64Url, toBase64Url } from './payload.js'
  * 链接片段不进服务器。区别是这里没有自建后端，密文放在第三方粘贴服务上。
  *
  * 只提供安全算法：AES-256-GCM、RSA-OAEP（SHA-256 / 3072 位）、
- * ECDH P-256 + HKDF-SHA-256、ML-KEM-768（后量子，NIST FIPS 203）。
+ * ECDH P-256 + HKDF-SHA-256、ML-KEM-768 / ML-KEM-1024（后量子，NIST FIPS 203）、
+ * XChaCha20-Poly1305（24 字节随机 nonce，无计数器重用风险）、
+ * SM4-GCM（国密 GB/T 32907 分组 + RFC 8998 GCM 模式，本地自写实现）。
  * 不提供 RSA-PKCS#1 v1.5、ECB、1024 位 RSA、MD5/SHA-1 之类的不安全组合。
  */
-export type ShareEncryption = 'aes-gcm' | 'rsa-oaep' | 'ecdh-p256' | 'ml-kem-768'
+export type ShareEncryption =
+  | 'aes-gcm'
+  | 'rsa-oaep'
+  | 'ecdh-p256'
+  | 'ml-kem-768'
+  | 'ml-kem-1024'
+  | 'xchacha20-poly1305'
+  | 'sm4-gcm'
+  | 'hqc-128'
 
 /** 设置里可选的加密方式；'none' 表示沿用纯压缩载荷 */
 export type ShareEncryptionChoice = 'none' | ShareEncryption
@@ -20,7 +39,17 @@ export const SHARE_ENCRYPTION_ALGORITHMS: readonly ShareEncryption[] = [
   'rsa-oaep',
   'ecdh-p256',
   'ml-kem-768',
+  'ml-kem-1024',
+  'xchacha20-poly1305',
+  'sm4-gcm',
+  'hqc-128',
 ]
+
+/** 无正式标准的套件（HQC 是 NIST 附加标准化候选，FIPS 未发布）：界面标「实验性」 */
+export const EXPERIMENTAL_SHARE_ALGORITHMS: readonly ShareEncryption[] = ['hqc-128']
+
+export const isExperimentalShare = (value: ShareEncryption): boolean =>
+  EXPERIMENTAL_SHARE_ALGORITHMS.includes(value)
 
 export const isShareEncryption = (value: unknown): value is ShareEncryption =>
   typeof value === 'string' && (SHARE_ENCRYPTION_ALGORITHMS as readonly string[]).includes(value)
@@ -59,28 +88,24 @@ const additionalData = (algorithm: ShareEncryption): Uint8Array =>
 const importAesKey = (raw: Uint8Array, usages: KeyUsage[]): Promise<CryptoKey> =>
   crypto.subtle.importKey('raw', buf(raw), { name: 'AES-GCM' }, false, usages)
 
-const hkdfAesKey = async (input: Uint8Array, info: string): Promise<CryptoKey> => {
-  const base = await crypto.subtle.importKey('raw', buf(input), 'HKDF', false, ['deriveKey'])
-  return crypto.subtle.deriveKey(
-    {
-      name: 'HKDF',
-      hash: 'SHA-256',
-      salt: new Uint8Array(0),
-      info: encoder.encode(info),
-    },
-    base,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
+const hkdfRaw = async (input: Uint8Array, info: string): Promise<Uint8Array> => {
+  const base = await crypto.subtle.importKey('raw', buf(input), 'HKDF', false, ['deriveBits'])
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: encoder.encode(info) },
+      base,
+      256
+    )
   )
 }
 
-const encryptBody = async (
+const aesGcmEncrypt = async (
+  rawKey: Uint8Array,
   algorithm: ShareEncryption,
-  key: CryptoKey,
   iv: Uint8Array,
   data: Uint8Array
 ): Promise<string> => {
+  const key = await importAesKey(rawKey, ['encrypt'])
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: buf(iv), additionalData: buf(additionalData(algorithm)) },
     key,
@@ -89,18 +114,54 @@ const encryptBody = async (
   return toBase64Url(new Uint8Array(ciphertext))
 }
 
-const decryptBody = async (
+const aesGcmDecrypt = async (
+  rawKey: Uint8Array,
   algorithm: ShareEncryption,
-  key: CryptoKey,
   iv: Uint8Array,
   ciphertext: Uint8Array
 ): Promise<Uint8Array> => {
-  const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: buf(iv), additionalData: buf(additionalData(algorithm)) },
-    key,
-    buf(ciphertext)
+  const key = await importAesKey(rawKey, ['decrypt'])
+  return new Uint8Array(
+    await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: buf(iv), additionalData: buf(additionalData(algorithm)) },
+      key,
+      buf(ciphertext)
+    )
   )
-  return new Uint8Array(plaintext)
+}
+
+/** nonce 长度：XChaCha20 用 24 字节随机 nonce，GCM 系用 12 字节 */
+const nonceLength = (algorithm: ShareEncryption): number =>
+  algorithm === 'xchacha20-poly1305' ? 24 : 12
+
+const encryptBody = async (
+  algorithm: ShareEncryption,
+  rawKey: Uint8Array,
+  iv: Uint8Array,
+  data: Uint8Array
+): Promise<string> => {
+  if (algorithm === 'sm4-gcm') {
+    return toBase64Url(sm4gcm(rawKey, iv, additionalData(algorithm)).encrypt(data))
+  }
+  if (algorithm === 'xchacha20-poly1305') {
+    return toBase64Url(xchacha20poly1305(rawKey, iv, additionalData(algorithm)).encrypt(data))
+  }
+  return aesGcmEncrypt(rawKey, algorithm, iv, data)
+}
+
+const decryptBody = async (
+  algorithm: ShareEncryption,
+  rawKey: Uint8Array,
+  iv: Uint8Array,
+  ciphertext: Uint8Array
+): Promise<Uint8Array> => {
+  if (algorithm === 'sm4-gcm') {
+    return sm4gcm(rawKey, iv, additionalData(algorithm)).decrypt(ciphertext)
+  }
+  if (algorithm === 'xchacha20-poly1305') {
+    return xchacha20poly1305(rawKey, iv, additionalData(algorithm)).decrypt(ciphertext)
+  }
+  return aesGcmDecrypt(rawKey, algorithm, iv, ciphertext)
 }
 
 const assertBody = (value: unknown, algorithm: ShareEncryption): Record<string, unknown> => {
@@ -139,12 +200,11 @@ export const encryptShare = async (
   plaintext: Uint8Array,
   algorithm: ShareEncryption
 ): Promise<EncryptedShare> => {
-  const iv = randomBytes(12)
+  const iv = randomBytes(nonceLength(algorithm))
   switch (algorithm) {
     case 'aes-gcm': {
       const raw = randomBytes(32)
-      const key = await importAesKey(raw, ['encrypt'])
-      const ct = await encryptBody(algorithm, key, iv, plaintext)
+      const ct = await encryptBody(algorithm, raw, iv, plaintext)
       return {
         body: JSON.stringify({ v: ENVELOPE_VERSION, a: algorithm, iv: toBase64Url(iv), ct }),
         secret: toBase64Url(raw),
@@ -166,8 +226,7 @@ export const encryptShare = async (
       const wrapped = new Uint8Array(
         await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pair.publicKey, buf(raw))
       )
-      const key = await importAesKey(raw, ['encrypt'])
-      const ct = await encryptBody(algorithm, key, iv, plaintext)
+      const ct = await encryptBody(algorithm, raw, iv, plaintext)
       const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
       return {
         body: JSON.stringify({
@@ -187,7 +246,7 @@ export const encryptShare = async (
       const shared = new Uint8Array(
         await crypto.subtle.deriveBits({ name: 'ECDH', public: pair.publicKey }, pair.privateKey, 256)
       )
-      const key = await hkdfAesKey(shared, 'chat-demo-share/ecdh-p256/v1')
+      const key = await hkdfRaw(shared, 'chat-demo-share/ecdh-p256/v1')
       const ct = await encryptBody(algorithm, key, iv, plaintext)
       const publicKey = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey))
       const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey)
@@ -206,7 +265,7 @@ export const encryptShare = async (
       // ML-KEM-768（FIPS 203）：后量子密钥封装，纯 JS 实现来自 @noble/post-quantum
       const keys = ml_kem768.keygen()
       const encapsulated = ml_kem768.encapsulate(keys.publicKey)
-      const key = await hkdfAesKey(encapsulated.sharedSecret, 'chat-demo-share/ml-kem-768/v1')
+      const key = await hkdfRaw(encapsulated.sharedSecret, 'chat-demo-share/ml-kem-768/v1')
       const ct = await encryptBody(algorithm, key, iv, plaintext)
       return {
         body: JSON.stringify({
@@ -219,7 +278,73 @@ export const encryptShare = async (
         secret: toBase64Url(keys.secretKey),
       }
     }
+    case 'ml-kem-1024': {
+      // ML-KEM-1024（FIPS 203 最高档）：NIST 定标约等于 AES-256 安全强度
+      const keys = ml_kem1024.keygen()
+      const encapsulated = ml_kem1024.encapsulate(keys.publicKey)
+      const key = await hkdfRaw(encapsulated.sharedSecret, 'chat-demo-share/ml-kem-1024/v1')
+      const ct = await encryptBody(algorithm, key, iv, plaintext)
+      return {
+        body: JSON.stringify({
+          v: ENVELOPE_VERSION,
+          a: algorithm,
+          iv: toBase64Url(iv),
+          ct,
+          kem: toBase64Url(encapsulated.cipherText),
+        }),
+        secret: toBase64Url(keys.secretKey),
+      }
+    }
+    case 'xchacha20-poly1305': {
+      // 24 字节全随机 nonce：不存在 AES-GCM 的 nonce 重用计数风险
+      const raw = randomBytes(32)
+      const ct = await encryptBody(algorithm, raw, iv, plaintext)
+      return {
+        body: JSON.stringify({ v: ENVELOPE_VERSION, a: algorithm, iv: toBase64Url(iv), ct }),
+        secret: toBase64Url(raw),
+      }
+    }
+    case 'sm4-gcm': {
+      // 国密 SM4（GB/T 32907）+ GCM（RFC 8998）：128 位密钥
+      const raw = randomBytes(16)
+      const ct = await encryptBody(algorithm, raw, iv, plaintext)
+      return {
+        body: JSON.stringify({ v: ENVELOPE_VERSION, a: algorithm, iv: toBase64Url(iv), ct }),
+        secret: toBase64Url(raw),
+      }
+    }
+    case 'hqc-128': {
+      // HQC-128（实验性，无 FIPS）：编码构造 KEM，纯 JS 实现来自 @webpqc/hqc（MIT）
+      const { publicKey, secretKey } = await hqcGenerateKeyPair()
+      const { cipherText, sharedSecret } = await hqcEncapsulate(publicKey)
+      const key = await hkdfRaw(sharedSecret, 'chat-demo-share/hqc-128/v1')
+      const ct = await encryptBody('aes-gcm', key, iv, plaintext)
+      return {
+        body: JSON.stringify({
+          v: ENVELOPE_VERSION,
+          a: algorithm,
+          iv: toBase64Url(iv),
+          ct,
+          hpk: toBase64Url(publicKey),
+          hkem: toBase64Url(cipherText),
+        }),
+        secret: toBase64Url(secretKey),
+      }
+    }
   }
+}
+
+/** 加密 + 可选 PQC 签名的统一入口：签名覆盖去 sig 的规范体（见 pqc.signShareBody） */
+export const sealShare = async (
+  plaintext: Uint8Array,
+  algorithm: ShareEncryption,
+  signKey?: ShareSigningKey | null
+): Promise<EncryptedShare> => {
+  const sealed = await encryptShare(plaintext, algorithm)
+  if (!signKey) {
+    return sealed
+  }
+  return { ...sealed, body: await signShareBody(sealed.body, signKey) }
 }
 
 /** 解密失败一律抛错，由调用方显示「链接密钥不匹配或内容已损坏」 */
@@ -242,9 +367,10 @@ export const decryptShare = async (
   const ciphertext = decodeField(body.ct)
   const secret = decodeField(secretText)
   switch (algorithm) {
-    case 'aes-gcm': {
-      const key = await importAesKey(secret, ['decrypt'])
-      return decryptBody(algorithm, key, iv, ciphertext)
+    case 'aes-gcm':
+    case 'xchacha20-poly1305':
+    case 'sm4-gcm': {
+      return decryptBody(algorithm, secret, iv, ciphertext)
     }
     case 'rsa-oaep': {
       const privateKey = await crypto.subtle.importKey(
@@ -257,8 +383,7 @@ export const decryptShare = async (
       const raw = new Uint8Array(
         await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, buf(decodeField(body.wk)))
       )
-      const key = await importAesKey(raw, ['decrypt'])
-      return decryptBody(algorithm, key, iv, ciphertext)
+      return decryptBody(algorithm, raw, iv, ciphertext)
     }
     case 'ecdh-p256': {
       const privateKey = await crypto.subtle.importKey(
@@ -278,13 +403,23 @@ export const decryptShare = async (
       const shared = new Uint8Array(
         await crypto.subtle.deriveBits({ name: 'ECDH', public: publicKey }, privateKey, 256)
       )
-      const key = await hkdfAesKey(shared, 'chat-demo-share/ecdh-p256/v1')
+      const key = await hkdfRaw(shared, 'chat-demo-share/ecdh-p256/v1')
       return decryptBody(algorithm, key, iv, ciphertext)
     }
     case 'ml-kem-768': {
       const shared = ml_kem768.decapsulate(decodeField(body.kem), secret)
-      const key = await hkdfAesKey(shared, 'chat-demo-share/ml-kem-768/v1')
+      const key = await hkdfRaw(shared, 'chat-demo-share/ml-kem-768/v1')
       return decryptBody(algorithm, key, iv, ciphertext)
+    }
+    case 'ml-kem-1024': {
+      const shared = ml_kem1024.decapsulate(decodeField(body.kem), secret)
+      const key = await hkdfRaw(shared, 'chat-demo-share/ml-kem-1024/v1')
+      return decryptBody(algorithm, key, iv, ciphertext)
+    }
+    case 'hqc-128': {
+      const shared = await hqcDecapsulate(secret, decodeField(body.hkem))
+      const key = await hkdfRaw(shared, 'chat-demo-share/hqc-128/v1')
+      return decryptBody('aes-gcm', key, iv, ciphertext)
     }
   }
 }

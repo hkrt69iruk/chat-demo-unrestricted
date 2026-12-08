@@ -44,5 +44,10 @@
 
 ## 6. MCP Client & Server Store (`src/services/agent/mcp/`)
 - Ported from / referenced from [DeepSeek-Agent](https://github.com/deepseek-ai/DeepSeek-Agent), Copyright (c) 2026 DeepSeek, licensed under the **MIT License**.
-- Files `client.ts` (JSON-RPC 2.0 over Streamable HTTP / HTTP+SSE), `store.ts` (server CRUD, connection handling, tool caching) and `types.ts` are adapted to this project's pure-frontend runtime: stdio transport removed, Bearer token stored locally only, and tools re-exported through this project's own agent tool registry as `mcp:<serverId>:<toolName>`.
+- Files `client.ts` (JSON-RPC 2.0 over Streamable HTTP / HTTP+SSE), `store.ts` (server CRUD, connection handling, tool caching) and `types.ts` are adapted to this project's pure-frontend runtime: stdio transport removed, Bearer token stored locally only, and tools re-exported through this project's own agent tool registry as `mcp__<serverId>__<toolName>` (double underscores: the DeepSeek API enforces `^[a-zA-Z0-9_-]+$` on tool names).
 - Ported code is adapted to this project's data model (AGPL-3.0-only overall); the original MIT copyright notice is retained here to satisfy the upstream MIT attribution obligation. Each ported module header carries the same attribution.
+
+## 7. Post-Quantum Cryptography (`src/services/share/pqc.ts`, HQC KEM)
+- The HQC-128 KEM used by encrypted shares comes from [webpqc](https://github.com/dajiaji/webpqc), Copyright (c) 2023 Ajitomi Daisuke, licensed under the MIT License (`@webpqc/hqc`).
+- ML-KEM / ML-DSA / SLH-DSA / FN-DSA implementations come from the audited-style pure-TypeScript [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum) family (MIT License); the SM4 block cipher and GCM mode in `src/services/share/sm4.ts` are written from the GB/T 32907-2016 / RFC 8998 specifications.
+- Ported code is adapted to this project's data model (AGPL-3.0-only overall); the original MIT copyright notices are retained here to satisfy the upstream MIT attribution obligations. Module headers carry the same attribution.

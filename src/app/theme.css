@@ -5,6 +5,34 @@
   font-variant-ligatures: no-contextual;
 }
 
+html {
+  scrollbar-color: rgb(150 150 160 / 60%) transparent;
+}
+
+/* 2.7.49：全局滚动条可见配色（用户反馈设置弹窗右侧「没有滚动条」——
+   各容器的边框变量 alpha ≤0.16，深色主题下等于隐形）。
+   Chrome 121+ / Firefox 走继承的 scrollbar-color；
+   旧版 Chromium / Safari 走下面的 webkit 伪元素。 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+  background-color: rgb(150 150 160 / 60%);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(150 150 160 / 85%);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 body {
   --ds-control-height-xl: 44px;
   --ds-control-height-l: 40px;

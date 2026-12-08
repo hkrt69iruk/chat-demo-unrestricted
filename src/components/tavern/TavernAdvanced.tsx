@@ -15,6 +15,7 @@ import {
   togglePart,
 } from '../../services/tavern/contextTemplate.js'
 import { applyRegexToText, regexScriptSummary } from '../../services/tavern/regex.js'
+import { parseStRegexScripts } from '../../services/tavern/regexImport.js'
 import { svgAvatar } from '../../services/tavern/chara.js'
 import {
   TAVERN_LIMITS,
@@ -382,9 +383,59 @@ export const RegexPane = () => {
   const t = useTranslate()
   const scripts = useTavern((state) => state.regexScripts)
   const [editing, setEditing] = useState<RegexScript | null>(null)
+  const stFileRef = useRef<HTMLInputElement>(null)
+
+  /**
+   * 导入 ST 导出的 settings 大 JSON（2.7.49 需求4）：
+   * regex_scripts 支持对象映射与数组两种形态，非法正则整条跳过并计数，
+   * 落库仍走 upsertRegexScript（条数上限、字段裁剪都在 store 里）。
+   */
+  const importStScripts = async (file: File) => {
+    const state = useTavern.getState()
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(await file.text()) as unknown
+    } catch {
+      showToast({ key: 'tavernRegexImportFailed', params: { name: file.name.slice(0, 40) } })
+      return
+    }
+    const room = TAVERN_LIMITS.REGEX_SCRIPTS - state.regexScripts.length
+    const result = parseStRegexScripts(parsed, room)
+    if (result.total === 0) {
+      showToast({ key: 'tavernRegexImportEmpty' })
+      return
+    }
+    let added = 0
+    for (const script of result.scripts) {
+      if (useTavern.getState().upsertRegexScript(script)) {
+        added += 1
+      }
+    }
+    showToast({
+      key: 'tavernRegexImportDone',
+      params: { count: added, skipped: result.skipped + (result.scripts.length - added) },
+    })
+  }
+
   return (
     <div className={styles.pane}>
       <div className={styles.toolbar}>
+        <input
+          ref={stFileRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (file) {
+              void importStScripts(file)
+            }
+          }}
+        />
+        <Button variant="outlined" size="m" onClick={() => stFileRef.current?.click()}>
+          {t('tavernRegexImportSt')}
+        </Button>
         <Button
           variant="primary"
           size="m"

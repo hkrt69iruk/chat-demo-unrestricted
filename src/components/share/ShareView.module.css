@@ -321,3 +321,22 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* 2.7.49 PQC 签名徽标 */
+.sigBadge {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background-color: var(--dsw-alias-bg-card);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sigBadge[data-tone='confirm'] {
+  color: var(--dsw-alias-state-confirm-primary, #30a46c);
+}
+
+.sigBadge[data-tone='error'] {
+  color: var(--dsw-alias-state-error-primary, #e5484d);
+}

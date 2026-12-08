@@ -135,6 +135,11 @@ export type SessionTavern = {
   personaId?: string
   /** 会话内切换开场白（覆盖卡默认 greetingIndex） */
   greetingIndex?: number
+  /**
+   * 群聊介绍（2.7.49 移植 ST group.intro）：多卡群聊会话的「群聊背景」文本，
+   * 组装时渲染宏后注入在主提示之后、角色卡组之前。仅群聊（>1 卡）生效，长度钳到 GROUP_INTRO。
+   */
+  groupIntro?: string
   /** 上下文模板 id；空 = 用全局默认模板 */
   templateId?: string
   /** 会话级正则脚本 id（叠加在全局脚本之上） */
@@ -305,6 +310,8 @@ export const TAVERN_LIMITS = {
   QUICK_LABEL: 60,
   QUICK_TEXT: 4000,
   TEMPLATE_NAME: 60,
+  /** 群聊介绍（ST group.intro）正文长度上限（字符） */
+  GROUP_INTRO: 2000,
   /** 群聊单会话最多几张卡（对齐既有角色群聊规模） */
   GROUP_CARDS: 6,
 } as const

@@ -37,7 +37,13 @@ import {
   type TavernCard,
   type TavernPreset,
 } from '../../services/tavern/types.js'
-import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
+import {
+  clampGreetingIndex,
+  greetingChoices,
+  useTavern,
+  useTavernView,
+} from '../../services/tavern/tavernStore.js'
+import { STATUS_MAX_CHARS } from '../../services/tavern/tavernStatus.js'
 import { runTavernAiJson } from '../../services/tavern/aiRun.js'
 import { PersonasPane, RegexPane, TemplatesPane } from './TavernAdvanced.js'
 import { NovelPane } from './TavernNovel.js'
@@ -230,6 +236,7 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
   const [renameFrom, setRenameFrom] = useState('')
   const [renameTo, setRenameTo] = useState('')
   const [diffOpen, setDiffOpen] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
   const avatarRef = useRef<HTMLInputElement>(null)
   const patch = (part: Partial<TavernCard>) =>
     setDraft((prev) => ({ ...prev, ...part, updatedAt: Date.now() }))
@@ -585,6 +592,37 @@ const CardEditor = ({ card: initial, onClose }: { card: TavernCard; onClose: () 
             persona={persona}
             onChange={(next) => patch({ firstMes: next.main, alternateGreetings: next.alternates })}
           />
+        </div>
+        {/* 卡状态条（2.7.49 需求3）：手动编辑与回复自动抽取同一个字段 */}
+        <div className={styles.fieldWide}>
+          <div className={styles.entryFlags}>
+            <Button variant="outlined" size="s" onClick={() => setStatusOpen((value) => !value)}>
+              {t('tavernCardStatusTitle')}
+            </Button>
+            {(draft.status ?? '') !== '' ? (
+              <span className={styles.chipBadge}>{t('tavernCardStatusFilledBadge')}</span>
+            ) : null}
+          </div>
+          {statusOpen ? (
+            <div className={styles.quickPanel}>
+              <span className={styles.hint}>{t('tavernCardStatusHint')}</span>
+              <textarea
+                className={styles.textarea}
+                rows={5}
+                value={draft.status ?? ''}
+                maxLength={STATUS_MAX_CHARS}
+                placeholder={t('tavernCardStatusPlaceholder')}
+                onChange={(event) =>
+                  patch({ status: event.target.value.slice(0, STATUS_MAX_CHARS) })
+                }
+                onBlur={() => {
+                  // 立即写回卡库（不等「保存卡片」）：下一轮组装就能看见手动改过的状态；
+                  // setCardStatus 不 bump updatedAt，不会因此打乱卡片排序。
+                  useTavern.getState().setCardStatus(draft.id, draft.status ?? '')
+                }}
+              />
+            </div>
+          ) : null}
         </div>
         {/* 改名与替换 + 版本对比（2.7.46，rolecard-editor 移植） */}
         <div className={styles.fieldWide}>
@@ -1256,6 +1294,9 @@ export const TavernView = () => {
   const [editingBook, setEditingBook] = useState<string | null>(null)
   const [groupMode, setGroupMode] = useState(false)
   const [groupSel, setGroupSel] = useState<string[]>([])
+  // 卡库开场白选择（2.7.49 需求1）：cardId → 选用的开场白下标（0 = 默认，n≥1 = 备选 n）；
+  // 只在本次酒馆面板生命周期内记忆，「开始对话」时作为 SessionTavern.greetingIndex 落到会话。
+  const [greetingSel, setGreetingSel] = useState<Record<string, number>>({})
   const [cardFilter, setCardFilter] = useState('')
   const cardFileRef = useRef<HTMLInputElement>(null)
   const bookFileRef = useRef<HTMLInputElement>(null)
@@ -1462,6 +1503,40 @@ export const TavernView = () => {
                 <span className={styles.count}>
                   {t('tavernGroupSelected', { count: groupSel.length })}
                 </span>
+                {/* 群聊开场白（2.7.49 需求1）：群聊首条取第一位卡的开场白，这里只选这位的备选；
+                    其余各卡沿用各自 greetingIndex（默认 0），不强求逐卡选择 */}
+                {(() => {
+                  const head = cards.find((item) => item.id === groupSel[0])
+                  if (!head || head.alternateGreetings.length === 0) {
+                    return null
+                  }
+                  return (
+                    <label className={styles.miniField}>
+                      <span className={styles.fieldLabel}>{t('tavernGreetingLabel')}</span>
+                      <select
+                        className={styles.input}
+                        aria-label={t('tavernGreetingLabel')}
+                        value={String(
+                          clampGreetingIndex(head, greetingSel[head.id] ?? head.greetingIndex)
+                        )}
+                        onChange={(event) =>
+                          setGreetingSel((prev) => ({
+                            ...prev,
+                            [head.id]: Number(event.target.value),
+                          }))
+                        }
+                      >
+                        {greetingChoices(head).map((_, index) => (
+                          <option key={index} value={String(index)}>
+                            {index === 0
+                              ? t('tavernGreetingDefault')
+                              : t('tavernGreetingAlt', { count: index })}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                })()}
                 <Button
                   variant="primary"
                   size="m"
@@ -1470,7 +1545,12 @@ export const TavernView = () => {
                       showToast({ key: 'tavernGroupNeedTwo' })
                       return
                     }
-                    const id = startTavernGroupChat(groupSel)
+                    const head = cards.find((item) => item.id === groupSel[0])
+                    const picked = head
+                      ? clampGreetingIndex(head, greetingSel[head.id] ?? head.greetingIndex)
+                      : 0
+                    // 同单卡口径：显式传下标，「默认」覆盖第一位卡自带的 greetingIndex
+                    const id = startTavernGroupChat(groupSel, { greetingIndex: picked })
                     if (id) {
                       closeTavern()
                     } else {
@@ -1552,13 +1632,45 @@ export const TavernView = () => {
                     {card.tags.length ? (
                       <div className={styles.tileTags}>{card.tags.slice(0, 3).join(' · ')}</div>
                     ) : null}
+                    {groupMode ? null : card.alternateGreetings.length > 0 ? (
+                      /* 开场白选择器（2.7.49 需求1）：卡有 v3 附加开场白才出现，默认跟随卡自身 greetingIndex */
+                      <label className={styles.miniField}>
+                        <span className={styles.fieldLabel}>{t('tavernGreetingLabel')}</span>
+                        <select
+                          className={styles.input}
+                          aria-label={t('tavernGreetingLabel')}
+                          value={String(
+                            clampGreetingIndex(card, greetingSel[card.id] ?? card.greetingIndex)
+                          )}
+                          onChange={(event) =>
+                            setGreetingSel((prev) => ({
+                              ...prev,
+                              [card.id]: Number(event.target.value),
+                            }))
+                          }
+                        >
+                          {greetingChoices(card).map((_, index) => (
+                            <option key={index} value={String(index)}>
+                              {index === 0
+                                ? t('tavernGreetingDefault')
+                                : t('tavernGreetingAlt', { count: index })}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
                     {groupMode ? null : (
                       <div className={styles.tileActions}>
                         <Button
                           variant="primary"
                           size="s"
                           onClick={() => {
-                            const id = startTavernChat(card.id)
+                            const picked = clampGreetingIndex(
+                              card,
+                              greetingSel[card.id] ?? card.greetingIndex
+                            )
+                            // 显式传下标：0 = 「默认」也要覆盖卡自带的 greetingIndex
+                            const id = startTavernChat(card.id, { greetingIndex: picked })
                             if (id) {
                               closeTavern()
                             } else {

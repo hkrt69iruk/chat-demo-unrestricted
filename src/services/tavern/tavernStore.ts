@@ -323,6 +323,47 @@ export function personaFromRoleInput(role: unknown): Persona | null {
   }
 }
 
+/**
+ * 开场白候选表（2.7.49 需求1）：索引 0 = 主开场白 firstMes，n≥1 = alternateGreetings[n-1]，
+ * 与 chara spec 的 greeting_index 口径一致。脏卡（缺字段）回落到只有一条空文本。
+ */
+export function greetingChoices(
+  card: Pick<TavernCard, 'firstMes' | 'alternateGreetings'> | null | undefined
+): string[] {
+  const first = typeof card?.firstMes === 'string' ? card.firstMes : ''
+  const alts = Array.isArray(card?.alternateGreetings) ? card.alternateGreetings : []
+  return [first, ...alts.map((item) => (typeof item === 'string' ? item : ''))]
+}
+
+/**
+ * 会话开场白下标钳制（2.7.49 需求1）：非法/缺省回落到卡默认 greetingIndex ?? 0，
+ * 再夹到 [0, 备选数]——与 startTavernChatSeed 的取文口径一致，UI 预选与服务端兜底同一把尺。
+ */
+export function clampGreetingIndex(
+  card: Pick<TavernCard, 'firstMes' | 'alternateGreetings' | 'greetingIndex'> | null | undefined,
+  requested?: unknown
+): number {
+  const max = Array.isArray(card?.alternateGreetings) ? card.alternateGreetings.length : 0
+  const numeric =
+    typeof requested === 'number' && Number.isFinite(requested)
+      ? requested
+      : typeof requested === 'string' && requested.trim() !== ''
+        ? Number(requested)
+        : NaN
+  const wanted = Number.isFinite(numeric)
+    ? Math.round(numeric as number)
+    : (card?.greetingIndex ?? 0)
+  return Math.min(Math.max(wanted, 0), max)
+}
+
+/**
+ * 群聊介绍钳制（2.7.49 需求2）：非字符串归空串；trim 后裁到 GROUP_INTRO（2000）字符。
+ * 写入会话元数据与组装注入共用同一口径，避免超长文本把 system 撑爆。
+ */
+export function clampGroupIntro(value: unknown): string {
+  return typeof value === 'string' ? value.trim().slice(0, LIMITS.GROUP_INTRO) : ''
+}
+
 /** 数组逐项 normalize + 按 id 去重（后者覆盖前者）；非数组回退空表 */
 function listNormalized<T extends { id: string }>(
   value: unknown,

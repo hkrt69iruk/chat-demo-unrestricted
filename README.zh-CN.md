@@ -55,7 +55,7 @@ README 已经拆成 `docs/zh/` 下的分册，首页只保留简介与入口；�
 | --------------------- | ------------------------------------------------------- | ------------------------------------------------------ |
 | 1. 这是什么           | 项目定位、原版功能与本仓库新增的能力清单                | [01-what-is-this.md](docs/zh/01-what-is-this.md)       |
 | 2. 原版做了哪些限制   | 请求侧与界面侧被写死的地方                              | [02-original-limits.md](docs/zh/02-original-limits.md) |
-| 3. 本仓库做了哪些改动 | 3.1–3.92：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
+| 3. 本仓库做了哪些改动 | 3.1–3.93：设置页每一组功能、NanoVM Slim、WebVM、Unkernel、聊天模式与各轮修复的细节 | [03-changes.md](docs/zh/03-changes.md)                 |
 | 4. 行为对照表         | 原版 / 默认 / 越狱模式逐项对比                          | [04-behaviour.md](docs/zh/04-behaviour.md)             |
 | 5. 设置项速查         | 每一项的默认值与 localStorage 键名                      | [05-settings.md](docs/zh/05-settings.md)               |
 | 6. 请求体实际内容     | 实际发出去的 JSON 长什么样                              | [06-request.md](docs/zh/06-request.md)                 |
@@ -76,7 +76,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 完整说明（环境变量、签名、字体与离线细节）见 [9. 运行与构建](docs/zh/09-build.md)。
 
-预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.48.apk`（113.6 MiB，versionCode 318，SHA-256 `4d0e333d59dc0ef3643571a1b715ddcb27b1d4d865e7e8fac4d8dd67bcb62e01`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
+预构建产物：[GitHub Releases](https://github.com/xiaohuangbo/chat-demo-unrestricted/releases) — `deepseek-unrestricted-2.7.49.apk`（113.7 MiB，versionCode 319，SHA-256 `f1b2e909b28e4449732b3643dbc511b3d151e1aeca33698059edc05a27e96a3f`），详情见 [android/README.md](android/README.md)。APK 作为 Release 资产分发，不进 Git（GitHub 拒绝超过 100 MB 的文件）。
 注意：Android WebView 没有 WebGPU，浏览器内 WebLLM 模型只能在桌面浏览器使用；APK 内请改用 MLC-LLM API。
 
 ## 兼容性
@@ -119,6 +119,7 @@ KS_PASS=<keystore密码> ./构建APK.sh   # 构建并签名 Android APK
 
 ## 最近版本
 
+- **2.7.49**：加密分享算法大扩充——**XChaCha20-Poly1305**、**SM4-GCM 国密**（GB/T 32907 + RFC 8998 官方向量锁死）、**ML-KEM-1024** 与 **HQC-128**（无 FIPS，标实验性）；**后量子签名分享**——ML-DSA（FIPS 204）/ SLH-DSA（FIPS 205）/ FN-DSA Falcon（实验性），私钥只存本机，查看端解密前验签显示绿/红徽标，粘贴服务篡改一个字节即暴露；设置与全部弹窗滚动条统一可见配色（深浅主题都一眼可见）；酒馆第四波：开场白选择器、群聊介绍、状态条编辑、ST 正则导入。详见 [3.93](docs/zh/03-changes.md#393-后量子签名分享国密加密自动剪裁与酒馆第四波2749)。
 - **2.7.48**：修复 issue #17——大截图不再"吃掉"智能搜索：图片附件按 **DeepSeek 官方尺寸换算**（单图 ≤1024 token）估输入，4MB 长截图不再误触发大输入保护把工具整轮剥离，真实 API 验证带回 19 个网页结果；本地部署新增**依赖自检**（discussion #16）——缺包直接列清单给 `pnpm install` 命令，不再一串 Module not found；移动端回复操作行 9 钮一排不再换行；设置 → 模型新增**自动剪裁**——用量顶到 100% 时最早整轮置入 ✂ 剪裁模式（零请求、随时放回）；设置 → 浏览器工具新增 **MCP 服务器**——移植 DeepSeek-Agent 的 MCP 客户端（MIT），纯浏览器 Streamable HTTP/SSE 接入第三方工具，确认门 + 边界钳制 + 真实端到端跑通。详见 [3.92](docs/zh/03-changes.md#392-大截图搜索修复本地部署自检自动剪裁与-mcp-接入2748)。
 - **2.7.47**：手机端酒馆页签栏根治——窄屏不再逐字竖排，8 个页签整行换行、零横向滚动条；DeepSeek 全系按 **1M 上下文**计窗口并支持自定义覆盖，上下文占用上限可设 **0 = 关闭自动截断**保住服务端前缀缓存（issue #14 采纳落地）；设置-角色与酒馆对话打通：会话人设下拉直接绑设置角色、人设页一键导入；酒馆 AI 全部消耗（小说向导/润色等）**计入统计与计费**；压缩摘要新增遥测开关「允许分享包含压缩的上下文总结」，配合参考 dsh-context Prune 语义的 **✂ 上下文裁剪**——消息移出请求不删本地；分享思维链改由遥测「允许展示思维链」开关控制（默认开）；**开发者工具新增「酒馆」页签**把每轮幕后摊开——下一轮 system 全文、世界书逐条命中统计、人设来源、采样/预算/swipe 全景；设置侧栏对齐**官方样式**——15px 字号 / 44px 行高 / 8px 间距 / 200px 列宽 + 800px 弹窗，20 个分区导航全量保留、滚动可达；ST 核心 **Swipe 多回复**上线（重生成追加候选、◀N/M▶ 切换、失败回滚），`<status>` 状态条自动剥离回注 + 宏引擎 8 条新指令 + **HTML 转录导出**。详见 [3.91](docs/zh/03-changes.md#391-移动端酒馆适配1m-上下文与酒馆深度耦合2747)。
 - **2.7.46**：酒馆二期，移植自 [rolecard-editor](https://github.com/axxdllw/rolecard-editor)（MIT）：世界书新增概率 / 包含组 / 粘性 / 冷却 / 延迟，编辑器底部「触发模拟」贴一段模拟对话即可逐轮查看哪些条目激活、命中在哪条消息、为什么被跳过；卡片编辑器新增「快速设定」（纯文本/YAML/W++/XML 四种写法生成描述骨架并追加合并）、「掷骰起名」（现代/古风/日式/西幻，避开烂俗名）与「前端卡预览」（整卡渲染为独立 HTML 实时预览）；另全局修复移动端弹窗溢出——弹窗封顶视口、正文独立滚动、底部按钮始终可达；桌面端所有页面级滚动容器预留滚动条槽位，切换设置分区不再左右抖动。同日续更：小说转卡（TXT/MD/HTML/EPUB 导入、章节勾选、分块计划、逐块 AI 抽取走本项目提供商管线、跨块实体合并与推荐勾选、一键生成角色卡 + 世界书）、改名与替换（命中数回报）、草稿与已存卡版本对比（分组 + 单项还原）。随后打通分享：载荷 v3 携带酒馆角色卡名——分享页「酒馆 · 角色名」徽章、继续对话自动匹配本机同名卡重绑酒馆管线；另加卡库名字/标签即时过滤、描述/性格/开场白一键 AI 润色（只改表达不改设定）、全页面横向滚动条清零（长链接断词 + overflow-x 封闭）。收官：小说转卡全量升级为四步向导（选范围+时间点滑杆 → 抽取可换模型/可中断/坏块标红 → 整理带类型过滤/改名/隐藏/合并/按时间点出场计数 → 生成三模式/主角校验/{{user}} 身份/四种写法/开场白 1–5/AI 辅助开关关闭即纯规则拼卡），世界卡让 {{char}} 成为全书叙述者，角色卡编辑器换装全新开场白管理器（设为主/上下移/HTML 识别/气泡预览/token 估算）。详见 [3.90](docs/zh/03-changes.md#390-小说四步向导世界卡与开场白编辑器2746-全量移植续)。详见 [3.89](docs/zh/03-changes.md#388-小说转卡改名对比与桌面滚动稳定2746-续)。详见 [3.87](docs/zh/03-changes.md#387-酒馆二期触发模拟快速设定前端卡与移动端弹窗修复2746)。

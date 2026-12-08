@@ -66,8 +66,30 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
+  /* 2.7.49：全项目弹窗正文滚动条统一可见配色（Chrome 121+ 走 scrollbar-color，
+     旧版 Chromium/Safari 走 webkit 伪元素，Firefox 走 scrollbar-color） */
+  scrollbar-color: rgb(150 150 160 / 60%) transparent;
   overscroll-behavior: contain;
   color: var(--dsw-alias-label-secondary);
+}
+
+.main::-webkit-scrollbar {
+  width: 10px;
+}
+
+.main::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+  background-color: rgb(150 150 160 / 60%);
+}
+
+.main::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(150 150 160 / 85%);
+}
+
+.main::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .footer {

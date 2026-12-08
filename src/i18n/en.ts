@@ -80,6 +80,27 @@ export const en = {
   telemetryShareEncryptRsa: 'RSA-OAEP-3072',
   telemetryShareEncryptEcdh: 'ECDH P-256',
   telemetryShareEncryptMlKem: 'ML-KEM-768 (post-quantum)',
+  telemetryShareEncryptMlKem1024: 'ML-KEM-1024 (advanced post-quantum)',
+  telemetryShareEncryptXChaCha: 'XChaCha20-Poly1305',
+  telemetryShareEncryptSm4: 'SM4-GCM (ShangMi)',
+  telemetryShareEncryptHqc: 'HQC-128 (experimental)',
+  telemetryShareSignLabel: 'Share signature (post-quantum)',
+  telemetryShareSignNone: 'No signature',
+  telemetryShareSignKeyLabel: 'Signing key',
+  telemetryShareSignGenerate: 'Generate key pair',
+  telemetryShareSignBusy: 'Generating…',
+  telemetryShareSignFingerprint: 'Public key fingerprint {fp}',
+  telemetryShareSignExperimental: 'Experimental: FIPS 206 is not published yet; the signature format may change with the standard.',
+  telemetryShareSignNote: 'The signature covers the shared ciphertext: tampering by the paste service is detected by the viewer; the private key never leaves this device. Requires encryption to be enabled.',
+  telemetrySignMldsa44: 'ML-DSA-44 (FIPS 204)',
+  telemetrySignMldsa65: 'ML-DSA-65 (FIPS 204)',
+  telemetrySignMldsa87: 'ML-DSA-87 (FIPS 204)',
+  telemetrySignSlh128s: 'SLH-DSA-128S (FIPS 205)',
+  telemetrySignSlh128f: 'SLH-DSA-128F (FIPS 205)',
+  telemetrySignFndsa512: 'FN-DSA-512 Falcon (experimental)',
+  telemetrySignFndsa1024: 'FN-DSA-1024 Falcon (experimental)',
+  sharedSignatureVerified: '{algo} signature verified: content is intact',
+  sharedSignatureInvalid: 'Signature check failed: the shared content may have been tampered with',
   telemetryShareEncryptOnlyPaste: 'Not used by URL fragments',
   telemetryShareBurnLabel: 'Burn after reading',
   telemetryShareBurnDesc:
@@ -105,6 +126,9 @@ export const en = {
   creditEnclosedLabel: 'enclosed',
   creditEnclosedNote:
     'Reference implementation for encrypted, self-destructing notes (MIT): ciphertext stays server-side and the key only lives in the link fragment.',
+  creditWebpqcLabel: 'webpqc (post-quantum cryptography)',
+  creditWebpqcNote:
+    'The HQC-128 KEM comes from webpqc (MIT © Ajitomi Daisuke); ML-DSA / SLH-DSA / FN-DSA and ML-KEM use the audited-style pure-TS @noble/post-quantum family.',
   telemetryShareExpiryLabel: 'Expiry',
   telemetryShareExpiryDesc:
     'How long the link stays valid; opening it later shows an expired notice. POC: the check runs in the reader’s browser because the paste service has no expiry or deletion API, so the link itself still exists.',
@@ -2952,6 +2976,15 @@ export const en = {
   changelogV276Pybot:
     'NanoVM gains a PyBot toolchain: a pure-Python rule-based chatbot (~640k lines, no weights). After installing the bundled snapshot, pybot -i chats continuously, while pybot -p and piped input answer one-shot; the interactive session supports /reset and /exit, with ~6–8 s startup and 2–5 s per turn',
   // —— Tavern mode (SillyTavern port, 2.7.45) ——
+  changelogV2749Title: 'v2.7.49 · 2026-12',
+  changelogV2749Crypto:
+    'Encrypted shares gained XChaCha20-Poly1305 (24-byte random nonce), SM4-GCM ShangMi (GB/T 32907 block + RFC 8998 GCM, implemented from the standard and pinned to its official test vectors), ML-KEM-1024 (the top FIPS 203 tier) and HQC-128 (a code-based KEM without a published FIPS — flagged experimental in the UI)',
+  changelogV2749Sign:
+    'Post-quantum share signatures: encrypted shares can be signed with ML-DSA-44/65/87 (FIPS 204), SLH-DSA-128S/128F (FIPS 205) or FN-DSA Falcon (FIPS 206 unpublished, flagged experimental) — the keypair is generated locally, the private key never uploads, the signature covers the canonical envelope, and the viewer verifies before decrypting with a green/red badge: one tampered byte by the paste service gets caught; Settings shows the public-key fingerprint for out-of-band checks',
+  changelogV2749Ui:
+    'The settings dialog and every modal now show an explicitly colored scrollbar — a mid-gray thumb visible on both dark and light backgrounds (scrollbar-color for Chrome/Firefox, webkit pseudo-elements for older engines)',
+  changelogV2749Tavern:
+    'Tavern wave four: a greeting picker starts chats from the main or any alternate greeting; the group banner edits a group intro (macros rendered, injected after group instructions before persona blocks, matching ST group.intro); the card editor gained a collapsible status-bar editor; the regex tab imports SillyTavern settings JSON regex_scripts with field mapping and skip counts',
   changelogV2748Title: 'v2.7.48 · 2026-12',
   changelogV2748Search:
     'Big screenshots no longer eat smart search (issue #17): image attachments are now estimated with DeepSeek\u2019s official size grid (14px patches, 1,024-token cap per image, the same conversion the platform bills by) instead of bytes\u00f74 — a 4 MB screenshot used to count as ~1M tokens and trip the large-input protection that silently stripped tools, search and browser capabilities; verified live: the request still ships the search tool and the reply returned 19 real web results',
@@ -3525,5 +3558,26 @@ export const en = {
   mcpConnectOk: '“{name}” connected, {count} tools available',
   mcpConnectFailed: 'MCP connection failed: {message}',
   mcpTokenNote: 'Tokens live only in this browser’s localStorage — share links and exports never include them. If a connection fails cross-origin, allow this site’s Origin on the server.',
+  tavernGreetingDefault: 'Default',
+  tavernGreetingAlt: 'Alternate {count}',
+  tavernCardStatusTitle: 'Status block',
+  tavernCardStatusFilledBadge: 'Has status',
+  tavernCardStatusHint:
+    '<status> blocks are stripped from replies into this field and fed back into the next turn; manual edits apply right away.',
+  tavernCardStatusPlaceholder: 'Affinity: 82 · Scene: rainy alley umbrella shop · Night',
+  tavernGroupIntroTitle: 'Group intro',
+  tavernGroupIntroEmpty: 'No group intro yet',
+  tavernGroupIntroExpand: 'Group intro',
+  tavernGroupIntroCollapse: 'Hide group intro',
+  tavernGroupIntroHint:
+    'The group background is macro-rendered and injected before the character cards (matches SillyTavern’s group.intro):',
+  tavernGroupIntroPlaceholder: 'e.g. A storm-bound radio studio at midnight; three hosts share one late-night show…',
+  tavernGroupIntroSave: 'Save group intro',
+  tavernGroupIntroClear: 'Clear',
+  tavernGroupIntroSaved: 'Group intro updated',
+  tavernRegexImportSt: 'Import ST regex',
+  tavernRegexImportEmpty: 'No regex_scripts in this file: export SillyTavern’s settings JSON',
+  tavernRegexImportFailed: '“{name}” is not valid JSON',
+  tavernRegexImportDone: 'Imported {count}, skipped {skipped}',
   // __KEYS_TAVERNX__（2.7.47 role coupling / swipe / macros / export keys above this line）
 } satisfies Record<keyof typeof zh, string>

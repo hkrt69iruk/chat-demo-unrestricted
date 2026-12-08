@@ -8,6 +8,7 @@ import {
   buildTavernHtmlExport,
   forkSession,
   setSessionSystemPrompt,
+  setSessionTavernGroupIntro,
   setSessionTavernPersona,
 } from '../../services/chat/store.js'
 import { rolePersonaId } from '../../services/chat/tavernTurn.js'
@@ -24,10 +25,11 @@ import {
   SHARE_MAX_URL_CHARS,
 } from '../../services/share/payload.js'
 import {
-  encryptShare,
+  sealShare,
   protectShareSecret,
   type ShareEncryption,
 } from '../../services/share/crypto.js'
+import { parseSigningKey } from '../../services/share/pqc.js'
 import { shareExpiresAt } from '../../services/share/expiry.js'
 import {
   DEFAULT_PASTE_ENDPOINT,
@@ -43,6 +45,7 @@ import { createId } from '../../utils/id.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconShareOutline16, IconTavernOutline16 } from '../base/icons.js'
+import { TAVERN_LIMITS } from '../../services/tavern/types.js'
 import { useTavern, useTavernView } from '../../services/tavern/tavernStore.js'
 import { showToast } from '../base/toastState.js'
 import { ChatInput } from '../chatInput/ChatInput.js'
@@ -64,6 +67,82 @@ const isLoopbackUrl = (url: string): boolean => {
   } catch {
     return false
   }
+}
+
+/**
+ * 群聊介绍编辑条（2.7.49 需求2，移植 ST group.intro）：只在多卡群聊（>1 张卡）出现。
+ * 文本落在 SessionTavern.groupIntro，每轮由 planTavernTurn 渲染宏后注入在角色卡组之前；
+ * 不落进消息历史，所以改完下一轮即生效，历史前缀缓存不受影响。
+ */
+const TavernGroupIntroBar = ({ session }: { session: Session }) => {
+  const t = useTranslate()
+  const ids = session.tavern?.cardIds ?? []
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(session.tavern?.groupIntro ?? '')
+  if (ids.length < 2) {
+    return null
+  }
+  const saved = session.tavern?.groupIntro ?? ''
+  return (
+    <div className={styles.compressBlock}>
+      <div className={styles.promptNotice}>
+        <span className={styles.promptNoticeText}>
+          {saved === '' ? t('tavernGroupIntroEmpty') : saved.replace(/\s+/g, ' ').slice(0, 60)}
+        </span>
+        <button
+          type="button"
+          className={styles.promptNoticeAction}
+          onClick={() => {
+            setDraft(saved)
+            setOpen((value) => !value)
+          }}
+        >
+          {open ? t('tavernGroupIntroCollapse') : t('tavernGroupIntroExpand')}
+        </button>
+      </div>
+      {open ? (
+        <div className={styles.compressPanel}>
+          <div className={styles.compressMeta}>
+            {t('tavernGroupIntroHint')} {draft.length}/{TAVERN_LIMITS.GROUP_INTRO}
+          </div>
+          <textarea
+            className={styles.compressEditor}
+            value={draft}
+            maxLength={TAVERN_LIMITS.GROUP_INTRO}
+            placeholder={t('tavernGroupIntroPlaceholder')}
+            aria-label={t('tavernGroupIntroTitle')}
+            onChange={(event) => setDraft(event.target.value.slice(0, TAVERN_LIMITS.GROUP_INTRO))}
+          />
+          <div className={styles.compressActions}>
+            <Button
+              variant="primary"
+              size="s"
+              disabled={draft === saved}
+              onClick={() => {
+                if (setSessionTavernGroupIntro(session.id, draft)) {
+                  showToast({ key: 'tavernGroupIntroSaved' })
+                }
+              }}
+            >
+              {t('tavernGroupIntroSave')}
+            </Button>
+            <Button
+              variant="outlined"
+              size="s"
+              disabled={saved === ''}
+              onClick={() => {
+                setDraft('')
+                setSessionTavernGroupIntro(session.id, '')
+                showToast({ key: 'tavernGroupIntroSaved' })
+              }}
+            >
+              {t('tavernGroupIntroClear')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 /** 会话页：标题栏（移动端为顶栏）+ 消息列表，输入框吸底；分享时切到勾选模式 */
@@ -263,7 +342,16 @@ export const SessionView = ({
       let route: ShareRoute
       if (settings.shareBackend === 'paste' && settings.shareEncryption !== 'none') {
         // 先在本地加密再上传：粘贴服务只看到密文，密钥只进链接片段
-        const sealed = await encryptShare(packed, settings.shareEncryption)
+        // 2.7.49 PQC 签名：算法匹配本机密钥时对分享体签名（粘贴服务无法篡改）
+        const signKey =
+          settings.shareSignAlgorithm !== 'none'
+            ? parseSigningKey(settings.shareSigningKey)
+            : null
+        const sealed = await sealShare(
+          packed,
+          settings.shareEncryption,
+          signKey && signKey.a === settings.shareSignAlgorithm ? signKey : null
+        )
         const pasteUrl = await uploadBody(sealed.body)
         const guarded =
           password === ''
@@ -471,6 +559,8 @@ export const SessionView = ({
           </button>
         </div>
       ) : null}
+      {/* 群聊介绍编辑条（2.7.49 需求2）：仅多卡群聊会话可见 */}
+      {session.tavern ? <TavernGroupIntroBar key={session.id} session={session} /> : null}
       {session.systemPrompt ? (
         <div className={styles.promptNotice}>
           <span className={styles.promptNoticeText}>{t('sessionPromptNotice')}</span>

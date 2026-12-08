@@ -76,6 +76,27 @@ export const zh = {
   telemetryShareEncryptRsa: 'RSA-OAEP-3072',
   telemetryShareEncryptEcdh: 'ECDH P-256',
   telemetryShareEncryptMlKem: 'ML-KEM-768（后量子）',
+  telemetryShareEncryptMlKem1024: 'ML-KEM-1024（高级后量子）',
+  telemetryShareEncryptXChaCha: 'XChaCha20-Poly1305',
+  telemetryShareEncryptSm4: 'SM4-GCM（国密）',
+  telemetryShareEncryptHqc: 'HQC-128（实验性）',
+  telemetryShareSignLabel: '分享签名（后量子）',
+  telemetryShareSignNone: '不签名',
+  telemetryShareSignKeyLabel: '签名密钥',
+  telemetryShareSignGenerate: '生成密钥对',
+  telemetryShareSignBusy: '生成中…',
+  telemetryShareSignFingerprint: '公钥指纹 {fp}',
+  telemetryShareSignExperimental: '实验性算法：FIPS 206 尚未发布，签名格式可能随标准变化。',
+  telemetryShareSignNote: '签名覆盖分享密文体：粘贴服务篡改内容会被查看端发现；私钥只存本机、从不上传。需先开启加密分享。',
+  telemetrySignMldsa44: 'ML-DSA-44（FIPS 204）',
+  telemetrySignMldsa65: 'ML-DSA-65（FIPS 204）',
+  telemetrySignMldsa87: 'ML-DSA-87（FIPS 204）',
+  telemetrySignSlh128s: 'SLH-DSA-128S（FIPS 205）',
+  telemetrySignSlh128f: 'SLH-DSA-128F（FIPS 205）',
+  telemetrySignFndsa512: 'FN-DSA-512 Falcon（实验性）',
+  telemetrySignFndsa1024: 'FN-DSA-1024 Falcon（实验性）',
+  sharedSignatureVerified: '{algo} 签名验证通过：内容未被篡改',
+  sharedSignatureInvalid: '签名验证失败：分享内容可能已被篡改',
   telemetryShareEncryptOnlyPaste: 'URL 片段模式下不加密',
   telemetryShareBurnLabel: '阅后即焚',
   telemetryShareBurnDesc:
@@ -99,6 +120,8 @@ export const zh = {
     '新增加密分享、访问密码与阅后即焚（POC，参考 enclosed）：设置 → 遥测可选择 AES-256-GCM、RSA-OAEP-3072、ECDH P-256 或后量子 ML-KEM-768 封装内容密钥，密文上传到粘贴服务、密钥只进链接片段；创建时可设可选访问密码（PBKDF2-SHA256 210,000 次派生后再加密链接密钥，密码不上传），并可设有效期 1 小时 / 24 小时 / 7 天 / 30 天 / 永久；开启阅后即焚后链接首次打开即在本机标记焚毁。不提供 RSA-PKCS#1 v1.5、1024 位 RSA、ECB 等不安全算法。',
   creditEnclosedLabel: 'enclosed',
   creditEnclosedNote: '加密分享 / 阅后即焚的参考实现（MIT）：密文留在服务端、密钥只放在链接片段。',
+  creditWebpqcLabel: 'webpqc（后量子密码）',
+  creditWebpqcNote: 'HQC-128 KEM 实现移植自 webpqc（MIT © Ajitomi Daisuke）；ML-DSA / SLH-DSA / FN-DSA 与 ML-KEM 采用同族审计风格的 @noble/post-quantum 纯 TS 实现。',
   telemetryShareExpiryLabel: '过期时间',
   telemetryShareExpiryDesc:
     '分享链接的有效期，过期后打开会提示已过期。POC：过期检查在读取端做，粘贴服务没有过期或删除接口，链接本身仍然存在。',
@@ -2765,6 +2788,15 @@ export const zh = {
   changelogV276Pybot:
     'NanoVM 工具链新增 PyBot 超级专家系统：纯 Python 规则聊天机器人（约 64 万行，无模型权重），安装内置快照后可用 pybot -i 连续对话、pybot -p 单次提问或管道输入；交互模式支持 /reset 与 /exit，实测加载约 6–8 秒、每轮 2–5 秒',
   // —— 酒馆模式（SillyTavern 移植，2.7.45）——
+  changelogV2749Title: 'v2.7.49 · 2026-12',
+  changelogV2749Crypto:
+    '加密分享算法大扩充：新增 XChaCha20-Poly1305（24 字节随机 nonce）、SM4-GCM 国密（GB/T 32907 分组 + RFC 8998 GCM，按国标自写实现并锁死官方测试向量）、ML-KEM-1024（FIPS 203 最高档）与 HQC-128（编码构造 KEM，FIPS 未发布——界面标「实验性」）',
+  changelogV2749Sign:
+    '后量子签名分享：加密分享可选 ML-DSA-44/65/87（FIPS 204）、SLH-DSA-128S/128F（FIPS 205）、FN-DSA Falcon（FIPS 206 未发布，标「实验性」）——密钥对本机生成、私钥从不上传，签名覆盖密文体规范序列化，查看端解密前验签显示绿/红徽标，粘贴服务改一个字节都会被发现；设置页展示公钥指纹供人工核对',
+  changelogV2749Ui:
+    '设置与全部弹窗的滚动容器统一可见滚动条配色——中灰滑块在深浅两套主题下都一眼可见（Chrome/Firefox 走 scrollbar-color，旧内核走 webkit 伪元素双通道）',
+  changelogV2749Tavern:
+    '酒馆第四波：卡库/群聊「开场白选择器」按主或备选开场白开始对话；群聊横幅可编辑「群聊介绍」（宏渲染，注入在群指令后、各卡人格块前，对齐 ST group.intro）；卡片编辑器新增「状态条」折叠编辑；正则页签直接导入 SillyTavern settings JSON 的 regex_scripts（映射 + 非法跳过计数）',
   changelogV2748Title: 'v2.7.48 · 2026-12',
   changelogV2748Search:
     '大截图不再吃掉智能搜索（issue #17）：图片附件的 token 估算从「字节÷4」改为 DeepSeek 官方尺寸换算（14px 网格、单图上限 1024 token，与平台计费同口径）——此前一张 4MB 长截图被估成约 100 万 token，触发大输入保护把工具/搜索/浏览器能力整轮剥离；真实 API 验证请求仍带搜索并返回 19 个网页结果',
@@ -3311,5 +3343,26 @@ export const zh = {
   mcpConnectOk: '「{name}」已连接，{count} 个工具可用',
   mcpConnectFailed: 'MCP 连接失败：{message}',
   mcpTokenNote: 'Token 只保存在本机 localStorage：分享链接与导出内容都不包含它。跨域失败请在服务器侧放行本站 Origin。',
+  tavernGreetingDefault: '默认',
+  tavernGreetingAlt: '备选 {count}',
+  tavernCardStatusTitle: '状态条',
+  tavernCardStatusFilledBadge: '已有状态',
+  tavernCardStatusHint:
+    '<status> 块会从助手回复里自动抽取到这里，并在下一轮回注给模型；手动编辑立即生效。',
+  tavernCardStatusPlaceholder: '好感度：82 · 场景：雨巷伞铺 · 时间：深夜',
+  tavernGroupIntroTitle: '群聊介绍',
+  tavernGroupIntroEmpty: '未设置群聊介绍',
+  tavernGroupIntroExpand: '群聊介绍',
+  tavernGroupIntroCollapse: '收起群聊介绍',
+  tavernGroupIntroHint:
+    '群聊背景会渲染宏后注入在角色卡组之前（对齐 SillyTavern 的 group.intro）：',
+  tavernGroupIntroPlaceholder: '例：暴雨夜的电台直播间，三位主播共用同一档深夜节目……',
+  tavernGroupIntroSave: '保存群聊介绍',
+  tavernGroupIntroClear: '清空',
+  tavernGroupIntroSaved: '群聊介绍已更新',
+  tavernRegexImportSt: '导入 ST 正则',
+  tavernRegexImportEmpty: '文件里没找到 regex_scripts：请导出 SillyTavern 的设置 JSON',
+  tavernRegexImportFailed: '「{name}」不是合法的 JSON 文件',
+  tavernRegexImportDone: '导入 {count} 条，跳过 {skipped} 条',
   // __KEYS_TAVERNX__（2.7.47 角色耦合/swipe/宏/导出：新键插在本行上方）
 } as const
