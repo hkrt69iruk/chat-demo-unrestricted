@@ -99,6 +99,14 @@
   row-gap: 4px;
   min-width: 0;
   gap: 10px;
+  /* 2.7.48：移动端撑满消息行宽并收紧间距——8 个操作钮 + 本轮消耗额度
+     在 390px 视口下恰好排进第一排，不再被挤到第二排 */
+  @media (max-width: 520px) {
+    & {
+      flex: 1;
+      gap: 6px;
+    }
+  }
   opacity: 0;
   transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
 }

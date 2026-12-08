@@ -1,6 +1,7 @@
 import { agentToolGroup, isAgentToolEnabled, modeAllowsTool } from './agentToolSettings.js'
 import { modePolicy } from '../chat/mode.js'
 import { resolveToolApproval, requestToolApproval, type ApprovalDecision } from './approval.js'
+import { MCP_TOOL_PREFIX, mcpToolFallback } from './mcp/store.js'
 import { agentToolById, type AgentTool, type ToolContext } from './tools.js'
 import type { ChatToolCall } from './types.js'
 
@@ -50,11 +51,20 @@ const awaitApproval = (
 export const createToolCall = (id: string, name: string, input: unknown): ChatToolCall => ({
   id,
   name,
-  label: agentToolById(name)?.label ?? name,
+  label: agentToolById(name)?.label ?? mcpToolFallback(name)?.label ?? name,
   input,
   status: 'running',
   startedAt: Date.now(),
 })
+
+/**
+ * 按工具名找可执行对象。
+ * MCP 工具的名字形如 `mcp:<serverId>:<toolName>`：正常情况它已在注册表里；
+ * 服务器断开或名字来自上一轮历史时注册表查不到，这里给一个兜底工具，
+ * 执行时回「服务器未连接」的错误文本，而不是笼统的「未知工具」。
+ */
+const resolveTool = (name: string): AgentTool | undefined =>
+  agentToolById(name) ?? (name.startsWith(MCP_TOOL_PREFIX) ? mcpToolFallback(name) : undefined)
 
 export const runAgentToolCall = async (
   call: ChatToolCall,
@@ -71,7 +81,7 @@ export const runAgentToolCall = async (
     onUpdate?: (patch: Partial<ChatToolCall>) => void
   }
 ): Promise<ChatToolCall> => {
-  const tool = agentToolById(call.name)
+  const tool = resolveTool(call.name)
   if (!tool) {
     return { ...call, status: 'error', content: `未知工具：${call.name}`, endedAt: Date.now() }
   }

@@ -389,6 +389,7 @@ const zh: DocsDoc = {
             ['最大输出 max_tokens', '跟随模型', '含思考 token；留空由服务端决定'],
             ['思考深度', '关闭', '0–4 档，映射到 budget_tokens 与 reasoning_effort'],
             ['自动压缩', '关闭', '开启后窗口 80% 触发，摘要替换旧历史'],
+            ['自动剪裁', '关闭', '开启后某轮用量达到窗口 100% 时，把最早整轮历史置入剪裁模式（不发请求，随时可放回），释放到 90%'],
           ],
         },
         {
@@ -840,6 +841,14 @@ const zh: DocsDoc = {
           text: '模型自开会话（设置 → 浏览器工具「模型自开会话」分区，两组开关默认关）：开「允许模型自开会话」后模型能新建子会话、往里发消息、或组织 2–6 个角色的跨对话圆桌；开「允许模型读取会话目录」后能列出你的会话（标题、条数、时间、角色、id），带正文摘录需要再开单独开关。子会话在会话列表标注「子会话·深度N」，其内部不再注入任何 Agent 工具、也不请求服务端标题，从根上防止无限繁殖；递归深度（1–8，默认 2）与子会话轮数（1–20，默认 6）都在设置里限死，超限的工具调用会被拒绝并说明原因。每条调用都走确认弹窗。',
         },
         {
+          type: 'h3',
+          text: 'MCP 第三方工具',
+        },
+        {
+          type: 'p',
+          text: '设置 → 浏览器工具的「MCP 服务器」区块（移植自 DeepSeek-Agent，MIT）：填名称与服务地址（可加 Bearer Token）添加第三方 MCP 服务器，纯浏览器走 Streamable HTTP / HTTP+SSE（不支持 stdio 本地进程）。连接成功后 tools/list 的工具以 mcp__服务器__工具 的名字并入浏览器工具组，受主开关、逐项开关与聊天模式三重约束；模型调用时默认弹确认门（服务器标注只读才免），工具结果文本化回给模型，服务器断开时回可读提示。边界：仅 http(s) 地址、最多 8 台、单台最多 40 个工具（超出截断标注）、Token 只存本机不进分享与导出；远程服务器需放行本站跨域。工具命名用双下划线而非冒号——DeepSeek API 强制工具名匹配 ^[a-zA-Z0-9_-]+$。',
+        },
+        {
           type: 'p',
           text: '提示词注入工具（设置 → 浏览器工具最下方）是唯一一个「参数由你定义」的工具：工具名、描述、参数名都自己填，描述里要写明「把回答正文写进这个参数」。打开「强制工具调用」后，请求会带 tool_choice 指向它，模型只能把正文写成一次工具调用的参数；收到回应后客户端把参数还原成普通正文，回复卡片、复制与历史里看到的都和普通回答一样，也不会真的执行任何动作。',
         },
@@ -883,7 +892,7 @@ const zh: DocsDoc = {
             '风控审核：`safety_check: high` 的审核 Token 按输出计费（本已含在输出 token 内），会话统计与账户页在非零时单列「风控审核」便于核对；等级可在 设置 → 遥测 调整，low / 跳过安全审核 / 破甲下没有这项。',
             '自定义计费（设置 → 统计「自定义计费规则」）：为不在官方价表里的模型加规则——模型 id 模式（小写子串，^ 开头按正则）+ 输入未命中 / 命中缓存 / 输出三档单价（元 / 百万 token）+ 高峰倍率；命中规则的模型在单轮费用、会话统计、每日台账与价格表里都按规则计，未知模型不再按 Flash 估算。规则只影响估算与展示，不改请求。',
             '每日提醒：token 或费用超过阈值时提示；本地模型不计入。',
-            '上下文管理：自动压缩在窗口 80% 或自选阈值时触发，摘要替换被压缩的历史，可在提示条里展开与编辑。',
+            '上下文管理：自动压缩在窗口 80% 或自选阈值时触发，摘要替换被压缩的历史，可在提示条里展开与编辑；自动剪裁则在用量顶到 100% 时把最早几轮整轮置入剪裁模式（消息本地保留、界面降透明度带 ✂ 徽标、不进请求，点「放回上下文」随时恢复），两者互补：压缩花一次请求做摘要，剪裁零请求即时减法。',
           ],
         },
       ],
@@ -1522,6 +1531,11 @@ const en: DocsDoc = {
               'on',
               'Triggers at 80% of the window and replaces old history with a summary',
             ],
+            [
+              'Auto prune',
+              'off',
+              'When a turn hits 100% of the window, oldest whole rounds move to pruned mode (zero requests, restorable anytime) until 90%',
+            ],
           ],
         },
         {
@@ -2043,6 +2057,14 @@ const en: DocsDoc = {
           text: 'Model-spawned sessions (Settings → Browser tools, “Model-spawned sessions” section, both switches off by default): enabling subsessions lets the model open subsessions, chat inside them, or run 2–6-character roundtables across conversations; enabling the directory lets it list your sessions (title, size, date, roles, id) — body excerpts need their own extra switch. Subsessions appear in the session list tagged “子会话·深度N”; inside them no agent tools are injected and no server titles are requested, so spawning cannot spiral. Recursion depth (1–8, default 2) and rounds per subsession (1–20, default 6) are user-capped; over-limit calls are refused with an explanation. Every call goes through the approval dialog.',
         },
         {
+          type: 'h3',
+          text: 'Third-party MCP tools',
+        },
+        {
+          type: 'p',
+          text: 'The "MCP servers" block in Settings → Browser tools (ported from DeepSeek-Agent, MIT): add a third-party MCP server with a name and URL (optional Bearer token); the browser-only transport is Streamable HTTP / HTTP+SSE (no stdio). On connect, tools/list is cached and each tool joins the browser group as mcp__server__tool, gated by the master switch, per-tool switches and the chat mode. Model calls default to the approval gate (servers can mark tools read-only); results are textified back to the model, and a disconnected server returns a readable notice. Guardrails: http(s) URLs only, up to 8 servers, up to 40 tools each (extra ones truncated and badged), tokens stored locally and never shared or exported; remote servers must allow this site\u2019s origin. Tool names use double underscores, not colons — the DeepSeek API enforces ^[a-zA-Z0-9_-]+$ on tool names.',
+        },
+        {
           type: 'p',
           text: 'The prompt injection tool (bottom of Settings → Browser tools) is the only tool whose arguments you define: you pick the tool name, description and argument name, and the description must state that the answer body goes into that argument. With forced tool choice the request sets tool_choice to it, so the model can only answer as a single tool call; the client then restores the argument as plain text, so the reply card, copy and history all look like a normal answer, and nothing is actually executed.',
         },
@@ -2086,7 +2108,7 @@ const en: DocsDoc = {
             'Safety review: tokens produced by `safety_check: high` are billed as output (already inside output tokens); session stats and the account page list “Safety review” separately when non-zero. Set the level in Settings → Telemetry; low, skip-safety and unrestricted produce none.',
             'Custom billing (Settings → Statistics, “Custom billing rules”): rules for models missing from the official table — model id pattern (lowercase substring, ^ = regex) plus input-miss / cache-hit / output prices (¥/M tokens) and a peak multiplier; round costs, session stats, the daily ledger and the rate list all follow the matching rule instead of estimating unknown models at Flash prices. Rules only affect estimates and display, never requests.',
             'Daily limits: warn when tokens or cost exceed your threshold; local models are excluded.',
-            'Context management: auto-compression triggers at 80% of the window (or your own threshold) and replaces compressed history with a summary you can expand, copy and edit from the banner above the messages.',
+            'Context management: auto-compression triggers at 80% of the window (or your own threshold) and replaces compressed history with a summary you can expand, copy and edit from the banner above the messages; auto-prune, when a turn\u2019s usage hits 100% of the window, moves the oldest whole rounds into pruned mode (kept locally, dimmed with a ✂ badge, excluded from requests, restorable with one click) until usage falls back to 90% — the two are complementary: compression spends a request to summarize, pruning is a zero-request subtraction.',
           ],
         },
       ],

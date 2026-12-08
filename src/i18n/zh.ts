@@ -2765,6 +2765,19 @@ export const zh = {
   changelogV276Pybot:
     'NanoVM 工具链新增 PyBot 超级专家系统：纯 Python 规则聊天机器人（约 64 万行，无模型权重），安装内置快照后可用 pybot -i 连续对话、pybot -p 单次提问或管道输入；交互模式支持 /reset 与 /exit，实测加载约 6–8 秒、每轮 2–5 秒',
   // —— 酒馆模式（SillyTavern 移植，2.7.45）——
+  changelogV2748Title: 'v2.7.48 · 2026-12',
+  changelogV2748Search:
+    '大截图不再吃掉智能搜索（issue #17）：图片附件的 token 估算从「字节÷4」改为 DeepSeek 官方尺寸换算（14px 网格、单图上限 1024 token，与平台计费同口径）——此前一张 4MB 长截图被估成约 100 万 token，触发大输入保护把工具/搜索/浏览器能力整轮剥离；真实 API 验证请求仍带搜索并返回 19 个网页结果',
+  changelogV2748Deploy:
+    '本地部署依赖自检（discussion #16）：pnpm dev/build 前置检查 node_modules，缺包时列出清单并给出 pnpm install 修复命令，Windows 新手不再面对一串 Module not found 白屏',
+  changelogV2748Mobile:
+    '移动端回复操作行不再把「本轮消耗额度」挤到第二排：≤520px 操作行撑满消息宽度、间距收紧，9 个按钮一排放下（390/360/430 实测同排）',
+  changelogV2748Prune:
+    '设置 → 模型新增「自动剪裁」（默认关）：某轮真实用量达到上下文窗口 100% 时，把最早的整轮历史置入剪裁模式（复用 ✂ 体系：本地保留、降透明度、不进请求、随时放回），释放到 90% 为止、保留最近 2 轮、toast 报数；与自动压缩互补——压缩花请求做摘要，剪裁零请求即时减法',
+  changelogV2748Mcp:
+    '设置 → 浏览器工具新增「MCP 服务器」：移植 DeepSeek-Agent 的 MCP 客户端（MIT），纯浏览器 Streamable HTTP/SSE 接入第三方工具——添加/连接/tools·list 缓存/并入浏览器工具组/确认门/结果回传全链路，边界为仅 http(s)、8 台×40 工具、Token 只存本机；真实端到端验证模型成功调用外部 MCP 天气工具',
+  changelogV2748Credit:
+    '鸣谢：MCP 客户端移植自 DeepSeek-Agent（MIT © 2026 DeepSeek，见 NOTICE 第 6 节）；issue #17 与 discussion #16 的报告者——你们的复现细节就是修复的一半。',
   changelogV2747Title: 'v2.7.47 · 2026-12',
   changelogV2747Mobile:
     '手机端酒馆页签栏根治：窄屏不再把「小说转卡」压成逐字竖排——页签文字禁折、整行换行，390px 视口 8 个页签全部完整可读且零横向滚动条；≤720px 收紧留白、弹窗 dvh 封顶、固定宽度全部钳位；电脑端设置侧栏对齐官方样式——15px 字号/44px 行高/8px 间距/200px 列宽、800px 弹窗、选中大圆角，20 个分区全量保留、短视口滚动可达（两项归并与压缩行高两次试验均回退，最终=官方尺寸+全量条目）；此前——高度不再写死 560px、导航项压缩到 28px，1920×1080@125% 等短视口下 20 个分区零滚动全可见（验收补了用户真实视口断言）；导航负 margin 吃掉左缘白边的不对称根治（左缘 12→28px 与标题对齐）；滚动条深浅两套主题都显式配色',
@@ -3204,6 +3217,11 @@ export const zh = {
   telemetryShareThinkingLabel: '允许展示思维链',
   telemetryShareThinkingDesc:
     '开启时分享内容包含助手思维链（保持旧行为）；关闭后新建的分享一律剔除思维链，查看页不再出现思维链折叠块——旧链接照常可读，本地聊天不受影响。',
+  // ===== 2.7.48 需求4：自动剪裁 =====
+  settingsAutoPrune: '自动剪裁',
+  settingsAutoPruneDesc:
+    '默认关闭。开启后，当对话上下文达到 100% 极限时，自动把最早的历史消息置入剪裁模式：本地记录与界面全部保留，只是不再发送给模型，随时可在消息上点 ✂ 放回上下文。与自动压缩互补——压缩负责把早期对话折成摘要，剪裁负责即时腾出请求空间，两者都不丢原文。',
+  autoPrunedToast: '已自动剪裁 {count} 条早期消息，可在消息上放回上下文',
   // __KEYS_COMPRESS__（2.7.47 压缩分享/上下文裁剪：新键插在本行上方）
   tavernSessionPersona: '人设',
   tavernPersonaFollowGlobal: '跟随全局人设',
@@ -3256,5 +3274,42 @@ export const zh = {
   devToolsTavernSystemHint: '以最后一条提问为「本轮提问」现算，与真实请求同一管线；发送后若历史变化，内容随之变化。',
   devToolsTavernNotes: '深度注记（世界书 at-depth + 作者注）',
   devToolsTavernPlanFailed: '无法组装（卡缺失或数据异常）。',
+  mcpSectionTitle: 'MCP 服务器',
+  mcpSectionDesc: '接入第三方 MCP（Model Context Protocol）服务器，把它提供的工具下发给模型。浏览器里只能连远程地址：Streamable HTTP 或传统 HTTP+SSE；stdio 本地进程需要后端托管，这里不支持。',
+  mcpNeedsMaster: '浏览器工具主开关未打开：MCP 工具不会下发，先在上方打开主开关。',
+  mcpEmpty: '还没有接入 MCP 服务器。',
+  mcpStatusIdle: '未连接',
+  mcpStatusConnecting: '连接中…',
+  mcpStatusReady: '已连接',
+  mcpStatusError: '连接失败',
+  mcpToolCount: '{count} 个工具',
+  mcpLimitTools: '工具超过 {max} 个，只下发前 {max} 个（共 {total}）',
+  mcpServerBadge: '服务端 {name}{version}',
+  mcpConnecting: '连接中…',
+  mcpConnect: '连接',
+  mcpDisconnected: '已断开「{name}」',
+  mcpDisconnect: '断开',
+  mcpToolsShow: '工具明细（{count}）',
+  mcpToolsHide: '收起工具明细',
+  mcpToolsEmpty: '该服务器没有提供可用工具。',
+  mcpNoDescription: '（无描述）',
+  mcpEnableLabel: '启用 {name}',
+  mcpDelete: '删除',
+  mcpRemoved: '已删除「{name}」',
+  mcpNameLabel: '名称',
+  mcpNamePlaceholder: '给这台服务器起个名字',
+  mcpUrlLabel: '服务地址',
+  mcpTokenLabel: 'Bearer Token（可选）',
+  mcpTokenPlaceholder: '需要鉴权时填写',
+  mcpTransportLabel: '传输方式',
+  mcpTransportHttp: 'Streamable HTTP',
+  mcpTransportSse: 'HTTP + SSE（旧版）',
+  mcpAdd: '添加服务器',
+  mcpAddNeedName: '请填写服务器名称',
+  mcpAddBadUrl: '地址无效：只支持 http(s):// 远程地址，不能用 file: / javascript:',
+  mcpLimitServers: '最多接入 8 个 MCP 服务器',
+  mcpConnectOk: '「{name}」已连接，{count} 个工具可用',
+  mcpConnectFailed: 'MCP 连接失败：{message}',
+  mcpTokenNote: 'Token 只保存在本机 localStorage：分享链接与导出内容都不包含它。跨域失败请在服务器侧放行本站 Origin。',
   // __KEYS_TAVERNX__（2.7.47 角色耦合/swipe/宏/导出：新键插在本行上方）
 } as const

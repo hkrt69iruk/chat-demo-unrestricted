@@ -2952,6 +2952,19 @@ export const en = {
   changelogV276Pybot:
     'NanoVM gains a PyBot toolchain: a pure-Python rule-based chatbot (~640k lines, no weights). After installing the bundled snapshot, pybot -i chats continuously, while pybot -p and piped input answer one-shot; the interactive session supports /reset and /exit, with ~6–8 s startup and 2–5 s per turn',
   // —— Tavern mode (SillyTavern port, 2.7.45) ——
+  changelogV2748Title: 'v2.7.48 · 2026-12',
+  changelogV2748Search:
+    'Big screenshots no longer eat smart search (issue #17): image attachments are now estimated with DeepSeek\u2019s official size grid (14px patches, 1,024-token cap per image, the same conversion the platform bills by) instead of bytes\u00f74 — a 4 MB screenshot used to count as ~1M tokens and trip the large-input protection that silently stripped tools, search and browser capabilities; verified live: the request still ships the search tool and the reply returned 19 real web results',
+  changelogV2748Deploy:
+    'Local-deploy dependency preflight (discussion #16): pnpm dev/build now check node_modules first and, when packages are missing, list them with the exact pnpm install fix — no more walls of Module-not-found for Windows users who updated without reinstalling',
+  changelogV2748Mobile:
+    'Mobile action rows fit on one line: the round-cost chip was pushed to a second row at 390px — on \u2264520px the row now stretches to the message width with tighter gaps, so all 9 controls share one row (verified at 390/360/430)',
+  changelogV2748Prune:
+    'New Settings \u2192 Model switch "auto-prune" (off by default): when a turn\u2019s real usage hits 100% of the context window, the oldest whole rounds move into pruned mode (the \u2702 system: kept locally, dimmed, excluded from requests, restorable anytime) until usage falls back to 90%, keeping the last two rounds, with a count toast — complementary to compaction: compression spends a request to summarize, pruning is a zero-request subtraction',
+  changelogV2748Mcp:
+    'New "MCP servers" block in Settings \u2192 Browser tools: the MCP client ported from DeepSeek-Agent (MIT) connects third-party tools over Streamable HTTP/SSE purely in the browser — add, connect, cached tools/list, tools join the browser group behind the approval gate, results textified back; guardrails: http(s) only, 8 servers \u00d7 40 tools, tokens never leave the machine. Verified end-to-end: the model really called an external MCP weather tool',
+  changelogV2748Credit:
+    'Credits: the MCP client comes from DeepSeek-Agent (MIT \u00a9 2026 DeepSeek, NOTICE section 6); thanks to the reporters of issue #17 and discussion #16 — your repro detail was half the fix.',
   changelogV2747Title: 'v2.7.47 · 2026-12',
   changelogV2747Mobile:
     'Mobile tavern tabs fixed at the root: narrow screens no longer squeeze 「小说转卡」 into one-character columns — tab labels never wrap and the bar wraps whole tabs instead, so all 8 tabs are fully readable at 390px with zero horizontal scrollbars; ≤720px tightens padding, caps dialogs with dvh and clamps every fixed width; the desktop settings sidebar now matches the official style — 15px type, 44px rows, 8px gaps, a 200px column and pill selection in the 800px dialog, with all 20 section entries kept and scroll-reachable on short viewports (both the two-entry merge and the compressed-rows trial were rolled back: final shape = official sizes + every entry); earlier — height grows with the viewport, nav items compress to 28px, and even at 1920×1080@125% (a 1536×703 CSS viewport, now covered by dedicated E2E checks) all 20 sections show without scrolling; the nav’s -12px negative margin that ate the left white border is gone (gap 12→28px, aligned with the title); scrollbars get explicit colors in both themes',
@@ -3418,6 +3431,11 @@ export const en = {
   telemetryShareThinkingLabel: 'Allow showing chain of thought',
   telemetryShareThinkingDesc:
     'When on, shares include the assistant chain of thought (legacy behavior); when off, new shares strip it and the viewer no longer shows the thinking section — older links keep working, and local chat is unaffected.',
+  // ===== 2.7.48 req 4: auto prune =====
+  settingsAutoPrune: 'Auto-prune',
+  settingsAutoPruneDesc:
+    'Off by default. When on, once the conversation context reaches 100% of the limit the earliest history messages are automatically moved into prune mode: the local record and the transcript keep them in full, they simply stop being sent to the model, and you can click ✂ on any message to return it to the context. It complements auto-compress — compaction folds early rounds into a summary while pruning frees request space instantly; neither loses the original text.',
+  autoPrunedToast: 'Auto-pruned {count} earlier messages — return any of them to the context with ✂',
   // __KEYS_COMPRESS__（2.7.47 compression share / context prune keys above this line）
   tavernSessionPersona: 'Persona',
   tavernPersonaFollowGlobal: 'Follow global persona',
@@ -3470,5 +3488,42 @@ export const en = {
   devToolsTavernSystemHint: 'Computed live with the last question as the turn input, through the exact request pipeline; it changes as history changes.',
   devToolsTavernNotes: 'Depth notes (at-depth lore + author’s note)',
   devToolsTavernPlanFailed: 'Assembly impossible (missing card or bad data).',
+  mcpSectionTitle: 'MCP servers',
+  mcpSectionDesc: 'Connect third-party MCP (Model Context Protocol) servers and expose their tools to the model. The browser can only reach remote URLs: Streamable HTTP or legacy HTTP+SSE; stdio servers need a host process, which this pure-frontend app cannot run.',
+  mcpNeedsMaster: 'The browser-tools master switch is off: MCP tools are not sent until you enable it above.',
+  mcpEmpty: 'No MCP servers yet.',
+  mcpStatusIdle: 'Not connected',
+  mcpStatusConnecting: 'Connecting…',
+  mcpStatusReady: 'Connected',
+  mcpStatusError: 'Failed',
+  mcpToolCount: '{count} tools',
+  mcpLimitTools: 'More than {max} tools; only the first {max} are exposed (of {total})',
+  mcpServerBadge: 'server {name}{version}',
+  mcpConnecting: 'Connecting…',
+  mcpConnect: 'Connect',
+  mcpDisconnected: 'Disconnected “{name}”',
+  mcpDisconnect: 'Disconnect',
+  mcpToolsShow: 'Tool details ({count})',
+  mcpToolsHide: 'Hide tool details',
+  mcpToolsEmpty: 'This server exposes no usable tools.',
+  mcpNoDescription: '(no description)',
+  mcpEnableLabel: 'Enable {name}',
+  mcpDelete: 'Delete',
+  mcpRemoved: 'Removed “{name}”',
+  mcpNameLabel: 'Name',
+  mcpNamePlaceholder: 'Name this server',
+  mcpUrlLabel: 'Endpoint URL',
+  mcpTokenLabel: 'Bearer token (optional)',
+  mcpTokenPlaceholder: 'Only if the server needs auth',
+  mcpTransportLabel: 'Transport',
+  mcpTransportHttp: 'Streamable HTTP',
+  mcpTransportSse: 'HTTP + SSE (legacy)',
+  mcpAdd: 'Add server',
+  mcpAddNeedName: 'Enter a server name',
+  mcpAddBadUrl: 'Invalid URL: only http(s):// remote endpoints are allowed (no file: / javascript:)',
+  mcpLimitServers: 'At most 8 MCP servers',
+  mcpConnectOk: '“{name}” connected, {count} tools available',
+  mcpConnectFailed: 'MCP connection failed: {message}',
+  mcpTokenNote: 'Tokens live only in this browser’s localStorage — share links and exports never include them. If a connection fails cross-origin, allow this site’s Origin on the server.',
   // __KEYS_TAVERNX__（2.7.47 role coupling / swipe / macros / export keys above this line）
 } satisfies Record<keyof typeof zh, string>

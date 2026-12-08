@@ -37,6 +37,41 @@ import { clipboardReadPermission, readClipboardText } from '../../utils/clipboar
 import { CustomToolSetting } from './CustomToolSetting.js'
 import settingsStyles from './Settings.module.css'
 import styles from './AgentToolsSetting.module.css'
+import {
+  addServer,
+  connectServer,
+  disconnectServer,
+  mcpServerState,
+  removeServer,
+  setServerEnabled,
+  useMcp,
+} from '../../services/agent/mcp/store.js'
+import { isMcpUrlAllowed } from '../../services/agent/mcp/client.js'
+import {
+  MAX_MCP_SERVERS,
+  MAX_MCP_SERVER_TOOLS,
+  type McpServerStatus,
+  type McpTransport,
+} from '../../services/agent/mcp/types.js'
+
+/** MCP 状态徽标：文案键与配色，复用工具列表的 chip 样式 */
+const STATUS_KEYS: Record<McpServerStatus, TranslationKey> = {
+  idle: 'mcpStatusIdle',
+  connecting: 'mcpStatusConnecting',
+  ready: 'mcpStatusReady',
+  error: 'mcpStatusError',
+}
+const STATUS_TONES: Record<McpServerStatus, string> = {
+  idle: 'off',
+  connecting: 'network',
+  ready: 'confirm',
+  error: 'write',
+}
+const FAIL_REASON_KEYS: Record<'name' | 'url' | 'limit', TranslationKey> = {
+  name: 'mcpAddNeedName',
+  url: 'mcpAddBadUrl',
+  limit: 'mcpLimitServers',
+}
 
 /**
  * 设置 → 浏览器工具。
@@ -403,6 +438,7 @@ export const AgentToolsSetting = () => {
       ) : null}
 
       <SshEnvSettings />
+      <McpSettings />
     </>
   )
 }
@@ -524,6 +560,241 @@ const SshEnvSettings = () => {
         </Button>
       </div>
       <div className={styles.note}>{t('sshEnvNote')}</div>
+    </>
+  )
+}
+
+/**
+ * MCP 服务器（协议层移植自 DeepSeek-Agent 的 src/services/agent/mcp/，MIT © DeepSeek）。
+ *
+ * 浏览器里没有后端托管子进程，只能连远程 MCP：Streamable HTTP（POST，响应可能是 SSE）
+ * 或传统的 HTTP+SSE。连接成功后 tools/list 缓存下来，每个工具以
+ * `mcp:<serverId>:<toolName>` 并入工具注册表，随开关与聊天模式一起下发。
+ * Token 只写本机 localStorage：分享链接只带会话正文（见 services/share/payload.ts）。
+ */
+const McpSettings = () => {
+  const t = useTranslate()
+  const servers = useMcp((state) => state.servers)
+  const states = useMcp((state) => state.states)
+  const masterEnabled = useAgentTools((state) => state.enabled)
+  const [name, setName] = useState('')
+  const [url, setUrl] = useState('')
+  const [token, setToken] = useState('')
+  const [transport, setTransport] = useState<McpTransport>('http')
+  const [busy, setBusy] = useState('')
+  const [openTools, setOpenTools] = useState<Record<string, boolean>>({})
+
+  const full = servers.length >= MAX_MCP_SERVERS
+  const urlTyped = url.trim() !== ''
+  const urlBad = urlTyped && !isMcpUrlAllowed(url)
+
+  const connect = async (id: string) => {
+    setBusy(id)
+    try {
+      await connectServer(id)
+      const state = mcpServerState(id)
+      const server = useMcp.getState().servers.find((item) => item.id === id)
+      if (state.status === 'ready') {
+        showToast({
+          key: 'mcpConnectOk',
+          params: { name: server?.name ?? id, count: state.tools.length },
+        })
+      } else {
+        showToast({
+          key: 'mcpConnectFailed',
+          params: { message: (state.error ?? '').slice(0, 140) },
+          type: 'error',
+        })
+      }
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const add = async () => {
+    if (name.trim() === '') {
+      showToast({ key: 'mcpAddNeedName', type: 'error' })
+      return
+    }
+    if (!isMcpUrlAllowed(url)) {
+      showToast({ key: 'mcpAddBadUrl', type: 'error' })
+      return
+    }
+    const result = addServer({ name, url, token, transport })
+    if (!result.ok) {
+      showToast({ key: FAIL_REASON_KEYS[result.reason], type: 'error' })
+      return
+    }
+    setName('')
+    setUrl('')
+    setToken('')
+    await connect(result.server.id)
+  }
+
+  return (
+    <>
+      <div className={settingsStyles.groupTitle}>{t('mcpSectionTitle')}</div>
+      <div className={styles.note}>{t('mcpSectionDesc')}</div>
+      {!masterEnabled ? <div className={styles.note}>{t('mcpNeedsMaster')}</div> : null}
+      <div className={styles.list}>
+        {servers.length === 0 ? (
+          <div className={styles.note}>{t('mcpEmpty')}</div>
+        ) : null}
+        {servers.map((server) => {
+          const state = states[server.id] ?? { status: 'idle' as const, tools: [] }
+          const open = openTools[server.id] === true
+          return (
+            <div key={server.id} className={styles.tool} data-mcp-row={server.id} data-enabled={state.status === 'ready' || undefined} data-off={!server.enabled || undefined}>
+              <div className={styles.toolText}>
+                <div className={styles.toolHead}>
+                  <span className={styles.toolLabel}>{server.name}</span>
+                  <span className={styles.chip} data-tone={STATUS_TONES[state.status]}>
+                    {t(STATUS_KEYS[state.status])}
+                    {state.status === 'ready'
+                      ? ` · ${t('mcpToolCount', { count: state.tools.length })}`
+                      : ''}
+                  </span>
+                  {state.truncated ? (
+                    <span className={styles.chip} data-tone="network">
+                      {t('mcpLimitTools', { max: MAX_MCP_SERVER_TOOLS, total: state.tools.length + state.truncated })}
+                    </span>
+                  ) : null}
+                  {state.serverName ? (
+                    <span className={styles.chip} data-tone="off">
+                      {t('mcpServerBadge', {
+                        name: state.serverName,
+                        version: state.version ? ` ${state.version}` : '',
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.toolSummary}>{server.url}</div>
+                {state.status === 'error' && state.error ? (
+                  <div className={styles.toolSummary}>{state.error}</div>
+                ) : null}
+                <div className={styles.actions}>
+                  <Button
+                    size="s"
+                    variant="outlined"
+                    disabled={busy === server.id || !server.enabled}
+                    onClick={() => void connect(server.id)}
+                  >
+                    {t(busy === server.id ? 'mcpConnecting' : 'mcpConnect')}
+                  </Button>
+                  {state.status === 'ready' ? (
+                    <Button
+                      size="s"
+                      variant="outlined"
+                      onClick={() => {
+                        disconnectServer(server.id)
+                        showToast({ key: 'mcpDisconnected', params: { name: server.name } })
+                      }}
+                    >
+                      {t('mcpDisconnect')}
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="s"
+                    variant="outlined"
+                    disabled={state.tools.length === 0}
+                    onClick={() => setOpenTools((current) => ({ ...current, [server.id]: !open }))}
+                  >
+                    {t(open ? 'mcpToolsHide' : 'mcpToolsShow', { count: state.tools.length })}
+                  </Button>
+                  <Switch
+                    checked={server.enabled}
+                    onChange={(value) => setServerEnabled(server.id, value)}
+                    label={t('mcpEnableLabel', { name: server.name })}
+                  />
+                  <Button
+                    size="s"
+                    variant="outlined"
+                    onClick={() => {
+                      removeServer(server.id)
+                      showToast({ key: 'mcpRemoved', params: { name: server.name } })
+                    }}
+                  >
+                    {t('mcpDelete')}
+                  </Button>
+                </div>
+                {open ? (
+                  <div className={styles.toolSummary}>
+                    {state.tools.length === 0
+                      ? t('mcpToolsEmpty')
+                      : state.tools
+                          .map(
+                            (tool) =>
+                              `· ${tool.name} — ${
+                                tool.description.trim() === '' ? t('mcpNoDescription') : tool.description.trim().slice(0, 120)
+                              }`
+                          )
+                          .join('\n')}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className={styles.sshEnvFields}>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('mcpNameLabel')}</span>
+          <input
+            type="text"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('mcpNameLabel')}
+            placeholder={t('mcpNamePlaceholder')}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('mcpUrlLabel')}</span>
+          <input
+            type="url"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('mcpUrlLabel')}
+            placeholder="https://mcp.example.com/mcp"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+          />
+        </label>
+        {urlBad ? <div className={styles.toolSummary}>{t('mcpAddBadUrl')}</div> : null}
+        <label className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('mcpTokenLabel')}</span>
+          <input
+            type="password"
+            className={settingsStyles.telemetryInput}
+            aria-label={t('mcpTokenLabel')}
+            autoComplete="off"
+            placeholder={t('mcpTokenPlaceholder')}
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+          />
+        </label>
+        <div className={settingsStyles.telemetryField}>
+          <span className={settingsStyles.telemetryFieldLabel}>{t('mcpTransportLabel')}</span>
+          <Select
+            ariaLabel={t('mcpTransportLabel')}
+            value={transport}
+            options={[
+              { value: 'http', label: t('mcpTransportHttp') },
+              { value: 'sse', label: t('mcpTransportSse') },
+            ]}
+            onChange={(value) => setTransport(value as McpTransport)}
+          />
+        </div>
+        <Button
+          size="s"
+          variant="outlined"
+          disabled={full || busy !== '' || urlBad}
+          onClick={() => void add()}
+        >
+          {t(full ? 'mcpLimitServers' : 'mcpAdd')}
+        </Button>
+      </div>
+      <div className={styles.note}>{t('mcpTokenNote')}</div>
     </>
   )
 }

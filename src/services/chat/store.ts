@@ -105,6 +105,7 @@ import { buildContextBreakdown, noteContextBreakdown } from './contextBreakdown.
 import { noteAutoTune, useFeedback } from './feedbackStore.js'
 import { beginLiveRun, finishLiveRun, noteDelta, noteUsage } from './liveStats.js'
 import { estimatePages, estimateTokens, noteRunTiming } from './sessionStats.js'
+import { attachmentInputTokens } from './imageTokens.js'
 import {
   enabledAgentTools,
   isAgentToolEnabled,
@@ -131,6 +132,7 @@ import {
   cancelCompression,
   compressSession,
 } from './compression.js'
+import { autoPruneNeeded, planAutoPrune } from './autoPrune.js'
 import { consumeStagedReply } from './stagedReply.js'
 import { extractMemoriesFromTurn, formatSavedMemories } from './savedMemory.js'
 import { formatMemoryBankContext, wrapMemoryBlock } from './memoryBank.js'
@@ -231,12 +233,15 @@ const estimateUserInputTokens = (history: Message[], question: UserMessage): num
   for (const [user] of getContextRounds(history)) {
     tokens += estimateTokens(user.content)
     for (const file of user.files) {
-      tokens += Math.ceil(file.size / 4)
+      // 2.7.48 issue #17：图片按官方尺寸换算（单图 ≤1024 token），
+      // 旧的字节÷4 会把一张长截图估成几十万 token，误触发大输入剥离，
+      // 把智能搜索 / 浏览器工具整轮剪掉
+      tokens += attachmentInputTokens(file)
     }
   }
   tokens += estimateTokens(question.content)
   for (const file of question.files) {
-    tokens += Math.ceil(file.size / 4)
+    tokens += attachmentInputTokens(file)
   }
   return tokens
 }
@@ -2533,6 +2538,45 @@ export const setMessagePruned = (
   return true
 }
 
+/**
+ * 批量剪裁（2.7.48 需求4）：一次 setState 把多条消息置入剪裁模式，供自动剪裁落库。
+ * 与 setMessagePruned 同一套语义（只动 pruned 位，原文/附件/分支/摘要都不碰），
+ * 只是把 N 次写入收敛成一次，避免自动剪裁触发时连续重渲与重复落库。
+ * 返回真正被置位的条数，界面据此决定要不要提示。
+ */
+export const setMessagePrunedBatch = (sessionId: string, messageIds: readonly string[]): number => {
+  if (messageIds.length === 0) {
+    return 0
+  }
+  if (get().importingHistory || deletingSessions.has(sessionId)) {
+    return 0
+  }
+  if (getStreamController(sessionId)) {
+    return 0
+  }
+  const session = getSession(sessionId)
+  if (!session) {
+    return 0
+  }
+  const requested = new Set(messageIds)
+  const ids = new Set(
+    session.messages
+      .filter((message) => requested.has(message.id) && message.pruned !== true)
+      .map((message) => message.id)
+  )
+  if (ids.size === 0) {
+    return 0
+  }
+  updateSession(sessionId, (current) => ({
+    ...current,
+    messages: current.messages.map((message) =>
+      ids.has(message.id) ? { ...message, pruned: true } : message
+    ),
+  }))
+  persist(sessionId)
+  return ids.size
+}
+
 /** 继续最后一条未完成的回答：保留原消息与开关，仅将新流的内容追加到原块之后。 */
 export const continueReply = (sessionId: string, messageId: string) => {
   if (get().importingHistory || deletingSessions.has(sessionId)) {
@@ -4239,6 +4283,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     // 自动压缩：回复结束后按轮数阈值在后台总结较早内容，失败静默
     const {
       autoCompress,
+      autoPrune,
       apiKey: compressKey,
       locale: compressLocale,
       maxTokens,
@@ -4266,6 +4311,28 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           setSessionCompression(sessionId, outcome.compression)
         }
       })
+    }
+    // 自动剪裁（2.7.48 需求4）：上下文达到 100% 极限时，把最早的若干轮历史置入剪裁模式。
+    // 与上面的自动压缩互不冲突：压缩要发一次总结请求，剪裁是零请求的即时减法。
+    if (
+      reply.status === 'done' &&
+      !controller.signal.aborted &&
+      !get().importingHistory &&
+      !deletingSessions.has(sessionId) &&
+      autoPrune &&
+      current &&
+      autoPruneNeeded(usageTokens, window)
+    ) {
+      const visible = getVisibleMessages(current)
+      const ids = planAutoPrune(visible, {
+        tokens: usageTokens,
+        window,
+        compressedUpToId: current.compression?.upToMessageId,
+      })
+      const pruned = setMessagePrunedBatch(sessionId, ids)
+      if (pruned > 0) {
+        showToast({ key: 'autoPrunedToast', params: { count: pruned } })
+      }
     }
   }
 }

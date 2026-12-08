@@ -41,3 +41,8 @@
 ## 5. rolecard-editor
 - The trigger-simulation engine, quick-setup description generator, name pools and frontend-card renderer in this project's tavern mode are ported from / referenced from [rolecard-editor](https://github.com/axxdllw/rolecard-editor), Copyright (c) 2026 axxdllw, licensed under the MIT License.
 - Ported code is adapted to this project's data model (AGPL-3.0-only overall); the original MIT copyright notice is retained here to satisfy the upstream MIT attribution obligation. Source module headers carry the same attribution.
+
+## 6. MCP Client & Server Store (`src/services/agent/mcp/`)
+- Ported from / referenced from [DeepSeek-Agent](https://github.com/deepseek-ai/DeepSeek-Agent), Copyright (c) 2026 DeepSeek, licensed under the **MIT License**.
+- Files `client.ts` (JSON-RPC 2.0 over Streamable HTTP / HTTP+SSE), `store.ts` (server CRUD, connection handling, tool caching) and `types.ts` are adapted to this project's pure-frontend runtime: stdio transport removed, Bearer token stored locally only, and tools re-exported through this project's own agent tool registry as `mcp:<serverId>:<toolName>`.
+- Ported code is adapted to this project's data model (AGPL-3.0-only overall); the original MIT copyright notice is retained here to satisfy the upstream MIT attribution obligation. Each ported module header carries the same attribution.

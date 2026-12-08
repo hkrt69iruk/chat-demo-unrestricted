@@ -61,6 +61,7 @@ import {
   setAttachmentMaxCount,
   setAttachmentMaxMB,
   setAutoCompress,
+  setAutoPrune,
   setAutoTune,
   setCompressThreshold,
   setCompressSummaryStyle,
@@ -1562,6 +1563,17 @@ const ChangelogSetting = () => {
   const t = useTranslate()
   const groups: { title: TranslationKey; items: TranslationKey[] }[] = [
     {
+      title: 'changelogV2748Title',
+      items: [
+        'changelogV2748Search',
+        'changelogV2748Deploy',
+        'changelogV2748Mobile',
+        'changelogV2748Prune',
+        'changelogV2748Mcp',
+        'changelogV2748Credit',
+      ],
+    },
+    {
       title: 'changelogV2747Title',
       items: [
         'changelogV2747Mobile',
@@ -2332,6 +2344,7 @@ const ModelSettings = () => {
   const autoCompress = useSettings((state) => state.autoCompress)
   const compressThreshold = useSettings((state) => state.compressThreshold)
   const compressSummaryStyle = useSettings((state) => state.compressSummaryStyle)
+  const autoPrune = useSettings((state) => state.autoPrune)
   return (
     <>
       <SettingCell
@@ -2444,6 +2457,14 @@ const ModelSettings = () => {
             onChange={setAutoCompress}
             label={t('settingsAutoCompress')}
           />
+        }
+      />
+      <SettingCell
+        label={t('settingsAutoPrune')}
+        description={t('settingsAutoPruneDesc')}
+        status={null}
+        action={
+          <Switch checked={autoPrune} onChange={setAutoPrune} label={t('settingsAutoPrune')} />
         }
       />
       <SettingCell

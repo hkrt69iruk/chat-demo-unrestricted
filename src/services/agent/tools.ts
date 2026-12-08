@@ -8,8 +8,11 @@ import { extractCustomBody, normalizeCustomInjection } from './customInjection.j
  * 浏览器 Agent 工具（移植自 DeepSeek-Agent 的 browser / widget 工具）。
  *
  * 只包含真正运行在浏览器里的能力：时间、定位、天气、通知、剪贴板、网页抓取、
- * 生成文件、打开链接、生成可视化组件。MCP 工具、子 Agent、工作区读写与分支操作
+ * 生成文件、打开链接、生成可视化组件。子 Agent、工作区读写与分支操作
  * 属于服务端 / 桌面端能力，这里刻意不移植。
+ *
+ * MCP 工具由第三方远程服务器提供，连接成功后以 `mcp:<serverId>:<toolName>`
+ * 的名字并进同一张注册表（见 services/agent/mcp/store.ts），共用这里的开关与执行链路。
  *
  * 每个工具都可以在设置里单独开关：关闭的工具既不会出现在请求的 tools 里，
  * 也不会被执行，模型完全看不到它。
@@ -1031,8 +1034,8 @@ export const AGENT_TOOLS: AgentTool[] = [
 export const AGENT_TOOL_IDS = AGENT_TOOLS.map((tool) => tool.id)
 
 /**
- * 工具注册表 = 浏览器工具 + 虚拟工作区工具 + NanoVM Slim 工具。
- * 后两组由各自的设置模块注入，避免互相 import 造成循环依赖。
+ * 工具注册表 = 浏览器工具 + 虚拟工作区工具 + NanoVM Slim 工具 + MCP 远程工具。
+ * 后几组由各自的设置模块注入，避免互相 import 造成循环依赖。
  */
 export const allAgentTools = (): AgentTool[] => [
   ...AGENT_TOOLS,
@@ -1042,6 +1045,7 @@ export const allAgentTools = (): AgentTool[] => [
   ...unkernelTools(),
   ...sshEnvTools(),
   ...sessionTools(),
+  ...mcpTools(),
 ]
 
 export const agentToolById = (id: string): AgentTool | undefined =>
@@ -1083,6 +1087,17 @@ let sessionTools: () => AgentTool[] = () => []
 /** 由 agentToolSettings 注入会话工具（模型自开会话 / 会话目录 / 角色圆桌） */
 export const registerSessionTools = (loader: () => AgentTool[]) => {
   sessionTools = loader
+}
+
+let mcpTools: () => AgentTool[] = () => []
+
+/**
+ * 由 services/agent/mcp/store.ts 注入「已连接 MCP 服务器的工具」加载器。
+ * 放在 MCP 模块里注册而不是在这里 import，是为了不让工具表依赖网络层；
+ * 未注册时返回空数组，MCP 完全不影响原有链路。
+ */
+export const registerMcpTools = (loader: () => AgentTool[]) => {
+  mcpTools = loader
 }
 
 /** 该工具在本机是否可用（通知 / 剪贴板 / 定位依赖浏览器能力） */

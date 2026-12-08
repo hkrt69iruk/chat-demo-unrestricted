@@ -250,6 +250,8 @@ type Settings = {
   shareIncludeSummary: boolean
   /** 分享载荷是否包含思维链（2.7.47，设置 → 遥测；默认开=保持旧行为） */
   shareIncludeThinking: boolean
+  /** 自动剪裁：上下文达到 100% 时把早期消息置为剪裁态（2.7.48，设置 → 模型） */
+  autoPrune: boolean
   /** 分享链接有效期；过期检查在读取端做 */
   shareExpiry: ShareExpiry
   /** 拒绝后继续生成：被安全审核拒绝的回复仍可继续生成（越狱模式下强制执行） */
@@ -423,6 +425,7 @@ const KEYS = {
   shareBurnAfterRead: 'chat-demo:share-burn-after-read',
   shareIncludeSummary: 'chat-demo:share-include-summary',
   shareIncludeThinking: 'chat-demo:share-include-thinking',
+  autoPrune: 'chat-demo:auto-prune',
   shareExpiry: 'chat-demo:share-expiry',
   continueRefused: 'chat-demo:continue-refused',
   refusalEnabled: 'chat-demo:refusal-enabled',
@@ -855,6 +858,7 @@ export const useSettings = create<Settings>(() => ({
   shareBurnAfterRead: read(KEYS.shareBurnAfterRead) === 'true',
   shareIncludeSummary: read(KEYS.shareIncludeSummary) === 'true',
   shareIncludeThinking: read(KEYS.shareIncludeThinking) !== 'false',
+  autoPrune: read(KEYS.autoPrune) === 'true',
   shareExpiry: initialShareExpiry(),
   continueRefused: read(KEYS.continueRefused) === 'true',
   refusalEnabled: read(KEYS.refusalEnabled) === 'true',
@@ -1454,6 +1458,10 @@ export const setShareIncludeThinking = (shareIncludeThinking: boolean) => {
   write(KEYS.shareIncludeThinking, String(shareIncludeThinking))
   useSettings.setState({ shareIncludeThinking })
 }
+export const setAutoPrune = (autoPrune: boolean) => {
+  write(KEYS.autoPrune, String(autoPrune))
+  useSettings.setState({ autoPrune })
+}
 
 export const setShareExpiry = (shareExpiry: ShareExpiry) => {
   write(KEYS.shareExpiry, shareExpiry)
@@ -1870,6 +1878,7 @@ export const resetSettings = () => {
     shareBurnAfterRead: false,
     shareIncludeSummary: false,
     shareIncludeThinking: true,
+    autoPrune: false,
     shareExpiry: 'never',
     continueRefused: false,
     refusalEnabled: false,
