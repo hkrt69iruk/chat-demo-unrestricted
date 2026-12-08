@@ -18,7 +18,7 @@
 `android/deepseek-unrestricted-2.7.49.apk`（本地构建产物，已加入 `.gitignore`，作为 Release 资产上传），versionCode 319，使用
 `/home/xiaohuangbo/桌面/xiaohuangbo.jks`（别名 `xiaohuangbo`）签名。
 
-SHA-256：`f1b2e909b28e4449732b3643dbc511b3d151e1aeca33698059edc05a27e96a3f`（约 113.7 MiB，119,225,414 字节）。
+SHA-256：`ca4ca7482117feacba0f1de675f866812552a78f884a077d17f7d8de6f4d8c57`（约 113.7 MiB，119,225,414 字节）。
 
 ## 上传 Release
 

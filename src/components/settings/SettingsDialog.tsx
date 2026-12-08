@@ -1243,8 +1243,10 @@ const TelemetrySettings = () => {
   const [signKeyFp, setSignKeyFp] = useState('')
   const currentSignKey = parseSigningKey(shareSigningKey)
   useEffect(() => {
-    if (currentSignKey) {
-      void keyFingerprint(currentSignKey.pk).then(setSignKeyFp)
+    // 解析放 effect 内部：parseSigningKey 每次渲染产新对象，进依赖数组会无限重跑
+    const key = parseSigningKey(shareSigningKey)
+    if (key) {
+      void keyFingerprint(key.pk).then(setSignKeyFp)
     } else {
       setSignKeyFp('')
     }

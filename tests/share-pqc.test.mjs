@@ -69,7 +69,7 @@ test('sealShare 不带密钥 = encryptShare 行为（无 sig）', async () => {
 
 test('篡改签名体：decryptShare 仍可解（密钥在链接），但验签必须 invalid', async () => {
   const key = await pqc.generateSigningKey('ml-dsa-44')
-  const { body, secret } = await sealShare(bytes('target'), 'aes-gcm', key)
+  const { body } = await sealShare(bytes('target'), 'aes-gcm', key)
   const tampered = body.replace(/"ct":"[^"]{20}/, (m) => m.slice(0, m.length - 2) + 'zz')
   const check = await pqc.checkShareBodySignature(tampered)
   assert.equal(check.status, 'invalid')
